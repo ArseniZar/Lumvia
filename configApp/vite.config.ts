@@ -16,11 +16,11 @@ export default defineConfig(({ mode }) => ({
     },
   },
 
-  // server: {
-  //     host: true,
-  //     port: 5173,
-  //     allowedHosts: ['f28b031c85b9.ngrok-free.app']
-  // },
+  server: {
+      host: true,
+      port: 5173,
+      allowedHosts: true,
+  },
   define: {
     __API_URL__: JSON.stringify(
       mode === "development" ? "http://192.168.4.1:80" : "",

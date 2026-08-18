@@ -3,6 +3,10 @@
 
 @import url('https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,400;0,500;0,700;1,400;1,500;1,700&display=swap');
 
+@theme{
+   --color-brand-grey: #f5f5f5;
+}
+
 :root {
   font-family: 'Roboto', system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -12,5 +16,6 @@
 body {
   min-width: 320px;
   min-height: 100vh;
+  background-color: rgb(50, 50, 50) ;
 }
 
