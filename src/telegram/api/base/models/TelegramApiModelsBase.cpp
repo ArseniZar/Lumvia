@@ -46,9 +46,9 @@ namespace api::telegram
     gson::Str ModelBaseResponse::toJson() const
     {
         using namespace ModelsBaseRequestResponceKey;
-        std::array<std::pair<const char *, json::Serialization::Field>, 2> pairs = {{
+        std::initializer_list<std::pair<const char *, json::Serialization::Field>> pairs = {
             {COMMAND,{command}},
-            {ID,{id}}}};
+            {ID,{id}}};
         return json::Serialization::serialization(pairs);
     }
 } 

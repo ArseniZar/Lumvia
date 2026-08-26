@@ -4,7 +4,7 @@
 
 #include <Arduino.h>
 #include <GSON.h>
-#include <array>
+#include <initializer_list>
 #include <utility>
 #include "JsonTypes.h"
 
@@ -23,11 +23,8 @@ namespace api::json
 
         Serialization() = delete;
 
-        template <std::size_t N>
-        static gson::Str serialization(const std::array<std::pair<const char *, Field>, N> &pairs);
+        static gson::Str serialization(const std::initializer_list<std::pair<const char *, Field>> &pairs);
     };
 }
-
-#include "JsonSerializationBase.tpp"
 
 #endif // JSON_SERIALIZATION_H
