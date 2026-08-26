@@ -30,7 +30,7 @@ namespace api::telegram
         GetInfoLedDeviceResponse() = delete;
         GetInfoLedDeviceResponse(const char *name, const char *mdnsName, const ModelBaseResponse &base);
         GetInfoLedDeviceResponse(const char *name, const char *mdnsName,  ModelBaseResponse &&base);
-        gson::Str toJson() const override;
+        gson::Str toJson() const;
     };
 
     /*===================================== GetLedDevice =========================================================*/
@@ -43,7 +43,7 @@ namespace api::telegram
         GetStateLedDeviceResponse() = delete;
         GetStateLedDeviceResponse(const char *color, const bool status, const ModelBaseResponse &base);
         GetStateLedDeviceResponse(const char *color, const bool status,  ModelBaseResponse &&base);
-        gson::Str toJson() const override;
+        gson::Str toJson() const;
     };
     /*===================================== ************ =========================================================*/
 }

@@ -17,7 +17,7 @@ namespace api::telegram
     std::unique_ptr<json::Convertible> ModelBaseRequest::fromJson(const gson::Entry &json)
     {
         using namespace ModelsBaseRequestResponceKey;
-        static const std::map<const char *, Field, StrCompare> keys = {
+        static const std::map<const char *, json::Parse::Field, StrCompare> keys = {
             {COMMAND, {json::ValueType::String32}},
             {ID, {json::ValueType::String18}}};
 
@@ -46,9 +46,9 @@ namespace api::telegram
     gson::Str ModelBaseResponse::toJson() const
     {
         using namespace ModelsBaseRequestResponceKey;
-        std::array<std::pair<const char *, Field>, 2> pairs = {{
+        std::array<std::pair<const char *, json::Serialization::Field>, 2> pairs = {{
             {COMMAND,{command}},
             {ID,{id}}}};
-        return Serialization::serialization(pairs);
+        return json::Serialization::serialization(pairs);
     }
 } 

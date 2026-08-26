@@ -17,7 +17,7 @@ namespace api::webserver
         ScanWifiNetworkStartedResponse() = delete;
         ScanWifiNetworkStartedResponse(const bool status, const ModelBaseResponse &base);
         ScanWifiNetworkStartedResponse(bool status, ModelBaseResponse &&base);
-        gson::Str toJson() const override;
+        gson::Str toJson() const;
     };
 
     /*===================================== GetScanStatus =======================================================*/
@@ -28,7 +28,7 @@ namespace api::webserver
         GetScanStatusResponse() = delete;
         GetScanStatusResponse(const ScanState &status, const ModelBaseResponse &base);
         GetScanStatusResponse(ScanState &&status, ModelBaseResponse &&base);
-        gson::Str toJson() const override;
+        gson::Str toJson() const;
     };
 
     /*===================================== ScanWifiNetwork =======================================================*/
@@ -39,7 +39,7 @@ namespace api::webserver
         ScanWifiNetworkResponse() = delete;
         ScanWifiNetworkResponse(const std::vector<WifiNetwork> &networks, const ModelBaseResponse &base);
         ScanWifiNetworkResponse(std::vector<WifiNetwork> &&networks, ModelBaseResponse &&base);
-        gson::Str toJson() const override;
+        gson::Str toJson() const;
     };
 
     /*===================================== ConnectWifiNetworkStarted ====================================================*/
@@ -61,7 +61,7 @@ namespace api::webserver
         ConnectWifiNetworkStartedResponse() = delete;
         ConnectWifiNetworkStartedResponse(const bool status, const ModelBaseResponse &base);
         ConnectWifiNetworkStartedResponse(bool status, ModelBaseResponse &&base);
-        gson::Str toJson() const override;
+        gson::Str toJson() const;
     };
 
     /*===================================== GetStatusWifi =======================================================*/
@@ -72,7 +72,7 @@ namespace api::webserver
         GetWifiStatusResponse() = delete;
         GetWifiStatusResponse(const ConnState &status, const ModelBaseResponse &base);
         GetWifiStatusResponse(ConnState &&status, ModelBaseResponse &&base);
-        gson::Str toJson() const override;
+        gson::Str toJson() const;
     };
 
     /*===================================== UpdateNetworkConfig =======================================================*/
@@ -148,7 +148,7 @@ namespace api::webserver
                                  const String32 &mdnsName, const uint32_t wifiConnectionTimeoutMs, const ModelBaseResponse &base);
         GetNetworkConfigResponse(String32 &&ssid, String32 &&password, String32 &&apSsid, String32 &&apPassword,
                                  String32 &&mdnsName, uint32_t wifiConnectionTimeoutMs, ModelBaseResponse &&base);
-        gson::Str toJson() const override;
+        gson::Str toJson() const;
     };
 
     /*===================================== GetDeviceLedConfig =======================================================*/
@@ -161,7 +161,7 @@ namespace api::webserver
         GetDeviceLedConfigResponse() = delete;
         GetDeviceLedConfigResponse(const uint8_t pin, const uint16_t countLed, const String32 &deviceName, const ModelBaseResponse &base);
         GetDeviceLedConfigResponse(uint8_t pin, uint16_t countLed, String32 &&deviceName, ModelBaseResponse &&base);
-        gson::Str toJson() const override;
+        gson::Str toJson() const;
     };
 
     /*===================================== GetTelegramBotConfig =======================================================*/
@@ -174,7 +174,7 @@ namespace api::webserver
         GetTelegramBotConfigResponse() = delete;
         GetTelegramBotConfigResponse(const String64 &token, const uint8_t limitMessage, const uint16_t periodUpdate, const ModelBaseResponse &base);
         GetTelegramBotConfigResponse(String64 &&token, uint8_t limitMessage, uint16_t periodUpdate, ModelBaseResponse &&base);
-        gson::Str toJson() const override;
+        gson::Str toJson() const;
     };
 
     /*===================================== GetAppConfig =======================================================*/
@@ -192,7 +192,7 @@ namespace api::webserver
                              const uint32_t applyConfigTimeoutMs, const uint32_t saveConfigTimeoutMs, const uint32_t holdButtonTimeoutMs, const uint8_t buttonPin, const ModelBaseResponse &base);
         GetAppConfigResponse(uint32_t webServerInactivityPeriodMs, uint32_t wifiReconnectPeriodMs,
                              uint32_t applyConfigTimeoutMs, uint32_t saveConfigTimeoutMs, uint32_t holdButtonTimeoutMs, uint8_t buttonPin, ModelBaseResponse &&base);
-        gson::Str toJson() const override;
+        gson::Str toJson() const;
     };
 
     /*===================================== other =======================================================*/

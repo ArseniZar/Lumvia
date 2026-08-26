@@ -10,7 +10,7 @@ namespace api::telegram
 {
     /*==========================================================ModelRequest===============================================*/
 
-    class ModelBaseRequest : public json::Parse
+    class ModelBaseRequest
     {
     public:
         String32 command;
@@ -24,7 +24,7 @@ namespace api::telegram
 
     /*==========================================================ModelResponse==============================================*/
 
-    class ModelBaseResponse : public json::Serialization
+    class ModelBaseResponse
     {
     public:
         String32 command;
@@ -35,7 +35,7 @@ namespace api::telegram
         ModelBaseResponse(const ModelBaseResponse &base);
         ModelBaseResponse(const ModelBaseRequest &base);
         ModelBaseResponse(const char *command, const char *id);
-        gson::Str toJson() const override;
+        gson::Str toJson() const;
     };
 }
 

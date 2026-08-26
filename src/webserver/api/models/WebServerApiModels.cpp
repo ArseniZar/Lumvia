@@ -15,7 +15,7 @@ namespace api::webserver
     gson::Str ScanWifiNetworkStartedResponse::toJson() const
     {
         using namespace ScanWifiNetworkStartedResponceKey;
-        std::array<std::pair<const char *, Field>, 1> pairs = {{{STARTED, {status}}}};
+        std::array<std::pair<const char *, json::Serialization::Field>, 1> pairs = {{{STARTED, {status}}}};
         gson::Str j;
         j += ModelBaseResponse::toJson();
         j[SCAN] = json::Serialization::serialization(pairs);
@@ -35,7 +35,7 @@ namespace api::webserver
     gson::Str GetScanStatusResponse::toJson() const
     {
         using namespace GetScanStatusResponseKey;
-        std::array<std::pair<const char *, Field>, 1> pairs = {{{CODE, {static_cast<int>(status)}}}};
+        std::array<std::pair<const char *, json::Serialization::Field>, 1> pairs = {{{CODE, {static_cast<int>(status)}}}};
         gson::Str j;
         j += ModelBaseResponse::toJson();
         j[STATUS] = json::Serialization::serialization(pairs);
@@ -67,7 +67,7 @@ namespace api::webserver
         for (size_t i = 0; i < networks.size(); i++)
         {
             using namespace ScanNetworksResponceKey;
-            std::array<std::pair<const char *, Field>, 7> pairs = {{{SSID, {networks[i].ssid}},
+            std::array<std::pair<const char *, json::Serialization::Field>, 7> pairs = {{{SSID, {networks[i].ssid}},
                                                                     {PASSWORD, {networks[i].password}},
                                                                     {RSSI, {networks[i].rssi}},
                                                                     {ENCRYPTION, {networks[i].encryptionType}},
@@ -93,7 +93,7 @@ namespace api::webserver
     std::unique_ptr<json::Convertible> ConnectWifiNetworkRequest::fromJson(const gson::Entry &json)
     {
         using namespace ConnectWifiNetworkRequestKey;
-        static const std::map<const char *, Field, StrCompare> keys = {
+        static const std::map<const char *, json::Parse::Field, StrCompare> keys = {
             {SSID, {json::ValueType::String32}},
             {PASSWORD, {json::ValueType::String32}}};
 
@@ -133,7 +133,7 @@ namespace api::webserver
     gson::Str ConnectWifiNetworkStartedResponse::toJson() const
     {
         using namespace ConnectWifiNetworkStartedResponceKey;
-        std::array<std::pair<const char *, Field>, 1> pairs = {{{STARTED, {status}}}};
+        std::array<std::pair<const char *, json::Serialization::Field>, 1> pairs = {{{STARTED, {status}}}};
         gson::Str j;
         j += ModelBaseResponse::toJson();
         j[CONNECT] = json::Serialization::serialization(pairs);
@@ -153,7 +153,7 @@ namespace api::webserver
     gson::Str GetWifiStatusResponse::toJson() const
     {
         using namespace GetStatusWifiResponceKey;
-        std::array<std::pair<const char *, Field>, 1> pairs = {{{CODE, {static_cast<int>(status)}}}};
+        std::array<std::pair<const char *, json::Serialization::Field>, 1> pairs = {{{CODE, {static_cast<int>(status)}}}};
         gson::Str j;
         j += ModelBaseResponse::toJson();
         j[STATUS] = json::Serialization::serialization(pairs);
@@ -186,7 +186,7 @@ namespace api::webserver
     std::unique_ptr<json::Convertible> UpdateNetworkConfigRequest::fromJson(const gson::Entry &json)
     {
         using namespace UpdateNetworkConfigRequestKey;
-        static const std::map<const char *, Field, StrCompare> keys = {
+        static const std::map<const char *, json::Parse::Field, StrCompare> keys = {
             {AP_SSID, {json::ValueType::String32, false}},
             {AP_PASSWORD, {json::ValueType::String32, false}},
             {MDNS_NAME, {json::ValueType::String32, false}},
@@ -235,7 +235,7 @@ namespace api::webserver
     std::unique_ptr<json::Convertible> UpdateDeviceLedConfigRequest::fromJson(const gson::Entry &json)
     {
         using namespace UpdateDeviceLedConfigRequestKey;
-        static const std::map<const char *, Field, StrCompare> keys = {
+        static const std::map<const char *, json::Parse::Field, StrCompare> keys = {
             {COUNT_LED, {json::ValueType::U_Int16, false}},
             {DEVICE_NAME, {json::ValueType::String32, false}}};
 
@@ -280,7 +280,7 @@ namespace api::webserver
     std::unique_ptr<json::Convertible> UpdateTelegramBotConfigRequest::fromJson(const gson::Entry &json)
     {
         using namespace UpdateTelegramBotConfigRequestKey;
-        static const std::map<const char *, Field, StrCompare> keys = {
+        static const std::map<const char *, json::Parse::Field, StrCompare> keys = {
             {TOKEN, {json::ValueType::String64, false}},
             {LIMIT_MESSAGE, {json::ValueType::U_Int8, false}},
             {PERIOD_UPDATE, {json::ValueType::U_Int16, false}}};
@@ -335,7 +335,7 @@ namespace api::webserver
     std::unique_ptr<json::Convertible> UpdateAppConfigRequest::fromJson(const gson::Entry &json)
     {
         using namespace UpdateAppConfigRequestKey;
-        static const std::map<const char *, Field, StrCompare> keys = {
+        static const std::map<const char *, json::Parse::Field, StrCompare> keys = {
             {WEBSERVER_INACTIVITY_PERIOD_MS, {json::ValueType::U_Int32, false}},
             {WIFI_RECONNECT_PERIOD_MS, {json::ValueType::U_Int32, false}},
             {APPLY_CONFIG_TIMEOUT_MS, {json::ValueType::U_Int32, false}},
@@ -401,7 +401,7 @@ namespace api::webserver
     gson::Str GetNetworkConfigResponse::toJson() const
     {
         using namespace GetNetworkConfigResponseKey;
-        std::array<std::pair<const char *, Field>, 6> pairs = {{{SSID, {ssid}},
+        std::array<std::pair<const char *, json::Serialization::Field>, 6> pairs = {{{SSID, {ssid}},
                                                                 {PASSWORD, {password}},
                                                                 {AP_SSID, {apSsid}},
                                                                 {AP_PASSWORD, {apPassword}},
@@ -431,7 +431,7 @@ namespace api::webserver
     gson::Str GetDeviceLedConfigResponse::toJson() const
     {
         using namespace GetDeviceLedConfigResponseKey;
-        std::array<std::pair<const char *, Field>, 3> pairs = {{{PIN, {pin}},
+        std::array<std::pair<const char *, json::Serialization::Field>, 3> pairs = {{{PIN, {pin}},
                                                                 {COUNT_LED, {countLed}},
                                                                 {DEVICE_NAME, {deviceName}}}};
         gson::Str j;
@@ -458,7 +458,7 @@ namespace api::webserver
     gson::Str GetTelegramBotConfigResponse::toJson() const
     {
         using namespace GetTelegramBotConfigResponseKey;
-        std::array<std::pair<const char *, Field>, 3> pairs = {{{TOKEN, {token}},
+        std::array<std::pair<const char *, json::Serialization::Field>, 3> pairs = {{{TOKEN, {token}},
                                                                 {LIMIT_MESSAGE, {limitMessage}},
                                                                 {PERIOD_UPDATE, {periodUpdate}}}};
         gson::Str j;
@@ -499,7 +499,7 @@ namespace api::webserver
     gson::Str GetAppConfigResponse::toJson() const
     {
         using namespace GetAppConfigResponseKey;
-        std::array<std::pair<const char *, Field>, 6> pairs = {{{WEBSERVER_INACTIVITY_PERIOD_MS, {webServerInactivityPeriodMs}},
+        std::array<std::pair<const char *, json::Serialization::Field>, 6> pairs = {{{WEBSERVER_INACTIVITY_PERIOD_MS, {webServerInactivityPeriodMs}},
                                                                 {WIFI_RECONNECT_PERIOD_MS, {wifiReconnectPeriodMs}},
                                                                 {APPLY_CONFIG_TIMEOUT_MS, {applyConfigTimeoutMs}},
                                                                 {SAVE_CONFIG_TIMEOUT_MS, {saveConfigTimeoutMs}},

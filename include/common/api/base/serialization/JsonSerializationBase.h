@@ -21,10 +21,8 @@ namespace api::json
             Field(const Value &value) : value(value) {}
         };
 
-        virtual ~Serialization() = default;
-        virtual gson::Str toJson() const = 0;
+        Serialization() = delete;
 
-    protected:
         template <std::size_t N>
         static gson::Str serialization(const std::array<std::pair<const char *, Field>, N> &pairs);
     };

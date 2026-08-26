@@ -10,18 +10,19 @@ namespace api::webserver
 {
     /*==========================================================ModelRequest===============================================*/
 
-    class ModelBaseRequest : public json::Parse
+    class ModelBaseRequest
     {
     public:
         ModelBaseRequest();
         ModelBaseRequest(ModelBaseRequest &&base);
         ModelBaseRequest(const ModelBaseRequest &base);
+        virtual ~ModelBaseRequest() = default;
         static std::unique_ptr<json::Convertible> fromJson(const gson::Entry &json);
     };
 
     /*==========================================================ModelResponse==============================================*/
 
-    class ModelBaseResponse : public json::Serialization
+    class ModelBaseResponse
     {
     public:
         ModelBaseResponse();
@@ -29,7 +30,8 @@ namespace api::webserver
         ModelBaseResponse(ModelBaseRequest &&base);
         ModelBaseResponse(const ModelBaseResponse &base);
         ModelBaseResponse(const ModelBaseRequest &base);
-        gson::Str toJson() const override;
+        virtual ~ModelBaseResponse() = default;
+        gson::Str toJson() const;
     };
 }
 
