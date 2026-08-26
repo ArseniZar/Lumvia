@@ -16,7 +16,7 @@ namespace api::telegram
     std::unique_ptr<json::Convertible> UpdateLedDeviceRequest::fromJson(const gson::Entry &json)
     {
         using namespace UpdateLedDeviceRequestKey;
-        static const std::map<const char *, Field, StrCompare> keys = {
+        static const std::map<const char *, json::Parse::Field, StrCompare> keys = {
             {COLOR, {json::ValueType::String8}},
             {STATUS, {json::ValueType::Bool}}};
 
@@ -56,7 +56,7 @@ namespace api::telegram
     gson::Str GetInfoLedDeviceResponse::toJson() const
     {
         using namespace GetInfoLedDeviceResponseKey;
-        std::array<std::pair<const char *, Field>, 2> pairs = {{
+        std::array<std::pair<const char *, json::Serialization::Field>, 2> pairs = {{
             {NAME, {name}},
             {MDNSNAME, {mdnsName}}}};
         gson::Str j;
@@ -80,7 +80,7 @@ namespace api::telegram
     gson::Str GetStateLedDeviceResponse::toJson() const
     {
         using namespace GetStateLedDeviceResponseKey;
-        std::array<std::pair<const char *, Field>, 2> pairs = {{
+        std::array<std::pair<const char *, json::Serialization::Field>, 2> pairs = {{
             {COLOR, {color}},
             {STATUS, {status}}}};
         gson::Str j;
