@@ -1,8 +1,8 @@
 #include "JsonSerializationBase.h"
 
-namespace api::json
+namespace api::json::serialization
 {
-    gson::Str Serialization::serialization(const std::initializer_list<std::pair<const char *, Field>> &pairs)
+    gson::Str serialization(const std::initializer_list<std::pair<const char *, Field>> &pairs)
     {
         gson::Str j;
         j('{');

@@ -1,9 +1,9 @@
 #include "JsonConverter.h"
 #include <Arduino.h>
 
-namespace api::json
+namespace api::json::converter
 {
-    bool Converter::isCompatible(JsonType actualType, ValueType expectedType)
+    bool isCompatible(JsonType actualType, ValueType expectedType)
     {
         switch (expectedType)
         {
@@ -26,7 +26,7 @@ namespace api::json
         }
     }
 
-    Value Converter::convert(const char *rawValue, ValueType expectedType)
+    Value convert(const char *rawValue, ValueType expectedType)
     {
         const Text data(rawValue);
 

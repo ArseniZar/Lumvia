@@ -15,10 +15,10 @@ namespace api::webserver
     gson::Str ScanWifiNetworkStartedResponse::toJson() const
     {
         using namespace ScanWifiNetworkStartedResponceKey;
-        std::initializer_list<std::pair<const char *, json::Serialization::Field>> pairs = {{STARTED, {status}}};
+        std::initializer_list<std::pair<const char *, json::serialization::Field>> pairs = {{STARTED, {status}}};
         gson::Str j;
         j += ModelBaseResponse::toJson();
-        j[SCAN] = json::Serialization::serialization(pairs);
+        j[SCAN] = json::serialization::serialization(pairs);
         return j;
     }
 
@@ -35,10 +35,10 @@ namespace api::webserver
     gson::Str GetScanStatusResponse::toJson() const
     {
         using namespace GetScanStatusResponseKey;
-        std::initializer_list<std::pair<const char *, json::Serialization::Field>> pairs = {{CODE, {static_cast<int>(status)}}};
+        std::initializer_list<std::pair<const char *, json::serialization::Field>> pairs = {{CODE, {static_cast<int>(status)}}};
         gson::Str j;
         j += ModelBaseResponse::toJson();
-        j[STATUS] = json::Serialization::serialization(pairs);
+        j[STATUS] = json::serialization::serialization(pairs);
         return j;
     }
 
@@ -67,14 +67,14 @@ namespace api::webserver
         for (size_t i = 0; i < networks.size(); i++)
         {
             using namespace ScanNetworksResponceKey;
-            std::initializer_list<std::pair<const char *, json::Serialization::Field>> pairs = {{SSID, {networks[i].ssid}},
-                                                                    {PASSWORD, {networks[i].password}},
-                                                                    {RSSI, {networks[i].rssi}},
-                                                                    {ENCRYPTION, {networks[i].encryptionType}},
-                                                                    {CHANNEL, {networks[i].channel}},
-                                                                    {BSSID, {networks[i].bssid}},
-                                                                    {HIDDEN, {networks[i].hidden}}};
-            j += json::Serialization::serialization(pairs);
+            std::initializer_list<std::pair<const char *, json::serialization::Field>> pairs = {{SSID, {networks[i].ssid}},
+                                                                                                {PASSWORD, {networks[i].password}},
+                                                                                                {RSSI, {networks[i].rssi}},
+                                                                                                {ENCRYPTION, {networks[i].encryptionType}},
+                                                                                                {CHANNEL, {networks[i].channel}},
+                                                                                                {BSSID, {networks[i].bssid}},
+                                                                                                {HIDDEN, {networks[i].hidden}}};
+            j += json::serialization::serialization(pairs);
         }
         j(']');
         return j;
@@ -90,32 +90,33 @@ namespace api::webserver
     ConnectWifiNetworkRequest::ConnectWifiNetworkRequest(const char *ssid, const char *password, const ModelBaseRequest &base) : ModelBaseRequest(base), ssid(ssid), password(password) {}
     ConnectWifiNetworkRequest::ConnectWifiNetworkRequest(const char *ssid, const char *password, ModelBaseRequest &&base) : ModelBaseRequest(std::move(base)), ssid(ssid), password(password) {}
 
-    std::unique_ptr<json::Convertible> ConnectWifiNetworkRequest::fromJson(const gson::Entry &json)
+    std::variant<json::ParseSuccess<ConnectWifiNetworkRequest>, json::ParseError> ConnectWifiNetworkRequest::fromJson(const gson::Entry &json)
     {
         using namespace ConnectWifiNetworkRequestKey;
-        static const std::map<const char *, json::Parse::Field, StrCompare> keys = {
+        static const std::map<const char *, json::parse::Field, StrCompare> keys = {
             {SSID, {json::ValueType::String32}},
             {PASSWORD, {json::ValueType::String32}}};
 
-        auto parseBasePtr = ModelBaseRequest::fromJson(json);
-        if (!parseBasePtr->isOk())
+        auto parseBase = ModelBaseRequest::fromJson(json);
+        if (auto *parseBaseError = std::get_if<json::ParseError>(&parseBase))
         {
-            return parseBasePtr;
+            return *parseBaseError;
         }
-        auto *successParseBasePtr = static_cast<json::ParseSuccess<ModelBaseRequest> *>(parseBasePtr.get());
 
-        auto parseConnectNetworkPtr = json::Parse::parse(json, keys);
-        if (!parseConnectNetworkPtr->isOk())
+        auto &parseBaseSuccess = std::get<json::ParseSuccess<ModelBaseRequest>>(parseBase);
+
+        auto parseConnectNetwork = json::parse::parse(json, keys);
+        if (auto *parseConnectNetworkError = std::get_if<json::ParseError>(&parseConnectNetwork))
         {
-            return parseConnectNetworkPtr;
+            return *parseConnectNetworkError;
         }
-        auto *successParseConnectNetworkPtr = static_cast<json::ParseSuccess<std::map<const char *, json::Value, StrCompare>> *>(parseConnectNetworkPtr.get());
-        std::map<const char *, json::Value, StrCompare> parseMap = std::move(successParseConnectNetworkPtr->result);
 
-        const String32 &ssid = std::get<String32>(parseMap[SSID]);
-        const String32 &password = std::get<String32>(parseMap[PASSWORD]);
+        auto &parseConnectNetworkSuccess = std::get<json::ParseSuccess<std::map<const char *, json::Value, StrCompare>>>(parseConnectNetwork);
 
-        return std::make_unique<json::ParseSuccess<ConnectWifiNetworkRequest>>(std::move(ConnectWifiNetworkRequest(ssid.c_str(), password.c_str(), std::move(successParseBasePtr->result))));
+        const String32 &ssid = std::get<String32>(parseConnectNetworkSuccess.result[SSID]);
+        const String32 &password = std::get<String32>(parseConnectNetworkSuccess.result[PASSWORD]);
+
+        return json::ParseSuccess<ConnectWifiNetworkRequest>(ConnectWifiNetworkRequest(ssid.c_str(), password.c_str(), std::move(parseBaseSuccess.result)));
     }
 
     /*--------------------------------------------------------------------------------------------------------------*/
@@ -133,10 +134,10 @@ namespace api::webserver
     gson::Str ConnectWifiNetworkStartedResponse::toJson() const
     {
         using namespace ConnectWifiNetworkStartedResponceKey;
-        std::initializer_list<std::pair<const char *, json::Serialization::Field>> pairs = {{STARTED, {status}}};
+        std::initializer_list<std::pair<const char *, json::serialization::Field>> pairs = {{STARTED, {status}}};
         gson::Str j;
         j += ModelBaseResponse::toJson();
-        j[CONNECT] = json::Serialization::serialization(pairs);
+        j[CONNECT] = json::serialization::serialization(pairs);
         return j;
     }
 
@@ -153,10 +154,10 @@ namespace api::webserver
     gson::Str GetWifiStatusResponse::toJson() const
     {
         using namespace GetStatusWifiResponceKey;
-        std::initializer_list<std::pair<const char *, json::Serialization::Field>> pairs = {{CODE, {static_cast<int>(status)}}};
+        std::initializer_list<std::pair<const char *, json::serialization::Field>> pairs = {{CODE, {static_cast<int>(status)}}};
         gson::Str j;
         j += ModelBaseResponse::toJson();
-        j[STATUS] = json::Serialization::serialization(pairs);
+        j[STATUS] = json::serialization::serialization(pairs);
         return j;
     }
 
@@ -183,40 +184,41 @@ namespace api::webserver
           apPassword(std::move(apPassword)), mdnsName(std::move(mdnsName)),
           wifiConnectionTimeoutMs(std::move(wifiConnectionTimeoutMs)) {}
 
-    std::unique_ptr<json::Convertible> UpdateNetworkConfigRequest::fromJson(const gson::Entry &json)
+    std::variant<json::ParseSuccess<UpdateNetworkConfigRequest>, json::ParseError> UpdateNetworkConfigRequest::fromJson(const gson::Entry &json)
     {
         using namespace UpdateNetworkConfigRequestKey;
-        static const std::map<const char *, json::Parse::Field, StrCompare> keys = {
+        static const std::map<const char *, json::parse::Field, StrCompare> keys = {
             {AP_SSID, {json::ValueType::String32, false}},
             {AP_PASSWORD, {json::ValueType::String32, false}},
             {MDNS_NAME, {json::ValueType::String32, false}},
             {WIFI_CONNECTION_TIMEOUT_MS, {json::ValueType::U_Int32, false}}};
 
-        auto parseBasePtr = ModelBaseRequest::fromJson(json);
-        if (!parseBasePtr->isOk())
+        auto parseBase = ModelBaseRequest::fromJson(json);
+        if (auto *parseBaseError = std::get_if<json::ParseError>(&parseBase))
         {
-            return parseBasePtr;
+            return *parseBaseError;
         }
-        auto *successParseBasePtr = static_cast<json::ParseSuccess<ModelBaseRequest> *>(parseBasePtr.get());
 
-        auto parseNetworkConfigPtr = json::Parse::parse(json, keys);
-        if (!parseNetworkConfigPtr->isOk())
+        auto &parseBaseSuccess = std::get<json::ParseSuccess<ModelBaseRequest>>(parseBase);
+
+        auto parseNetworkConfig = json::parse::parse(json, keys);
+        if (auto *parseNetworkConfigError = std::get_if<json::ParseError>(&parseNetworkConfig))
         {
-            return parseNetworkConfigPtr;
+            return *parseNetworkConfigError;
         }
-        auto *successParseNetworkConfigPtr = static_cast<json::ParseSuccess<std::map<const char *, json::Value, StrCompare>> *>(parseNetworkConfigPtr.get());
-        std::map<const char *, json::Value, StrCompare> parseMap = std::move(successParseNetworkConfigPtr->result);
 
-        std::optional<String32> apSsid = json::Converter::toOptional<String32>(parseMap[AP_SSID]);
-        std::optional<String32> apPassword = json::Converter::toOptional<String32>(parseMap[AP_PASSWORD]);
-        std::optional<String32> mdnsName = json::Converter::toOptional<String32>(parseMap[MDNS_NAME]);
-        std::optional<uint32_t> wifiConnectionTimeoutMs = json::Converter::toOptional<uint32_t>(parseMap[WIFI_CONNECTION_TIMEOUT_MS]);
+        auto &parseNetworkConfigSuccess = std::get<json::ParseSuccess<std::map<const char *, json::Value, StrCompare>>>(parseNetworkConfig);
 
-        return std::make_unique<json::ParseSuccess<UpdateNetworkConfigRequest>>(
+        std::optional<String32> apSsid = json::converter::toOptional<String32>(std::move(parseNetworkConfigSuccess.result[AP_SSID]));
+        std::optional<String32> apPassword = json::converter::toOptional<String32>(std::move(parseNetworkConfigSuccess.result[AP_PASSWORD]));
+        std::optional<String32> mdnsName = json::converter::toOptional<String32>(std::move(parseNetworkConfigSuccess.result[MDNS_NAME]));
+        std::optional<uint32_t> wifiConnectionTimeoutMs = json::converter::toOptional<uint32_t>(std::move(parseNetworkConfigSuccess.result[WIFI_CONNECTION_TIMEOUT_MS]));
+
+        return json::ParseSuccess<UpdateNetworkConfigRequest>(
             UpdateNetworkConfigRequest(
                 std::move(apSsid), std::move(apPassword),
                 std::move(mdnsName), std::move(wifiConnectionTimeoutMs),
-                std::move(successParseBasePtr->result)));
+                std::move(parseBaseSuccess.result)));
     }
 
     /*===================================== UpdateDeviceLedConfig ==========================================================*/
@@ -232,35 +234,36 @@ namespace api::webserver
     UpdateDeviceLedConfigRequest::UpdateDeviceLedConfigRequest(std::optional<uint16_t> &&countLed, std::optional<String32> &&deviceName, ModelBaseRequest &&base)
         : ModelBaseRequest(std::move(base)), countLed(std::move(countLed)), deviceName(std::move(deviceName)) {}
 
-    std::unique_ptr<json::Convertible> UpdateDeviceLedConfigRequest::fromJson(const gson::Entry &json)
+    std::variant<json::ParseSuccess<UpdateDeviceLedConfigRequest>, json::ParseError> UpdateDeviceLedConfigRequest::fromJson(const gson::Entry &json)
     {
         using namespace UpdateDeviceLedConfigRequestKey;
-        static const std::map<const char *, json::Parse::Field, StrCompare> keys = {
+        static const std::map<const char *, json::parse::Field, StrCompare> keys = {
             {COUNT_LED, {json::ValueType::U_Int16, false}},
             {DEVICE_NAME, {json::ValueType::String32, false}}};
 
-        auto parseBasePtr = ModelBaseRequest::fromJson(json);
-        if (!parseBasePtr->isOk())
+        auto parseBase = ModelBaseRequest::fromJson(json);
+        if (auto *parseBaseError = std::get_if<json::ParseError>(&parseBase))
         {
-            return parseBasePtr;
+            return *parseBaseError;
         }
-        auto *successParseBasePtr = static_cast<json::ParseSuccess<ModelBaseRequest> *>(parseBasePtr.get());
 
-        auto parseDeviceLedConfigPtr = json::Parse::parse(json, keys);
-        if (!parseDeviceLedConfigPtr->isOk())
+        auto &parseBaseSuccess = std::get<json::ParseSuccess<ModelBaseRequest>>(parseBase);
+
+        auto parseDeviceLedConfig = json::parse::parse(json, keys);
+        if (auto *parseDeviceLedConfigError = std::get_if<json::ParseError>(&parseDeviceLedConfig))
         {
-            return parseDeviceLedConfigPtr;
+            return *parseDeviceLedConfigError;
         }
-        auto *successParseDeviceLedConfigPtr = static_cast<json::ParseSuccess<std::map<const char *, json::Value, StrCompare>> *>(parseDeviceLedConfigPtr.get());
-        std::map<const char *, json::Value, StrCompare> parseMap = std::move(successParseDeviceLedConfigPtr->result);
 
-        std::optional<uint16_t> countLed = json::Converter::toOptional<uint16_t>(parseMap[COUNT_LED]);
-        std::optional<String32> deviceName = json::Converter::toOptional<String32>(parseMap[DEVICE_NAME]);
+        auto &parseDeviceLedConfigSuccess = std::get<json::ParseSuccess<std::map<const char *, json::Value, StrCompare>>>(parseDeviceLedConfig);
 
-        return std::make_unique<json::ParseSuccess<UpdateDeviceLedConfigRequest>>(
+        std::optional<uint16_t> countLed = json::converter::toOptional<uint16_t>(std::move(parseDeviceLedConfigSuccess.result[COUNT_LED]));
+        std::optional<String32> deviceName = json::converter::toOptional<String32>(std::move(parseDeviceLedConfigSuccess.result[DEVICE_NAME]));
+
+        return json::ParseSuccess<UpdateDeviceLedConfigRequest>(
             UpdateDeviceLedConfigRequest(
                 std::move(countLed), std::move(deviceName),
-                std::move(successParseBasePtr->result)));
+                std::move(parseBaseSuccess.result)));
     }
 
     /*===================================== UpdateTelegramBotConfig ==========================================================*/
@@ -277,37 +280,39 @@ namespace api::webserver
     UpdateTelegramBotConfigRequest::UpdateTelegramBotConfigRequest(std::optional<String64> &&token, std::optional<uint8_t> &&limitMessage, std::optional<uint16_t> &&periodUpdate, ModelBaseRequest &&base)
         : ModelBaseRequest(std::move(base)), token(std::move(token)), limitMessage(std::move(limitMessage)), periodUpdate(std::move(periodUpdate)) {}
 
-    std::unique_ptr<json::Convertible> UpdateTelegramBotConfigRequest::fromJson(const gson::Entry &json)
+    std::variant<json::ParseSuccess<UpdateTelegramBotConfigRequest>, json::ParseError> UpdateTelegramBotConfigRequest::fromJson(const gson::Entry &json)
     {
         using namespace UpdateTelegramBotConfigRequestKey;
-        static const std::map<const char *, json::Parse::Field, StrCompare> keys = {
+        static const std::map<const char *, json::parse::Field, StrCompare> keys = {
             {TOKEN, {json::ValueType::String64, false}},
             {LIMIT_MESSAGE, {json::ValueType::U_Int8, false}},
             {PERIOD_UPDATE, {json::ValueType::U_Int16, false}}};
 
-        auto parseBasePtr = ModelBaseRequest::fromJson(json);
-        if (!parseBasePtr->isOk())
+        auto parseBase = ModelBaseRequest::fromJson(json);
+        if (auto *parseBaseError = std::get_if<json::ParseError>(&parseBase))
         {
-            return parseBasePtr;
+            return *parseBaseError;
         }
-        auto *successParseBasePtr = static_cast<json::ParseSuccess<ModelBaseRequest> *>(parseBasePtr.get());
 
-        auto parseTelegramBotConfigPtr = json::Parse::parse(json, keys);
-        if (!parseTelegramBotConfigPtr->isOk())
+        auto &parseBaseSuccess = std::get<json::ParseSuccess<ModelBaseRequest>>(parseBase);
+
+        auto parseTelegramBotConfig = json::parse::parse(json, keys);
+        if (auto *parseTelegramBotConfigError = std::get_if<json::ParseError>(&parseTelegramBotConfig))
         {
-            return parseTelegramBotConfigPtr;
+            return *parseTelegramBotConfigError;
         }
-        auto *successParseTelegramBotConfigPtr = static_cast<json::ParseSuccess<std::map<const char *, json::Value, StrCompare>> *>(parseTelegramBotConfigPtr.get());
-        std::map<const char *, json::Value, StrCompare> parseMap = std::move(successParseTelegramBotConfigPtr->result);
 
-        std::optional<String64> token = json::Converter::toOptional<String64>(parseMap[TOKEN]);
-        std::optional<uint8_t> limitMessage = json::Converter::toOptional<uint8_t>(parseMap[LIMIT_MESSAGE]);
-        std::optional<uint16_t> periodUpdate = json::Converter::toOptional<uint16_t>(parseMap[PERIOD_UPDATE]);
+        auto &parseTelegramBotConfigSuccess = std::get<json::ParseSuccess<std::map<const char *, json::Value, StrCompare>>>(parseTelegramBotConfig);
 
-        return std::make_unique<json::ParseSuccess<UpdateTelegramBotConfigRequest>>(
+
+        std::optional<String64> token = json::converter::toOptional<String64>(std::move(parseTelegramBotConfigSuccess.result[TOKEN]));
+        std::optional<uint8_t> limitMessage = json::converter::toOptional<uint8_t>(std::move(parseTelegramBotConfigSuccess.result[LIMIT_MESSAGE]));
+        std::optional<uint16_t> periodUpdate = json::converter::toOptional<uint16_t>(std::move(parseTelegramBotConfigSuccess.result[PERIOD_UPDATE]));
+
+        return json::ParseSuccess<UpdateTelegramBotConfigRequest>(
             UpdateTelegramBotConfigRequest(
                 std::move(token), std::move(limitMessage), std::move(periodUpdate),
-                std::move(successParseBasePtr->result)));
+                std::move(parseBaseSuccess.result)));
     }
 
     /*===================================== UpdateAppConfig ==========================================================*/
@@ -330,44 +335,45 @@ namespace api::webserver
                                                    std::optional<uint32_t> &&applyConfigTimeoutMs, std::optional<uint32_t> &&saveConfigTimeoutMs, std::optional<uint32_t> &&holdButtonTimeoutMs,
                                                    ModelBaseRequest &&base)
         : ModelBaseRequest(std::move(base)), webServerInactivityPeriodMs(std::move(webServerInactivityPeriodMs)), wifiReconnectPeriodMs(std::move(wifiReconnectPeriodMs)),
-          applyConfigTimeoutMs(std::move(applyConfigTimeoutMs)), saveConfigTimeoutMs(std::move(saveConfigTimeoutMs)), holdButtonTimeoutMs(std::move(holdButtonTimeoutMs)) {}    
+          applyConfigTimeoutMs(std::move(applyConfigTimeoutMs)), saveConfigTimeoutMs(std::move(saveConfigTimeoutMs)), holdButtonTimeoutMs(std::move(holdButtonTimeoutMs)) {}
 
-    std::unique_ptr<json::Convertible> UpdateAppConfigRequest::fromJson(const gson::Entry &json)
+    std::variant<json::ParseSuccess<UpdateAppConfigRequest>, json::ParseError> UpdateAppConfigRequest::fromJson(const gson::Entry &json)
     {
         using namespace UpdateAppConfigRequestKey;
-        static const std::map<const char *, json::Parse::Field, StrCompare> keys = {
+        static const std::map<const char *, json::parse::Field, StrCompare> keys = {
             {WEBSERVER_INACTIVITY_PERIOD_MS, {json::ValueType::U_Int32, false}},
             {WIFI_RECONNECT_PERIOD_MS, {json::ValueType::U_Int32, false}},
             {APPLY_CONFIG_TIMEOUT_MS, {json::ValueType::U_Int32, false}},
             {SAVE_CONFIG_TIMEOUT_MS, {json::ValueType::U_Int32, false}},
             {HOLD_BUTTON_TIMEOUT_MS, {json::ValueType::U_Int32, false}}};
-        
-        auto parseBasePtr = ModelBaseRequest::fromJson(json);
-        if (!parseBasePtr->isOk())
+
+        auto parseBase = ModelBaseRequest::fromJson(json);
+        if (auto *parseBaseError = std::get_if<json::ParseError>(&parseBase))
         {
-            return parseBasePtr;
+            return *parseBaseError;
         }
-        auto *successParseBasePtr = static_cast<json::ParseSuccess<ModelBaseRequest> *>(parseBasePtr.get());    
 
-        auto parseAppConfigPtr = json::Parse::parse(json, keys);
-        if (!parseAppConfigPtr->isOk())
+        auto &parseBaseSuccess = std::get<json::ParseSuccess<ModelBaseRequest>>(parseBase);
+
+       auto parseAppConfig = json::parse::parse(json, keys);
+        if (auto *parseAppConfigError = std::get_if<json::ParseError>(&parseAppConfig))
         {
-            return parseAppConfigPtr;
+            return *parseAppConfigError;
         }
-        auto *successParseAppConfigPtr = static_cast<json::ParseSuccess<std::map<const char *, json::Value, StrCompare>> *>(parseAppConfigPtr.get());
-        std::map<const char *, json::Value, StrCompare> parseMap = std::move(successParseAppConfigPtr->result);
 
-        std::optional<uint32_t> webServerInactivityPeriodMs = json::Converter::toOptional<uint32_t>(parseMap[WEBSERVER_INACTIVITY_PERIOD_MS]);
-        std::optional<uint32_t> wifiReconnectPeriodMs = json::Converter::toOptional<uint32_t>(parseMap[WIFI_RECONNECT_PERIOD_MS]);
-        std::optional<uint32_t> applyConfigTimeoutMs = json::Converter::toOptional<uint32_t>(parseMap[APPLY_CONFIG_TIMEOUT_MS]);
-        std::optional<uint32_t> saveConfigTimeoutMs = json::Converter::toOptional<uint32_t>(parseMap[SAVE_CONFIG_TIMEOUT_MS]);
-        std::optional<uint32_t> holdButtonTimeoutMs = json::Converter::toOptional<uint32_t>(parseMap[HOLD_BUTTON_TIMEOUT_MS]);
+        auto &parseAppConfigSuccess = std::get<json::ParseSuccess<std::map<const char *, json::Value, StrCompare>>>(parseAppConfig);
 
-        return std::make_unique<json::ParseSuccess<UpdateAppConfigRequest>>(
+        std::optional<uint32_t> webServerInactivityPeriodMs = json::converter::toOptional<uint32_t>(std::move(parseAppConfigSuccess.result[WEBSERVER_INACTIVITY_PERIOD_MS]));
+        std::optional<uint32_t> wifiReconnectPeriodMs = json::converter::toOptional<uint32_t>(std::move(parseAppConfigSuccess.result[WIFI_RECONNECT_PERIOD_MS]));
+        std::optional<uint32_t> applyConfigTimeoutMs = json::converter::toOptional<uint32_t>(std::move(parseAppConfigSuccess.result[APPLY_CONFIG_TIMEOUT_MS]));
+        std::optional<uint32_t> saveConfigTimeoutMs = json::converter::toOptional<uint32_t>(std::move(parseAppConfigSuccess.result[SAVE_CONFIG_TIMEOUT_MS]));
+        std::optional<uint32_t> holdButtonTimeoutMs = json::converter::toOptional<uint32_t>(std::move(parseAppConfigSuccess.result[HOLD_BUTTON_TIMEOUT_MS]));
+
+        return json::ParseSuccess<UpdateAppConfigRequest>(
             UpdateAppConfigRequest(
                 std::move(webServerInactivityPeriodMs), std::move(wifiReconnectPeriodMs),
                 std::move(applyConfigTimeoutMs), std::move(saveConfigTimeoutMs), std::move(holdButtonTimeoutMs),
-                std::move(successParseBasePtr->result)));
+                std::move(parseBaseSuccess.result)));
     }
 
     /*===================================== GetNetworkConfig ==========================================================*/
@@ -401,15 +407,15 @@ namespace api::webserver
     gson::Str GetNetworkConfigResponse::toJson() const
     {
         using namespace GetNetworkConfigResponseKey;
-        std::initializer_list<std::pair<const char *, json::Serialization::Field>> pairs = {{SSID, {ssid}},
-                                                                {PASSWORD, {password}},
-                                                                {AP_SSID, {apSsid}},
-                                                                {AP_PASSWORD, {apPassword}},
-                                                                {MDNS_NAME, {mdnsName}},
-                                                                {WIFI_CONNECTION_TIMEOUT_MS, {wifiConnectionTimeoutMs}}};
+        std::initializer_list<std::pair<const char *, json::serialization::Field>> pairs = {{SSID, {ssid}},
+                                                                                            {PASSWORD, {password}},
+                                                                                            {AP_SSID, {apSsid}},
+                                                                                            {AP_PASSWORD, {apPassword}},
+                                                                                            {MDNS_NAME, {mdnsName}},
+                                                                                            {WIFI_CONNECTION_TIMEOUT_MS, {wifiConnectionTimeoutMs}}};
         gson::Str j;
         j += ModelBaseResponse::toJson();
-        j[CONFIG] = json::Serialization::serialization(pairs);
+        j[CONFIG] = json::serialization::serialization(pairs);
         return j;
     }
 
@@ -431,12 +437,12 @@ namespace api::webserver
     gson::Str GetDeviceLedConfigResponse::toJson() const
     {
         using namespace GetDeviceLedConfigResponseKey;
-        std::initializer_list<std::pair<const char *, json::Serialization::Field>> pairs = {{PIN, {pin}},
-                                                                {COUNT_LED, {countLed}},
-                                                                {DEVICE_NAME, {deviceName}}};
+        std::initializer_list<std::pair<const char *, json::serialization::Field>> pairs = {{PIN, {pin}},
+                                                                                            {COUNT_LED, {countLed}},
+                                                                                            {DEVICE_NAME, {deviceName}}};
         gson::Str j;
         j += ModelBaseResponse::toJson();
-        j[CONFIG] = json::Serialization::serialization(pairs);
+        j[CONFIG] = json::serialization::serialization(pairs);
         return j;
     }
 
@@ -458,12 +464,12 @@ namespace api::webserver
     gson::Str GetTelegramBotConfigResponse::toJson() const
     {
         using namespace GetTelegramBotConfigResponseKey;
-        std::initializer_list<std::pair<const char *, json::Serialization::Field>> pairs = {{TOKEN, {token}},
-                                                                {LIMIT_MESSAGE, {limitMessage}},
-                                                                {PERIOD_UPDATE, {periodUpdate}}};
+        std::initializer_list<std::pair<const char *, json::serialization::Field>> pairs = {{TOKEN, {token}},
+                                                                                            {LIMIT_MESSAGE, {limitMessage}},
+                                                                                            {PERIOD_UPDATE, {periodUpdate}}};
         gson::Str j;
         j += ModelBaseResponse::toJson();
-        j[CONFIG] = json::Serialization::serialization(pairs);
+        j[CONFIG] = json::serialization::serialization(pairs);
         return j;
     }
     /*===================================== GetAppConfig ==========================================================*/
@@ -499,15 +505,15 @@ namespace api::webserver
     gson::Str GetAppConfigResponse::toJson() const
     {
         using namespace GetAppConfigResponseKey;
-        std::initializer_list<std::pair<const char *, json::Serialization::Field>> pairs = {{WEBSERVER_INACTIVITY_PERIOD_MS, {webServerInactivityPeriodMs}},
-                                                                {WIFI_RECONNECT_PERIOD_MS, {wifiReconnectPeriodMs}},
-                                                                {APPLY_CONFIG_TIMEOUT_MS, {applyConfigTimeoutMs}},
-                                                                {SAVE_CONFIG_TIMEOUT_MS, {saveConfigTimeoutMs}},
-                                                                {HOLD_BUTTON_TIMEOUT_MS, {holdButtonTimeoutMs}},
-                                                                {BUTTON_PIN, {buttonPin}}};
+        std::initializer_list<std::pair<const char *, json::serialization::Field>> pairs = {{WEBSERVER_INACTIVITY_PERIOD_MS, {webServerInactivityPeriodMs}},
+                                                                                            {WIFI_RECONNECT_PERIOD_MS, {wifiReconnectPeriodMs}},
+                                                                                            {APPLY_CONFIG_TIMEOUT_MS, {applyConfigTimeoutMs}},
+                                                                                            {SAVE_CONFIG_TIMEOUT_MS, {saveConfigTimeoutMs}},
+                                                                                            {HOLD_BUTTON_TIMEOUT_MS, {holdButtonTimeoutMs}},
+                                                                                            {BUTTON_PIN, {buttonPin}}};
         gson::Str j;
         j += ModelBaseResponse::toJson();
-        j[CONFIG] = json::Serialization::serialization(pairs);
+        j[CONFIG] = json::serialization::serialization(pairs);
         return j;
     }
 

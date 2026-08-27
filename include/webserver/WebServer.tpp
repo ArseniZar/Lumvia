@@ -32,10 +32,9 @@ void WebServer::registerEndpoint(const char *uri, HTTPMethod httpMethod, Endpoin
             return;
         }
 
-        auto apiRequestPtr = api::parseRequest<Request>(body.c_str());
-        if (apiRequestPtr->isOk())
+        auto parseRequest = api::parseRequest<Request>(body.c_str());
+        if (auto *parseRequestSuccess = std::get_if<api::SuccessRequest<Request>>(&parseRequest))
         {
-            auto *successApiRequestPtr = static_cast<api::SuccessRequest<Request> *>(apiRequestPtr.get());
             if constexpr (!std::is_void<Response>::value)
             {
                 if constexpr (is_variant<Response>::value)
@@ -47,11 +46,11 @@ void WebServer::registerEndpoint(const char *uri, HTTPMethod httpMethod, Endpoin
                                               { String256 buf; buf.add(F("(WebServer::registerEndpoint) Response payload (success): ")); buf.add(Text(payload).c_str()); return buf; });
                                    
                                    server.sendSingle(payload, response.getCode(), F("application/json")); },
-                               handler(successApiRequestPtr->data));
+                               handler(parseRequestSuccess->data));
                 }
                 else
                 {
-                    const auto &response = handler(successApiRequestPtr->data);
+                    const auto &response = handler(parseRequestSuccess->data);
                     gson::Str payload = api::serializeResponse(response);
                     logger.log(LOG_DEBUG, [&]() -> String256
                                { String256 buf; buf.add(F("(WebServer::registerEndpoint) Response payload (success): ")); buf.add(Text(payload).c_str()); return buf; });
@@ -60,7 +59,7 @@ void WebServer::registerEndpoint(const char *uri, HTTPMethod httpMethod, Endpoin
             }
             else
             {
-                handler(successApiRequestPtr->data);
+                handler(parseRequestSuccess->data);
                 logger.log(LOG_INFO, [&]() -> String128
                            { String128 buf; buf.add(F("(WebServer::registerEndpoint) Request handled successfully.")); return buf; });
                 server.send(204);
@@ -68,8 +67,8 @@ void WebServer::registerEndpoint(const char *uri, HTTPMethod httpMethod, Endpoin
         }
         else
         {
-            auto *errorApiRequstPtr = static_cast<api::ErrorRequest *>(apiRequestPtr.get());
-            const auto response = api::ErrorResponse(400, errorApiRequstPtr->message);
+            auto& parseRequestError = std::get<api::ErrorRequest>(parseRequest);
+            const auto response = api::ErrorResponse(400, parseRequestError.message);
             gson::Str payload = api::serializeResponse(response);
             logger.log(LOG_DEBUG, [&]() -> String256
                        { String256 buf; buf.add(F("(WebServer::registerEndpoint) Response payload (parse error): ")); buf.add(Text(payload).c_str()); return buf; });

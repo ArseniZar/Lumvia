@@ -29,10 +29,9 @@ void TelegramBot::registerCommand(const char *command, std::function<Response(Re
             return;
         }
 
-        auto apiRequestPtr = api::parseRequest<Request>(body.c_str());
-        if (apiRequestPtr->isOk())
+        auto parseRequest = api::parseRequest<Request>(body.c_str());
+        if (auto *parseRequestSuccess = std::get_if<api::SuccessRequest<Request>>(&parseRequest))
         {
-            auto *successApiRequestPtr = static_cast<api::SuccessRequest<Request> *>(apiRequestPtr.get());
             if constexpr (!std::is_void<Response>::value)
             {
                 if constexpr (is_variant<Response>::value)
@@ -42,11 +41,11 @@ void TelegramBot::registerCommand(const char *command, std::function<Response(Re
                                    String payload = api::serializeResponse(response);
                                    logger.log(LOG_DEBUG, [&]() -> String256
                                               { String256 buf; buf.add(F("(TelegramBot::registerCommand) Response payload (success): ")); buf.add(Text(payload).c_str()); return buf; });
-                                   bot.sendMessage(fb::Message(std::move(payload), request.message().chat().id())); }, handler(successApiRequestPtr->data));
+                                   bot.sendMessage(fb::Message(std::move(payload), request.message().chat().id())); }, handler(parseRequestSuccess->data));
                 }
                 else
                 {
-                    const auto &response = handler(successApiRequestPtr->data);
+                    const auto &response = handler(parseRequestSuccess->data);
                     gson::Str payload = api::serializeResponse(response);
                     logger.log(LOG_DEBUG, [&]() -> String256
                                { String256 buf; buf.add(F("(TelegramBot::registerCommand) Response payload (success): ")); buf.add(Text(payload).c_str()); return buf; });
@@ -55,15 +54,15 @@ void TelegramBot::registerCommand(const char *command, std::function<Response(Re
             }
             else
             {
-                handler(successApiRequestPtr->data);
+                handler(parseRequestSuccess->data);
                 logger.log(LOG_INFO, [&]() -> String128
                            { String128 buf; buf.add(F("(TelegramBot::registerCommand) Request handled successfully.")); return buf; });
             }
         }
         else
         {
-            auto *errorApiRequstPtr = static_cast<api::ErrorRequest *>(apiRequestPtr.get());
-            const auto response = api::ErrorResponse(400, errorApiRequstPtr->message);
+            auto& parseRequestError = std::get<api::ErrorRequest>(parseRequest);
+            const auto response = api::ErrorResponse(400, parseRequestError.message);
             gson::Str payload = api::serializeResponse(response);
             logger.log(LOG_DEBUG, [&]() -> String256
                        { String256 buf; buf.add(F("(TelegramBot::registerCommand) Response payload (parse error): ")); buf.add(Text(payload).c_str()); return buf; });

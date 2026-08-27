@@ -8,23 +8,17 @@
 #include <utility>
 #include "JsonTypes.h"
 
-namespace api::json
+namespace api::json::serialization
 {
-    class Serialization
+    struct Field
     {
-    public:
-        struct Field
-        {
-            Value value;
+        Value value;
 
-            Field() = delete;
-            Field(const Value &value) : value(value) {}
-        };
-
-        Serialization() = delete;
-
-        static gson::Str serialization(const std::initializer_list<std::pair<const char *, Field>> &pairs);
+        Field() = delete;
+        Field(const Value &value) : value(value) {}
     };
+
+    gson::Str serialization(const std::initializer_list<std::pair<const char *, Field>> &pairs);
 }
 
 #endif // JSON_SERIALIZATION_H

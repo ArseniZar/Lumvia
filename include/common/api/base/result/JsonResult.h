@@ -4,30 +4,27 @@
 
 #include <Arduino.h>
 #include <StringN.h>
-#include "JsonContracts.h"
 
 namespace api::json
 {
     /*===================ParseSuccess===========================*/
 
     template <typename T>
-    struct ParseSuccess final : public Convertible
+    struct ParseSuccess final
     {
         T result;
         ParseSuccess() = delete;
         ParseSuccess(const T &result) : result(result) {}
         ParseSuccess(T &&result) : result(std::move(result)) {}
-        bool isOk() const override { return true; }
     };
 
-    /*====================Error=================================*/
+    /*====================ParseError=================================*/
 
-    struct Error final : public Convertible
+    struct ParseError final
     {
-        String128 message;
-        Error() = delete;
-        Error(const char *msg) : message(msg) {}
-        bool isOk() const override { return false; }
+        String256 message;
+        ParseError() = delete;
+        ParseError(const char *msg) : message(msg) {}
     };
 }
 

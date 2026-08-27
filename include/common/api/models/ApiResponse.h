@@ -28,7 +28,7 @@ namespace api
     struct ErrorResponse final : public Response
     {
         int code;
-        String256 message;
+        String256 message; //FIXME: проверить идет ли тут копирование
         ErrorResponse() = delete;
         ErrorResponse(const int code, const char *msg) : code(code), message(msg) {}
         bool isOk() const override { return false; }

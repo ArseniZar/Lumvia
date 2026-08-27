@@ -3,38 +3,51 @@
 
 namespace api
 {
+    namespace details
+    {
+        inline std::variant<gson::Entry, ErrorRequest> parseRawData(const char *message)
+        {
+            gson::Parser parser;
+            parser.parse(message);
+
+            if (parser.hasError())
+            {
+                String256 buf;
+                buf.add(F("[ERROR] | [ApiParse::parseRawData] | [ParseError] | at index "));
+                buf.add(parser.errorIndex());
+                buf.add(F(": "));
+                buf.add(parser.readError());
+                return ErrorRequest(buf);
+            }
+
+            const gson::Entry &json = parser.get(F("data"));
+            if (!json.valid())
+            {
+                return ErrorRequest(String256(F("[ERROR] | [ApiParse::parseRawData] | [MissingData] | expected key 'data' not found")));
+            }
+
+            return json;
+        }
+    }
 
     template <typename T>
-    std::unique_ptr<Request> parseRequest(const char *message)
+    std::variant<SuccessRequest<T>, ErrorRequest> parseRequest(const char *message)
     {
 
-        gson::Parser parser;
-        parser.parse(message);
-
-        if (parser.hasError())
+        auto parseRawDataResult = details::parseRawData(message);
+        if (auto *parseRawDataError = std::get_if<ErrorRequest>(&parseRawDataResult))
         {
-            String256 buf;
-            buf.add(F("[ERROR] | [ApiParse::parseRequest] | [ParseError] | at index "));
-            buf.add(parser.errorIndex());
-            buf.add(F(": "));
-            buf.add(parser.readError());
-            return std::make_unique<ErrorRequest>(buf);
+            return *parseRawDataError;
         }
-        
-        const gson::Entry &json = parser.get(F("data"));
-        if (!json.valid())
-        {   
-            return std::make_unique<ErrorRequest>(String256(F("[ERROR] | [ApiParse::parseRequest] | [MissingData] | expected key 'data' not found")));
-        }
+        const gson::Entry &json = std::get<gson::Entry>(parseRawDataResult);
 
-        auto parsePtr = T::fromJson(json);
-        if (!parsePtr->isOk())
+        auto parseModel = T::fromJson(json);
+        if (auto *parseModelError = std::get_if<json::ParseError>(&parseModel))
         {
-            json::Error *errorPtr = static_cast<json::Error *>(parsePtr.get());
-            return std::make_unique<ErrorRequest>(errorPtr->message);
+            return ErrorRequest(std::move(parseModelError->message));
         }
 
-        json::ParseSuccess<T> *successPtr = static_cast<json::ParseSuccess<T> *>(parsePtr.get());
-        return std::make_unique<SuccessRequest<T>>(std::move(successPtr->result));
+        auto &parseModelSuccess = std::get<json::ParseSuccess<T>>(parseModel);
+        return SuccessRequest<T>(std::move(parseModelSuccess.result));
     }
 }
