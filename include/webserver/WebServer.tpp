@@ -1,11 +1,11 @@
 #pragma once
 #include "WebServer.h"
 
-template <typename Request, typename Response = void>
-void WebServer::registerEndpoint(const char *uri, HTTPMethod httpMethod, EndpointType type, std::function<Response(Request &)> handler)
+template <typename ModelRequest, typename ModelResponse = void>
+void WebServer::registerEndpoint(const char *uri, HTTPMethod httpMethod, EndpointType type, std::function<ModelResponse(ModelRequest &)> handler)
 {
-    static_assert(std::is_base_of<api::webserver::ModelBaseRequest, Request>::value, "Request must be void or inherit from api::webserver::ModelBaseRequest");
-    static_assert(std::is_void<Response>::value || std::is_base_of<api::Response, Response>::value, "Response must be void or inherit from api::webserver::ModelBaseResponse");
+    static_assert(std::is_base_of<api::webserver::ModelBaseRequest, ModelRequest>::value, "ModelRequest must be inherit from api::webserver::ModelBaseRequest");
+    static_assert(std::is_void<ModelResponse>::value || std::is_base_of<api::Response, ModelResponse>::value || is_variant_of_base<api::Response, ModelResponse>::value, "ModelResponse must be void or inherit from api::Response");
 
     Endpoint endpoint(uri, httpMethod);
     endpoint.setType(type);
@@ -32,12 +32,12 @@ void WebServer::registerEndpoint(const char *uri, HTTPMethod httpMethod, Endpoin
             return;
         }
 
-        auto parseRequest = api::parseRequest<Request>(body.c_str());
-        if (auto *parseRequestSuccess = std::get_if<api::SuccessRequest<Request>>(&parseRequest))
+        auto parseRequest = api::parseRequest<ModelRequest>(body.c_str());
+        if (auto *parseRequestSuccess = std::get_if<api::SuccessRequest<ModelRequest>>(&parseRequest))
         {
-            if constexpr (!std::is_void<Response>::value)
+            if constexpr (!std::is_void<ModelResponse>::value)
             {
-                if constexpr (is_variant<Response>::value)
+                if constexpr (is_variant<ModelResponse>::value)
                 {
                     std::visit([&](auto &&response)
                                {
@@ -67,7 +67,7 @@ void WebServer::registerEndpoint(const char *uri, HTTPMethod httpMethod, Endpoin
         }
         else
         {
-            auto& parseRequestError = std::get<api::ErrorRequest>(parseRequest);
+            auto &parseRequestError = std::get<api::ErrorRequest>(parseRequest);
             const auto response = api::ErrorResponse(400, parseRequestError.message);
             gson::Str payload = api::serializeResponse(response);
             logger.log(LOG_DEBUG, [&]() -> String256
@@ -82,17 +82,20 @@ void WebServer::registerEndpoint(const char *uri, HTTPMethod httpMethod, Endpoin
     // };
 }
 
-template <typename Request = void, typename Response = void>
-void WebServer::registerEndpoint(const char *uri, HTTPMethod httpMethod, EndpointType type, std::function<Response()> handler)
+template <typename ModelRequest = void, typename ModelResponse = void>
+void WebServer::registerEndpoint(const char *uri, HTTPMethod httpMethod, EndpointType type, std::function<ModelResponse()> handler)
 {
+    static_assert(std::is_void<ModelRequest>::value, "ModelRequest must be void");
+    static_assert(std::is_void<ModelResponse>::value || std::is_base_of<api::Response, ModelResponse>::value || is_variant_of_base<api::Response, ModelResponse>::value, "ModelResponse must be void or inherit from api::Response");
+
     Endpoint endpoint(uri, httpMethod);
     endpoint.setType(type);
 
     handlers[endpoint] = [handler, this](ghttp::ServerBase::Request request)
     {
-        if constexpr (!std::is_void<Response>::value)
+        if constexpr (!std::is_void<ModelResponse>::value)
         {
-            if constexpr (is_variant<Response>::value)
+            if constexpr (is_variant<ModelResponse>::value)
             {
                 std::visit([&](auto &&response)
                            {

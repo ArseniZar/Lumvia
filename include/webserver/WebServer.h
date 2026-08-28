@@ -71,11 +71,11 @@ public:
     uint32_t getLastSystemRequestTime() const;
     uint32_t getLastCaptiveRequestTime() const;
 
-    template <typename T, typename E = void>
-    void registerEndpoint(const char *uri, HTTPMethod httpMethod, EndpointType type, std::function<E(T &)> handler);
+    template <typename ModelRequest, typename ModelResponse = void>
+    void registerEndpoint(const char *uri, HTTPMethod httpMethod, EndpointType type, std::function<ModelResponse(ModelRequest &)> handler);
 
-    template <typename T = void, typename E = void>
-    void registerEndpoint(const char *uri, HTTPMethod httpMethod, EndpointType type, std::function<E()> handler);
+    template <typename ModelRequest = void, typename ModelResponse = void>
+    void registerEndpoint(const char *uri, HTTPMethod httpMethod, EndpointType type, std::function<ModelResponse()> handler);
 
     static WebServer &init(Logger &logger, int port);
 
