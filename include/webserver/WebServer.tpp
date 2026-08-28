@@ -23,8 +23,8 @@ void WebServer::registerEndpoint(const char *uri, HTTPMethod httpMethod, Endpoin
         {
             logger.log(LOG_WARN, [&]() -> String128
                        { String128 buf; buf.add(F("(WebServer::registerEndpoint) Empty request body.")); return buf; });
-            const auto response = api::ErrorResponse(400, String32(F("Empty request body")));
-            gson::Str payload = api::serializeResponse(response);
+            const auto response = api::ErrorResponse(400, String256(F("Empty request body")));
+            const auto payload = api::serializeResponse(response);
             logger.log(LOG_DEBUG, [&]() -> String256
                        { String256 buf; buf.add(F("(WebServer::registerEndpoint) Response payload (error empty body): ")); buf.add(Text(payload).c_str()); return buf; });
 
@@ -41,7 +41,7 @@ void WebServer::registerEndpoint(const char *uri, HTTPMethod httpMethod, Endpoin
                 {
                     std::visit([&](auto &&response)
                                {
-                                   gson::Str payload = api::serializeResponse(response);
+                                   const auto payload = api::serializeResponse(response);
                                    logger.log(LOG_DEBUG, [&]() -> String256
                                               { String256 buf; buf.add(F("(WebServer::registerEndpoint) Response payload (success): ")); buf.add(Text(payload).c_str()); return buf; });
                                    
@@ -50,8 +50,8 @@ void WebServer::registerEndpoint(const char *uri, HTTPMethod httpMethod, Endpoin
                 }
                 else
                 {
-                    const auto &response = handler(parseRequestSuccess->data);
-                    gson::Str payload = api::serializeResponse(response);
+                    const auto response = handler(parseRequestSuccess->data);
+                    const auto payload = api::serializeResponse(response);
                     logger.log(LOG_DEBUG, [&]() -> String256
                                { String256 buf; buf.add(F("(WebServer::registerEndpoint) Response payload (success): ")); buf.add(Text(payload).c_str()); return buf; });
                     server.sendSingle(payload, response.getCode(), F("application/json"));
@@ -69,7 +69,7 @@ void WebServer::registerEndpoint(const char *uri, HTTPMethod httpMethod, Endpoin
         {
             auto &parseRequestError = std::get<api::ErrorRequest>(parseRequest);
             const auto response = api::ErrorResponse(400, parseRequestError.message);
-            gson::Str payload = api::serializeResponse(response);
+            const auto payload = api::serializeResponse(response);
             logger.log(LOG_DEBUG, [&]() -> String256
                        { String256 buf; buf.add(F("(WebServer::registerEndpoint) Response payload (parse error): ")); buf.add(Text(payload).c_str()); return buf; });
             server.sendSingle(payload, response.getCode(), F("application/json"));
@@ -99,7 +99,7 @@ void WebServer::registerEndpoint(const char *uri, HTTPMethod httpMethod, Endpoin
             {
                 std::visit([&](auto &&response)
                            {
-                               gson::Str payload = api::serializeResponse(response);
+                               const auto payload = api::serializeResponse(response);
                                logger.log(LOG_DEBUG, [&]() -> String256
                                           { String256 buf; buf.add(F("(WebServer::registerEndpoint) Response payload (success): ")); buf.add(Text(payload).c_str()); return buf; });
                                server.sendSingle(payload, response.getCode(), F("application/json")); },
@@ -107,8 +107,8 @@ void WebServer::registerEndpoint(const char *uri, HTTPMethod httpMethod, Endpoin
             }
             else
             {
-                const auto &response = handler();
-                gson::Str payload = api::serializeResponse(response);
+                const auto response = handler();
+                const auto payload = api::serializeResponse(response);
                 logger.log(LOG_DEBUG, [&]() -> String256
                            { String256 buf; buf.add(F("(WebServer::registerEndpoint) Response payload (success): ")); buf.add(Text(payload).c_str()); return buf; });
                 server.sendSingle(payload, response.getCode(), F("application/json"));

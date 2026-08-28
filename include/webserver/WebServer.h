@@ -98,7 +98,7 @@ private:
     WebServer(Logger &logger, int port);
 
     void handleRoot();
-    void handleNotFound(ghttp::ServerBase::Request request);
+    void handleNotFound(const ghttp::ServerBase::Request &request);
 };
 
 #include "WebServer.tpp"

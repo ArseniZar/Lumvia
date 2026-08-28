@@ -39,7 +39,7 @@ namespace api
         {
             return *parseRawDataError;
         }
-        const gson::Entry &json = std::get<gson::Entry>(parseRawDataResult);
+        auto &json = std::get<gson::Entry>(parseRawDataResult);
 
         auto parseModel = T::fromJson(json);
         if (auto *parseModelError = std::get_if<json::ParseError>(&parseModel))

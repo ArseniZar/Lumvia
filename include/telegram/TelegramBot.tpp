@@ -13,23 +13,24 @@ void TelegramBot::registerCommand(const char *command, std::function<ModelRespon
         logger.log(LOG_DEBUG, [&]() -> String128
                    { String128 buf; buf.add(F("(TelegramBot::registerCommand) Received request with body.")); return buf; });
 
-        String body = String(request.message().text().c_str());
         logger.log(LOG_DEBUG, [&]() -> String256
-                   { String256 buf; buf.add(F("(TelegramBot::registerCommand) Raw request body: ")); buf.add(body.c_str()); return buf; });
+                   { String256 buf; buf.add(F("(TelegramBot::registerCommand) Raw request body: ")); buf.add(request.message().text().c_str()); return buf; });
 
-        if (body.isEmpty())
+        if (request.message().text().length() == 0)
         {
             logger.log(LOG_WARN, [&]() -> String128
                        { String128 buf; buf.add(F("(TelegramBot::registerCommand) Empty request body.")); return buf; });
-            const auto response = api::ErrorResponse(400, String32(F("Empty request body")));
-            gson::Str payload = api::serializeResponse(response);
+
+            const auto response = api::ErrorResponse(400, String256(F("Empty request body")));
+            const auto payload = api::serializeResponse(response);
+
             logger.log(LOG_DEBUG, [&]() -> String256
                        { String256 buf; buf.add(F("(TelegramBot::registerCommand) Response payload (error empty body): ")); buf.add(Text(payload).c_str()); return buf; });
-            bot.sendMessage(fb::Message(std::move(payload), request.message().chat().id()));
+            bot.sendMessage(fb::Message(payload, request.message().chat().id()));
             return;
         }
 
-        auto parseRequest = api::parseRequest<ModelRequest>(body.c_str());
+        auto parseRequest = api::parseRequest<ModelRequest>(request.message().text().c_str());
         if (auto *parseRequestSuccess = std::get_if<api::SuccessRequest<ModelRequest>>(&parseRequest))
         {
             if constexpr (!std::is_void<ModelResponse>::value)
@@ -38,18 +39,18 @@ void TelegramBot::registerCommand(const char *command, std::function<ModelRespon
                 {
                     std::visit([&](auto &&response)
                                {
-                                   String payload = api::serializeResponse(response);
+                                   const auto payload = api::serializeResponse(response);
                                    logger.log(LOG_DEBUG, [&]() -> String256
                                               { String256 buf; buf.add(F("(TelegramBot::registerCommand) Response payload (success): ")); buf.add(Text(payload).c_str()); return buf; });
-                                   bot.sendMessage(fb::Message(std::move(payload), request.message().chat().id())); }, handler(parseRequestSuccess->data));
+                                   bot.sendMessage(fb::Message(payload, request.message().chat().id())); }, handler(parseRequestSuccess->data));
                 }
                 else
                 {
-                    const auto &response = handler(parseRequestSuccess->data);
-                    gson::Str payload = api::serializeResponse(response);
+                    const auto response = handler(parseRequestSuccess->data);
+                    const auto payload = api::serializeResponse(response);
                     logger.log(LOG_DEBUG, [&]() -> String256
                                { String256 buf; buf.add(F("(TelegramBot::registerCommand) Response payload (success): ")); buf.add(Text(payload).c_str()); return buf; });
-                    bot.sendMessage(fb::Message(std::move(payload), request.message().chat().id()));
+                    bot.sendMessage(fb::Message(payload, request.message().chat().id()));
                 }
             }
             else
@@ -62,11 +63,11 @@ void TelegramBot::registerCommand(const char *command, std::function<ModelRespon
         else
         {
             auto &parseRequestError = std::get<api::ErrorRequest>(parseRequest);
-            const auto response = api::ErrorResponse(400, parseRequestError.message);
-            gson::Str payload = api::serializeResponse(response);
+            const auto response = api::ErrorResponse(400, std::move(parseRequestError.message));
+            const auto payload = api::serializeResponse(response);
             logger.log(LOG_DEBUG, [&]() -> String256
                        { String256 buf; buf.add(F("(TelegramBot::registerCommand) Response payload (parse error): ")); buf.add(Text(payload).c_str()); return buf; });
-            bot.sendMessage(fb::Message(std::move(payload), request.message().chat().id()));
+            bot.sendMessage(fb::Message(payload, request.message().chat().id()));
         }
     };
 }
@@ -85,19 +86,19 @@ void TelegramBot::registerCommand(const char *command, std::function<ModelRespon
             {
                 std::visit([&](auto &&response)
                            {
-                               String payload = api::serializeResponse(response);
+                               const auto payload = api::serializeResponse(response);
                                logger.log(LOG_DEBUG, [&]() -> String256
                                           { String256 buf; buf.add(F("(TelegramBot::registerCommand) Response payload (success): ")); buf.add(Text(payload).c_str()); return buf; });
-                               bot.sendMessage(fb::Message(std::move(payload), request.message().chat().id())); },
+                               bot.sendMessage(fb::Message(payload, request.message().chat().id())); },
                            handler());
             }
             else
             {
-                const auto &response = handler();
-                gson::Str payload = api::serializeResponse(response);
+                const auto response = handler();
+                const auto payload = api::serializeResponse(response);
                 logger.log(LOG_DEBUG, [&]() -> String256
                            { String256 buf; buf.add(F("(TelegramBot::registerCommand) Response payload (success): ")); buf.add(Text(payload).c_str()); return buf; });
-                bot.sendMessage(fb::Message(std::move(payload), request.message().chat().id()));
+                bot.sendMessage(fb::Message(payload, request.message().chat().id()));
             }
         }
         else

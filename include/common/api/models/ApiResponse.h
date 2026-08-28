@@ -28,9 +28,10 @@ namespace api
     struct ErrorResponse final : public Response
     {
         int code;
-        String256 message; //FIXME: проверить идет ли тут копирование
+        String256 message;
         ErrorResponse() = delete;
         ErrorResponse(const int code, const char *msg) : code(code), message(msg) {}
+        ErrorResponse(int code, String256 &&msg) : code(code), message(std::move(msg)) {}
         bool isOk() const override { return false; }
         int getCode() const override { return code; };
     };
