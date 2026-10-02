@@ -15,10 +15,9 @@ namespace api::webserver
     gson::Str ScanWifiNetworkStartedResponse::toJson() const
     {
         using namespace ScanWifiNetworkStartedResponceKey;
-        std::initializer_list<std::pair<const char *, json::serialization::Field>> pairs = {{STARTED, {status}}};
         gson::Str j;
         j += ModelBaseResponse::toJson();
-        j[SCAN] = json::serialization::serialization(pairs);
+        j[SCAN] = json::serialization::serialization({{STARTED, {status}}});
         return j;
     }
 
@@ -35,10 +34,9 @@ namespace api::webserver
     gson::Str GetScanStatusResponse::toJson() const
     {
         using namespace GetScanStatusResponseKey;
-        std::initializer_list<std::pair<const char *, json::serialization::Field>> pairs = {{CODE, {static_cast<int>(status)}}};
         gson::Str j;
         j += ModelBaseResponse::toJson();
-        j[STATUS] = json::serialization::serialization(pairs);
+        j[STATUS] = json::serialization::serialization({{CODE, {static_cast<int>(status)}}});
         return j;
     }
 
@@ -67,14 +65,13 @@ namespace api::webserver
         for (size_t i = 0; i < networks.size(); i++)
         {
             using namespace ScanNetworksResponceKey;
-            std::initializer_list<std::pair<const char *, json::serialization::Field>> pairs = {{SSID, {networks[i].ssid}},
-                                                                                                {PASSWORD, {networks[i].password}},
-                                                                                                {RSSI, {networks[i].rssi}},
-                                                                                                {ENCRYPTION, {networks[i].encryptionType}},
-                                                                                                {CHANNEL, {networks[i].channel}},
-                                                                                                {BSSID, {networks[i].bssid}},
-                                                                                                {HIDDEN, {networks[i].hidden}}};
-            j += json::serialization::serialization(pairs);
+            j += json::serialization::serialization({{SSID, {networks[i].ssid}},
+                                                     {PASSWORD, {networks[i].password}},
+                                                     {RSSI, {networks[i].rssi}},
+                                                     {ENCRYPTION, {networks[i].encryptionType}},
+                                                     {CHANNEL, {networks[i].channel}},
+                                                     {BSSID, {networks[i].bssid}},
+                                                     {HIDDEN, {networks[i].hidden}}});
         }
         j(']');
         return j;
@@ -134,10 +131,9 @@ namespace api::webserver
     gson::Str ConnectWifiNetworkStartedResponse::toJson() const
     {
         using namespace ConnectWifiNetworkStartedResponceKey;
-        std::initializer_list<std::pair<const char *, json::serialization::Field>> pairs = {{STARTED, {status}}};
         gson::Str j;
         j += ModelBaseResponse::toJson();
-        j[CONNECT] = json::serialization::serialization(pairs);
+        j[CONNECT] = json::serialization::serialization({{STARTED, {status}}});
         return j;
     }
 
@@ -154,10 +150,9 @@ namespace api::webserver
     gson::Str GetWifiStatusResponse::toJson() const
     {
         using namespace GetStatusWifiResponceKey;
-        std::initializer_list<std::pair<const char *, json::serialization::Field>> pairs = {{CODE, {static_cast<int>(status)}}};
         gson::Str j;
         j += ModelBaseResponse::toJson();
-        j[STATUS] = json::serialization::serialization(pairs);
+        j[STATUS] = json::serialization::serialization({{CODE, {static_cast<int>(status)}}});
         return j;
     }
 
@@ -304,7 +299,6 @@ namespace api::webserver
 
         auto &parseTelegramBotConfigSuccess = std::get<json::ParseSuccess<std::map<const char *, json::Value, StrCompare>>>(parseTelegramBotConfig);
 
-
         std::optional<String64> token = json::converter::toOptional<String64>(std::move(parseTelegramBotConfigSuccess.result[TOKEN]));
         std::optional<uint8_t> limitMessage = json::converter::toOptional<uint8_t>(std::move(parseTelegramBotConfigSuccess.result[LIMIT_MESSAGE]));
         std::optional<uint16_t> periodUpdate = json::converter::toOptional<uint16_t>(std::move(parseTelegramBotConfigSuccess.result[PERIOD_UPDATE]));
@@ -355,7 +349,7 @@ namespace api::webserver
 
         auto &parseBaseSuccess = std::get<json::ParseSuccess<ModelBaseRequest>>(parseBase);
 
-       auto parseAppConfig = json::parse::parse(json, keys);
+        auto parseAppConfig = json::parse::parse(json, keys);
         if (auto *parseAppConfigError = std::get_if<json::ParseError>(&parseAppConfig))
         {
             return *parseAppConfigError;
@@ -407,15 +401,14 @@ namespace api::webserver
     gson::Str GetNetworkConfigResponse::toJson() const
     {
         using namespace GetNetworkConfigResponseKey;
-        std::initializer_list<std::pair<const char *, json::serialization::Field>> pairs = {{SSID, {ssid}},
-                                                                                            {PASSWORD, {password}},
-                                                                                            {AP_SSID, {apSsid}},
-                                                                                            {AP_PASSWORD, {apPassword}},
-                                                                                            {MDNS_NAME, {mdnsName}},
-                                                                                            {WIFI_CONNECTION_TIMEOUT_MS, {wifiConnectionTimeoutMs}}};
         gson::Str j;
         j += ModelBaseResponse::toJson();
-        j[CONFIG] = json::serialization::serialization(pairs);
+        j[CONFIG] = json::serialization::serialization({{SSID, {ssid}},
+                                                        {PASSWORD, {password}},
+                                                        {AP_SSID, {apSsid}},
+                                                        {AP_PASSWORD, {apPassword}},
+                                                        {MDNS_NAME, {mdnsName}},
+                                                        {WIFI_CONNECTION_TIMEOUT_MS, {wifiConnectionTimeoutMs}}});
         return j;
     }
 
@@ -437,12 +430,11 @@ namespace api::webserver
     gson::Str GetDeviceLedConfigResponse::toJson() const
     {
         using namespace GetDeviceLedConfigResponseKey;
-        std::initializer_list<std::pair<const char *, json::serialization::Field>> pairs = {{PIN, {pin}},
-                                                                                            {COUNT_LED, {countLed}},
-                                                                                            {DEVICE_NAME, {deviceName}}};
         gson::Str j;
         j += ModelBaseResponse::toJson();
-        j[CONFIG] = json::serialization::serialization(pairs);
+        j[CONFIG] = json::serialization::serialization({{PIN, {pin}},
+                                                        {COUNT_LED, {countLed}},
+                                                        {DEVICE_NAME, {deviceName}}});
         return j;
     }
 
@@ -464,12 +456,11 @@ namespace api::webserver
     gson::Str GetTelegramBotConfigResponse::toJson() const
     {
         using namespace GetTelegramBotConfigResponseKey;
-        std::initializer_list<std::pair<const char *, json::serialization::Field>> pairs = {{TOKEN, {token}},
-                                                                                            {LIMIT_MESSAGE, {limitMessage}},
-                                                                                            {PERIOD_UPDATE, {periodUpdate}}};
         gson::Str j;
         j += ModelBaseResponse::toJson();
-        j[CONFIG] = json::serialization::serialization(pairs);
+        j[CONFIG] = json::serialization::serialization({{TOKEN, {token}},
+                                                        {LIMIT_MESSAGE, {limitMessage}},
+                                                        {PERIOD_UPDATE, {periodUpdate}}});
         return j;
     }
     /*===================================== GetAppConfig ==========================================================*/
@@ -505,15 +496,14 @@ namespace api::webserver
     gson::Str GetAppConfigResponse::toJson() const
     {
         using namespace GetAppConfigResponseKey;
-        std::initializer_list<std::pair<const char *, json::serialization::Field>> pairs = {{WEBSERVER_INACTIVITY_PERIOD_MS, {webServerInactivityPeriodMs}},
-                                                                                            {WIFI_RECONNECT_PERIOD_MS, {wifiReconnectPeriodMs}},
-                                                                                            {APPLY_CONFIG_TIMEOUT_MS, {applyConfigTimeoutMs}},
-                                                                                            {SAVE_CONFIG_TIMEOUT_MS, {saveConfigTimeoutMs}},
-                                                                                            {HOLD_BUTTON_TIMEOUT_MS, {holdButtonTimeoutMs}},
-                                                                                            {BUTTON_PIN, {buttonPin}}};
         gson::Str j;
         j += ModelBaseResponse::toJson();
-        j[CONFIG] = json::serialization::serialization(pairs);
+        j[CONFIG] = json::serialization::serialization({{WEBSERVER_INACTIVITY_PERIOD_MS, {webServerInactivityPeriodMs}},
+                                                        {WIFI_RECONNECT_PERIOD_MS, {wifiReconnectPeriodMs}},
+                                                        {APPLY_CONFIG_TIMEOUT_MS, {applyConfigTimeoutMs}},
+                                                        {SAVE_CONFIG_TIMEOUT_MS, {saveConfigTimeoutMs}},
+                                                        {HOLD_BUTTON_TIMEOUT_MS, {holdButtonTimeoutMs}},
+                                                        {BUTTON_PIN, {buttonPin}}});
         return j;
     }
 

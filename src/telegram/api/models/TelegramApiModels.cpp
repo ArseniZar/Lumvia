@@ -57,12 +57,10 @@ namespace api::telegram
     gson::Str GetInfoLedDeviceResponse::toJson() const
     {
         using namespace GetInfoLedDeviceResponseKey;
-        std::initializer_list<std::pair<const char *, json::serialization::Field>> pairs = {
-            {NAME, {name}},
-            {MDNSNAME, {mdnsName}}};
         gson::Str j;
         j += ModelBaseResponse::toJson();
-        j[INFO] = json::serialization::serialization(pairs);
+        j[INFO] = json::serialization::serialization({{NAME, {name}},
+                                                      {MDNSNAME, {mdnsName}}});
         return j;
     }
 
@@ -81,12 +79,10 @@ namespace api::telegram
     gson::Str GetStateLedDeviceResponse::toJson() const
     {
         using namespace GetStateLedDeviceResponseKey;
-        std::initializer_list<std::pair<const char *, json::serialization::Field>> pairs = {
-            {COLOR, {color}},
-            {STATUS, {status}}};
         gson::Str j;
         j += ModelBaseResponse::toJson();
-        j[STATE] = json::serialization::serialization(pairs);
+        j[STATE] = json::serialization::serialization({{COLOR, {color}},
+                                                       {STATUS, {status}}});
         return j;
     }
 
