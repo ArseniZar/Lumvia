@@ -9,7 +9,7 @@
 #include <StringN.h>
 #include <vector>
 #include "Logger.h"
-#include "WifiStatus.h"
+#include "WifiState.h"
 #include "WifiNetwork.h"
 #include "NetworkConfigModels.h"
 #include "MacAddress.h"

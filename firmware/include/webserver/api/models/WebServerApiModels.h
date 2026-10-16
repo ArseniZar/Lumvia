@@ -6,7 +6,7 @@
 #include <optional>
 #include "WebServerApiModelsBase.h"
 #include "WifiNetwork.h"
-#include "WifiStatus.h"
+#include "WifiState.h"
 
 namespace api::webserver
 {
