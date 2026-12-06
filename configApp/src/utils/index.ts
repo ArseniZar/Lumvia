@@ -1,2 +1,0 @@
-export {getWifiNetworkId, getEncryptionType, getSignalLevel, getWifiStateFlags, getScanStateFlags } from "./wifi";
-export {isEqualWifiNetwork, isNetworkValid, isValidPassword, isValidSsid } from "./wifi";
