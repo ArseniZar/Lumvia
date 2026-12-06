@@ -30,7 +30,6 @@ export function useConnect() {
     const deadline = Date.now() + TIMEOUT_MS;
     while (run.current === id && Date.now() < deadline) {
       await sleep(POLL_MS);
-      // The access point may drop for a moment while the device switches networks.
       const code = await api.getStatus().catch(() => null);
       if (code === WL.CONNECTED) return setState({ ssid, phase: "connected" });
       if (code !== null && FAIL_REASONS[code]) return fail(FAIL_REASONS[code]);

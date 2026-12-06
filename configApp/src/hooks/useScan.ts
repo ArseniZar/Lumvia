@@ -5,11 +5,10 @@ import { uniqueNetworks } from "@/lib/wifi";
 
 const POLL_MS = 1000;
 
-/** `networks` is `null` while scanning. Starts a scan on mount. */
 export function useScan() {
   const [networks, setNetworks] = useState<WifiNetwork[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const run = useRef(0); // a newer scan stops the older polling loop
+  const run = useRef(0);
 
   async function scan() {
     const id = ++run.current;

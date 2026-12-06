@@ -10,7 +10,6 @@ const COLLAPSED_COUNT = 8;
 
 interface Props {
   networks: WifiNetwork[] | null;
-  /** `null` = "Other network…" */
   onPick: (network: WifiNetwork | null) => void;
 }
 
@@ -70,7 +69,6 @@ export function NetworkList({ networks, onPick }: Props) {
   );
 }
 
-/** Dimmed full icon underneath, so a weak signal isn't just a dot. */
 function Signal({ rssi }: { rssi: number }) {
   const Icon = SIGNAL_ICONS[signalBars(rssi)];
   return (

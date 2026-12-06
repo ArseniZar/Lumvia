@@ -14,7 +14,6 @@ export default defineConfig(({ mode }) => ({
     allowedHosts: true,
   },
   define: {
-    // In dev the page talks to the real controller's access point; in production it's same-origin.
     __API_URL__: JSON.stringify(mode === "development" ? "http://192.168.4.1" : ""),
   },
 }));

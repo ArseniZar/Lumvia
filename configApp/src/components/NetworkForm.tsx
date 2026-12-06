@@ -5,11 +5,9 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { FIELD_MAX_LEN, isValidPassword } from "@/lib/wifi";
 
-// iOS offers "Strong Password" on a lone type=password field. A CSS-masked text field avoids it.
 const MASK_WITH_CSS = CSS.supports("-webkit-text-security", "disc");
 
 interface Props {
-  /** Absent = manual entry. */
   ssid?: string;
   secured: boolean;
   onSubmit: (ssid: string, password: string) => void;

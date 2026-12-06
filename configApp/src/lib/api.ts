@@ -1,16 +1,13 @@
-// Firmware API: ../src/app/App.cpp → registerEndpoints
 
 export interface WifiNetwork {
   ssid: string;
   rssi: number;
-  /** ESP8266 values: 7 = open */
   encryptionType: number;
   channel: number;
   bssid: string;
   hidden: boolean;
 }
 
-/** ESP8266 `wl_status_t` */
 export const WL = {
   NO_SSID_AVAIL: 1,
   CONNECTED: 3,
@@ -41,7 +38,6 @@ export const api = {
   startScan: () =>
     request<{ scan: { started: boolean } }>("/network/scan", {}).then((r) => r.scan.started),
 
-  /** `null` while the scan is still running. Throws if it failed. */
   getScan: async (): Promise<WifiNetwork[] | null> => {
     const r = await request<{ networks: WifiNetwork[] } | { status: { code: number } }>("/network/scan");
     if ("networks" in r) return r.networks;

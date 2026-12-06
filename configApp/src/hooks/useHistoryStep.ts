@@ -1,10 +1,5 @@
 import { useEffect, useRef } from "preact/hooks";
 
-/**
- * Gives a sub-screen its own history entry (same URL), so Android back / Safari swipe
- * return to the previous screen instead of closing the captive portal.
- * Restores the scroll position of the screen underneath.
- */
 export function useHistoryStep(onBack: () => void) {
   const pushed = useRef(false);
   const savedScroll = useRef(0);

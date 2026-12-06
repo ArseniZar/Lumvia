@@ -1,6 +1,5 @@
 @import "tailwindcss";
 
-/* shadcn/ui "neutral" tokens */
 :root {
   color-scheme: light dark;
   --background: oklch(0.985 0 0);
@@ -71,7 +70,6 @@
   }
 }
 
-/* A light beam running along the card border */
 @property --beam-angle {
   syntax: "<angle>";
   initial-value: 0deg;
@@ -100,7 +98,6 @@
     color-mix(in oklch, var(--foreground) 45%, transparent) 95%,
     transparent
   );
-  /* keep only the 1px ring */
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
@@ -116,7 +113,6 @@
   }
 }
 
-/* On <html> so Safari's overscroll and toolbar area match */
 html {
   background:
     radial-gradient(40rem 22rem at 50% -6rem, var(--glow-bg), transparent 70%) no-repeat,
