@@ -2,6 +2,7 @@ import { useState } from "preact/hooks";
 import type { ComponentChildren } from "preact";
 import { ChevronDown, ChevronRight, Lock, Plus, Wifi, WifiHigh, WifiLow, WifiZero } from "lucide-preact";
 import type { WifiNetwork } from "@/lib/api";
+import { cn } from "@/lib/utils";
 import { isSecured, signalBars } from "@/lib/wifi";
 
 const SIGNAL_ICONS = [WifiZero, WifiLow, WifiHigh, Wifi];
@@ -29,8 +30,8 @@ export function NetworkList({ networks, onPick }: Props) {
     );
   }
 
-  const hidden = showAll ? 0 : Math.max(0, networks.length - COLLAPSED_COUNT);
-  const visible = hidden ? networks.slice(0, COLLAPSED_COUNT) : networks;
+  const collapsible = networks.length > COLLAPSED_COUNT;
+  const visible = collapsible && !showAll ? networks.slice(0, COLLAPSED_COUNT) : networks;
 
   return (
     <ul class="divide-y divide-border">
@@ -47,11 +48,13 @@ export function NetworkList({ networks, onPick }: Props) {
 
       {networks.length === 0 && <li class="px-4 py-6 text-center text-sm text-muted-foreground">No networks found</li>}
 
-      {hidden > 0 && (
+      {collapsible && (
         <li>
-          <Row onClick={() => setShowAll(true)}>
-            <ChevronDown size={20} class="shrink-0 text-muted-foreground" />
-            <span class="flex-1 text-muted-foreground">Show {hidden} more</span>
+          <Row onClick={() => setShowAll(!showAll)}>
+            <ChevronDown size={20} class={cn("shrink-0 text-muted-foreground transition-transform", showAll && "rotate-180")} />
+            <span class="flex-1 text-muted-foreground">
+              {showAll ? "Show less" : `Show ${networks.length - COLLAPSED_COUNT} more`}
+            </span>
           </Row>
         </li>
       )}

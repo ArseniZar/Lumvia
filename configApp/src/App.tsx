@@ -34,11 +34,14 @@ export function App() {
     // No vh units: Safari's collapsing toolbars make them jump. Safe-area insets need viewport-fit=cover.
     <main class="mx-auto flex max-w-md flex-col gap-6 pt-[max(2.5rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(2.5rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] max-[360px]:gap-4 max-[360px]:pt-6">
       <header class="space-y-1 px-1">
+        <p class="text-xs font-semibold tracking-[0.2em] text-muted-foreground uppercase">
+          Lumvia
+        </p>
         <h1 class="text-2xl font-semibold tracking-tight">Wi-Fi setup</h1>
         <p class="text-sm text-muted-foreground">Choose the network your Lumvia controller should join.</p>
       </header>
 
-      <Card>
+      <Card class="beam">
         {connection.state ? (
           <ConnectStatus state={connection.state} onBack={() => connection.setState(null)} />
         ) : (
