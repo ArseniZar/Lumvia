@@ -26,3 +26,6 @@ dist-ssr
 
 mise.toml
 
+
+# Claude Code context, kept locally
+.claude/
