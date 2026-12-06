@@ -1,0 +1,146 @@
+name: Build
+
+on:
+  workflow_call:
+    inputs:
+      targets:
+        description: "auto (by changed paths), all, or a list: config-app main-app firmware"
+        type: string
+        default: auto
+      retention-days:
+        type: number
+        default: 7
+
+permissions:
+  contents: read
+  pull-requests: read
+
+env:
+  NODE_VERSION: 26.1.0
+  PLATFORMIO_VERSION: 6.2.0
+  MAX_HEADER_BYTES: 65536
+
+jobs:
+  changes:
+    runs-on: ubuntu-24.04
+    outputs:
+      config-app: ${{ inputs.targets == 'all' || contains(inputs.targets, 'config-app') || steps.filter.outputs.config-app == 'true' }}
+      main-app: ${{ inputs.targets == 'all' || contains(inputs.targets, 'main-app') || steps.filter.outputs.main-app == 'true' }}
+      firmware: ${{ inputs.targets == 'all' || contains(inputs.targets, 'firmware') || steps.filter.outputs.firmware == 'true' }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - id: filter
+        if: inputs.targets == 'auto'
+        uses: dorny/paths-filter@v4.0.3
+        with:
+          filters: |
+            config-app:
+              - "configApp/**"
+              - "tools/web-compiler/scripts/**"
+              - ".github/workflows/**"
+            main-app:
+              - "mainApp/**"
+              - ".github/workflows/**"
+            firmware:
+              - "src/**"
+              - "include/**"
+              - "platformio.ini"
+              - "configApp/**"
+              - "tools/web-compiler/**"
+              - ".github/workflows/**"
+
+  config-app:
+    needs: changes
+    if: needs.changes.outputs.config-app == 'true'
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: configApp
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: pnpm/action-setup@v6.1.1
+        with:
+          package_json_file: configApp/package.json
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: configApp/.node-version
+          cache: pnpm
+          cache-dependency-path: configApp/pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+      - name: Type-check and build
+        run: pnpm build
+      - name: Generate firmware header
+        run: python3 ../tools/web-compiler/scripts/html_to_header.py dist/index.html dist/index.h
+      - name: Check size
+        run: |
+          size=$(wc -c < dist/index.h)
+          echo "### ConfigApp index.h: $size / $MAX_HEADER_BYTES bytes" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$size" -gt "$MAX_HEADER_BYTES" ]; then
+            echo "::error::index.h is $size bytes, limit is $MAX_HEADER_BYTES"
+            exit 1
+          fi
+
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: config-app
+          path: configApp/dist/index.h
+          retention-days: ${{ inputs.retention-days }}
+
+  main-app:
+    needs: changes
+    if: needs.changes.outputs.main-app == 'true'
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: mainApp
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: mainApp/package-lock.json
+
+      - run: npm ci --no-audit --no-fund
+      - name: Type-check and build
+        run: npm run build
+
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: main-app
+          path: mainApp/dist
+          retention-days: ${{ inputs.retention-days }}
+
+  firmware:
+    needs: changes
+    if: needs.changes.outputs.firmware == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: actions/cache@v6.1.0
+        with:
+          path: ~/.platformio
+          key: platformio-${{ env.PLATFORMIO_VERSION }}-${{ hashFiles('platformio.ini') }}
+
+      - run: pip install "platformio==$PLATFORMIO_VERSION"
+      - name: Build firmware (embeds configApp via Docker)
+        run: pio run --environment release
+
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: firmware
+          path: .pio/build/release/firmware.bin
+          retention-days: ${{ inputs.retention-days }}
+
+  result:
+    needs: [changes, config-app, main-app, firmware]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Fail if any build failed
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
