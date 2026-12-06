@@ -1,4 +1,4 @@
-import { useState } from "preact/hooks";
+import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import type { ComponentChildren } from "preact";
 import { ChevronDown, ChevronRight, Lock, Plus, Wifi, WifiHigh, WifiLow, WifiZero } from "lucide-preact";
 import type { WifiNetwork } from "@/lib/api";
@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { isSecured, signalBars } from "@/lib/wifi";
 
 const SIGNAL_ICONS = [WifiZero, WifiLow, WifiHigh, Wifi];
-const COLLAPSED_COUNT = 8;
+const MIN_VISIBLE = 3;
 
 interface Props {
   networks: WifiNetwork[] | null;
@@ -15,6 +15,22 @@ interface Props {
 
 export function NetworkList({ networks, onPick }: Props) {
   const [showAll, setShowAll] = useState(false);
+  const [fit, setFit] = useState(Infinity);
+  const ref = useRef<HTMLUListElement>(null);
+
+  useLayoutEffect(() => {
+    const measure = () => {
+      const ul = ref.current;
+      const row = ul?.lastElementChild as HTMLElement | null;
+      if (!ul || !row?.offsetHeight) return;
+      const main = ul.closest("main")!;
+      const room = innerHeight - ul.getBoundingClientRect().top - scrollY - parseFloat(getComputedStyle(main).paddingBottom) - 2;
+      setFit(Math.floor(room / (row.offsetHeight + 1)));
+    };
+    measure();
+    addEventListener("resize", measure);
+    return () => removeEventListener("resize", measure);
+  }, [networks === null]);
 
   if (networks === null) {
     return (
@@ -29,11 +45,12 @@ export function NetworkList({ networks, onPick }: Props) {
     );
   }
 
-  const collapsible = networks.length > COLLAPSED_COUNT;
-  const visible = collapsible && !showAll ? networks.slice(0, COLLAPSED_COUNT) : networks;
+  const limit = Math.max(fit - 2, MIN_VISIBLE);
+  const collapsible = networks.length + 1 > fit && networks.length > limit;
+  const visible = collapsible && !showAll ? networks.slice(0, limit) : networks;
 
   return (
-    <ul class="divide-y divide-border">
+    <ul ref={ref} class="divide-y divide-border">
       {visible.map((n, i) => (
         <li key={n.ssid} class="animate-in" style={{ animationDelay: `${Math.min(i, 10) * 25}ms` }}>
           <Row onClick={() => onPick(n)}>
@@ -52,7 +69,7 @@ export function NetworkList({ networks, onPick }: Props) {
           <Row onClick={() => setShowAll(!showAll)}>
             <ChevronDown size={20} class={cn("shrink-0 text-muted-foreground transition-transform", showAll && "rotate-180")} />
             <span class="flex-1 text-muted-foreground">
-              {showAll ? "Show less" : `Show ${networks.length - COLLAPSED_COUNT} more`}
+              {showAll ? "Show less" : `Show ${networks.length - limit} more`}
             </span>
           </Row>
         </li>
