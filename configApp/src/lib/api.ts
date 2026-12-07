@@ -15,42 +15,44 @@ export const WL = {
   WRONG_PASSWORD: 6,
 } as const;
 
-const SCAN_RUNNING = -1;
+const SCAN_FAILED = -2;
 
 type Envelope<T> =
   | { ok: true; result: T }
   | { ok: false; error_code: number; message: string };
 
-async function request<T>(path: string, body?: object): Promise<T> {
+async function request<T>(method: "GET" | "POST", path: string, data?: object): Promise<T> {
   const res = await fetch(`${__API_URL__}/api/v1${path}`, {
-    method: body ? "POST" : "GET",
-    headers: body ? { "Content-Type": "application/json" } : undefined,
-    body: body && JSON.stringify(body),
+    method,
+    headers: data ? { "Content-Type": "application/json" } : undefined,
+    body: data && JSON.stringify({ data }),
   }).catch(() => {
     throw new Error("Can't reach the device.");
   });
-  const json = (await res.json()) as Envelope<T>;
+  const json = (await res.json().catch(() => {
+    throw new Error(`Unexpected response from the device (HTTP ${res.status}).`);
+  })) as Envelope<T>;
   if (!json.ok) throw new Error(json.message || `HTTP ${res.status}`);
   return json.result;
 }
 
 export const api = {
   startScan: () =>
-    request<{ scan: { started: boolean } }>("/network/scan", {}).then((r) => r.scan.started),
+    request<{ scan: { started: boolean } }>("POST", "/network/scan").then((r) => r.scan.started),
 
   getScan: async (): Promise<WifiNetwork[] | null> => {
-    const r = await request<{ networks: WifiNetwork[] } | { status: { code: number } }>("/network/scan");
+    const r = await request<{ networks: WifiNetwork[] } | { status: { code: number } }>("GET", "/network/scan");
     if ("networks" in r) return r.networks;
-    if (r.status.code === SCAN_RUNNING) return null;
-    throw new Error("Scan failed");
+    if (r.status.code === SCAN_FAILED) throw new Error("Scan failed");
+    return null;
   },
 
   connect: (ssid: string, password: string) =>
-    request<{ connect: { started: boolean } }>("/network/connect", { ssid, password }).then(
+    request<{ connect: { started: boolean } }>("POST", "/network/connect", { ssid, password }).then(
       (r) => r.connect.started,
     ),
 
-  getStatus: () => request<{ status: { code: number } }>("/network/connect").then((r) => r.status.code),
+  getStatus: () => request<{ status: { code: number } }>("GET", "/network/connect").then((r) => r.status.code),
 };
 
 if (import.meta.env.MODE === "mock") {
