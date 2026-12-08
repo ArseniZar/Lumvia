@@ -1,0 +1,7 @@
+node_modules
+dist
+dev-tools
+.claude
+.vite
+*.log
+.DS_Store

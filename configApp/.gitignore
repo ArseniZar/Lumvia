@@ -23,3 +23,9 @@ dist-ssr
 *.sw?
 .vite
 .test
+
+mise.toml
+
+
+.claude/
+dev-tools/

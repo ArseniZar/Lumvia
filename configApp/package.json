@@ -5,18 +5,22 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:mock": "vite --mode mock",
     "build": "tsc && vite build",
     "preview": "vite preview"
   },
   "devDependencies": {
-    "typescript": "~5.8.3",
-    "vite": "^7.0.4",
-    "vite-plugin-singlefile": "^2.3.0"
+    "@babel/core": "7.29.17",
+    "@preact/preset-vite": "2.10.6",
+    "@tailwindcss/vite": "4.3.5",
+    "tailwindcss": "4.3.5",
+    "typescript": "7.0.2",
+    "vite": "8.4.1",
+    "vite-plugin-singlefile": "2.3.4"
   },
   "dependencies": {
-    "@tailwindcss/vite": "^4.1.11",
-    "htm": "^3.1.1",
-    "preact": "^10.27.0",
-    "tailwindcss": "^4.1.11"
-  }
+    "lucide-preact": "1.88.0",
+    "preact": "11.3.0"
+  },
+  "packageManager": "pnpm@12.26.0"
 }

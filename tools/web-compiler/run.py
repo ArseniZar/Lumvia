@@ -1,156 +1,135 @@
-from enum import Enum
-import subprocess
-import platform
+#!/usr/bin/env python3
 import os
 import shutil
-from SCons.Script import Import # type: ignore
+import subprocess
+import sys
+import tempfile
+import time
 
-Import("env") # type: ignore
+try:
+    from SCons.Script import Import  # type: ignore
+except ImportError:
+    env = None
+else:
+    Import("env")  # type: ignore
 
-if env.IsIntegrationDump(): # type: ignore
-   Return() # type: ignore
+if env:
+    HERE = os.path.join(env.subst("$PROJECT_DIR"), "tools", "web-compiler")  # type: ignore
+else:
+    HERE = os.path.dirname(os.path.abspath(__file__))
 
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.join(HERE, "scripts"))
+from html_to_header import write_header  # noqa: E402
 
-class Color(Enum):
-    RED = "\033[31m"
-    GREEN = "\033[32m"
-    YELLOW = "\033[33m"
-    BLUE = "\033[34m"
-    CYAN = "\033[36m"
-    BOLD = "\033[1m"
-    RESET = "\033[0m"
-    WHITE = "\033[37m"
-    GRAY = "\033[90m"
+ROOT = os.path.dirname(os.path.dirname(HERE))
+APP_DIR = os.path.join(ROOT, "configApp")
+HEADER = os.path.join(ROOT, "include", "webserver", "index.h")
 
-    @classmethod
-    def paint(cls, text, *colors):
-        color_prefix = "".join([c.value for c in colors])
-        return f"{color_prefix}{text}{cls.RESET.value}"
-
-
-def print_main_banner():
-    print("\n\n")
-    print(Color.paint("##############################################################", Color.BLUE))
-    print(Color.paint("╭────────────────────────────────────────────────────────────╮", Color.CYAN))
-    print(Color.paint("│                                                            │", Color.CYAN))
-    print(Color.paint("│                      TASK WEB-COMPILER                     │", Color.CYAN))
-    print(Color.paint("│                                                            │", Color.CYAN))
-    print(Color.paint("╰────────────────────────────────────────────────────────────╯\n", Color.CYAN))
+COLOR = not os.environ.get("NO_COLOR") and os.environ.get("TERM") != "dumb"
 
 
-def step1_check_docker():
-    print(Color.paint("╭────────────────────────────────────────────────────────────╮", Color.GRAY))
-    print(Color.paint("│                                                            │", Color.GRAY))
-    print(Color.paint("│ ", Color.GRAY) + Color.paint("               STEP 1: CHECKING DOCKER                     ", Color.WHITE, Color.BOLD) + Color.paint("│", Color.GRAY))
-    print(Color.paint("│                                                            │", Color.GRAY))
-    print(Color.paint("╰────────────────────────────────────────────────────────────╯\n", Color.GRAY))
+def paint(text, code):
+    return f"\033[{code}m{text}\033[0m" if COLOR else text
 
-    docker_path = shutil.which("docker")
-    if docker_path is None:
-        print(Color.paint("╭────────────────────────────────────────────────────────────╮", Color.RED))
-        print(Color.paint("│                                                            │", Color.RED))
-        print(Color.paint("│ ", Color.RED) + Color.paint("         ERROR: DOCKER IS NOT INSTALLED!                   ", Color.RED, Color.BOLD) + Color.paint("│", Color.RED))
-        print(Color.paint("│                                                            │", Color.RED))
-        print(Color.paint("╰────────────────────────────────────────────────────────────╯\n", Color.RED))
-        print(" Docker CLI was not found in your system PATH.")
-        print(f" Please install Docker Desktop or Docker Engine to proceed:")
-        print(f"   - {Color.paint('Official Link', Color.CYAN)}: https://www.docker.com/products/docker-desktop/")
-        print("\n" + Color.paint("—" * 62, Color.RED) + "\n")
-        print(Color.paint("##############################################################", Color.BLUE))
-        print("\n\n")
+
+def bold(t): return paint(t, "1")
+def dim(t): return paint(t, "2")
+def green(t): return paint(t, "32")
+def red(t): return paint(t, "31")
+def cyan(t): return paint(t, "36")
+
+
+class BuildError(Exception):
+    def __init__(self, step, message, hint=None, log=None):
+        super().__init__(message)
+        self.step, self.hint, self.log = step, hint, log
+
+
+def ok(step, text):
+    print(f"  {green('✓')} {step:<8} {text}")
+
+
+def fail(err):
+    if err.log:
+        print()
+        for line in err.log.strip().splitlines()[-40:]:
+            print(f"    {dim(line)}")
+        print()
+    print(f"  {red('✗')} {err.step:<8} {red(str(err))}")
+    if err.hint:
+        print(f"    {'':<8} {dim(err.hint)}")
+    print()
+
+
+def rel(path):
+    return os.path.relpath(path, ROOT)
+
+
+def kb(n):
+    return f"{n / 1000:.1f} kB"
+
+
+def check_docker():
+    if shutil.which("docker") is None:
+        raise BuildError("docker", "docker CLI not found", "install Docker: https://docs.docker.com/get-docker/")
+    info = subprocess.run(["docker", "version", "--format", "{{.Server.Version}}"], capture_output=True, text=True)
+    if info.returncode != 0:
+        raise BuildError("docker", "daemon is not running", "start Docker and try again")
+    ok("docker", f"{info.stdout.strip()} {dim('daemon running')}")
+
+
+def node_version():
+    with open(os.path.join(APP_DIR, ".node-version")) as f:
+        return f.read().strip()
+
+
+def build_html(out_dir):
+    started = time.monotonic()
+    result = subprocess.run(
+        [
+            "docker", "build",
+            "--file", os.path.join(HERE, "Dockerfile"),
+            "--build-arg", f"NODE_VERSION={node_version()}",
+            "--output", f"type=local,dest={out_dir}",
+            "--progress", "plain",
+            APP_DIR,
+        ],
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode != 0:
+        raise BuildError("build", "docker build failed", log=result.stderr)
+
+    ok("build", f"{rel(APP_DIR)} → index.html  {dim(f'{time.monotonic() - started:.1f}s')}")
+    return os.path.join(out_dir, "index.html")
+
+
+def build_header(html):
+    os.makedirs(os.path.dirname(HEADER), exist_ok=True)
+    try:
+        write_header(html, HEADER)
+    except (OSError, ValueError) as e:
+        raise BuildError("header", str(e))
+    ok("header", f"{cyan(rel(HEADER))}  {kb(os.path.getsize(HEADER))}")
+
+
+def run():
+    started = time.monotonic()
+    print(f"\n{bold('web-compiler')} {dim(f'{rel(APP_DIR)} → {rel(HEADER)}')}\n")
+    try:
+        check_docker()
+        with tempfile.TemporaryDirectory() as out_dir:
+            build_header(build_html(out_dir))
+    except BuildError as err:
+        fail(err)
+        return False
+    print(f"\n  {dim(f'done in {time.monotonic() - started:.1f}s')}\n")
+    return True
+
+
+if env:
+    if not env.IsIntegrationDump() and not run():  # type: ignore
         env.Exit(1)  # type: ignore
-
-    print(f" [✓] Found 'docker' CLI at: {Color.paint(docker_path, Color.GREEN)}")
-
-    try:
-        subprocess.run(
-            ["docker", "info"], 
-            stdout=subprocess.DEVNULL, 
-            stderr=subprocess.DEVNULL, 
-            check=True
-        )
-        print(f" [✓] Docker Daemon is:      {Color.paint('RUNNING & ACTIVE', Color.GREEN, Color.BOLD)}")
-        print("\n" + Color.paint("—" * 62, Color.GREEN) + "\n")
-    except (subprocess.CalledProcessError, FileNotFoundError):
-        print(Color.paint("╭────────────────────────────────────────────────────────────╮", Color.RED))
-        print(Color.paint("│                                                            │", Color.RED))
-        print(Color.paint("│ ", Color.RED) + Color.paint("         ERROR: DOCKER DAEMON IS NOT RUNNING!              ", Color.RED, Color.BOLD) + Color.paint("│", Color.RED))
-        print(Color.paint("│                                                            │", Color.RED))
-        print(Color.paint("╰────────────────────────────────────────────────────────────╯\n", Color.RED))
-        print(" Docker CLI is installed, but the background service is offline.")
-        print(f" Please {Color.paint('start Docker', Color.YELLOW, Color.BOLD)}")
-        print("\n" + Color.paint("—" * 62, Color.RED) + "\n")
-        print(Color.paint("##############################################################", Color.BLUE))
-        print("\n\n")
-        env.Exit(1) # type: ignore
-
-
-def step2_run_compiler(app_dir, output_dir, scripts_dir, script_path, image_name, output_file):
-    print(Color.paint("╭────────────────────────────────────────────────────────────╮", Color.GRAY))
-    print(Color.paint("│                                                            │", Color.GRAY))
-    print(Color.paint("│ ", Color.GRAY) + Color.paint("               STEP 2: RUNNING COMPILER                    ", Color.WHITE, Color.BOLD) + Color.paint("│", Color.GRAY))
-    print(Color.paint("│                                                            │", Color.GRAY))
-    print(Color.paint("╰────────────────────────────────────────────────────────────╯\n", Color.GRAY))
-
-    try:
-        subprocess.run([
-            "docker", "build", 
-            "-t", image_name, 
-            "-f", f"{scripts_dir}/Dockerfile", 
-            app_dir
-        ], check=True)
-    except subprocess.CalledProcessError as e:
-        print(Color.paint("╭────────────────────────────────────────────────────────────╮", Color.RED))
-        print(Color.paint("│                                                            │", Color.RED))
-        print(Color.paint("│ ", Color.RED) + Color.paint("         ERROR: DOCKER IMAGE BUILD FAILED!                 ", Color.RED, Color.BOLD) + Color.paint("│", Color.RED))
-        print(Color.paint("│                                                            │", Color.RED))
-        print(Color.paint("╰────────────────────────────────────────────────────────────╯\n", Color.RED))
-        print(f" Build command returned exit code: {Color.paint(e.returncode, Color.YELLOW)}")
-        print("\n" + Color.paint("—" * 62, Color.RED) + "\n")
-        print(Color.paint("##############################################################", Color.BLUE))
-        print("\n\n")
-        env.Exit(1) # type: ignore
-
-    cmd = ["docker", "run", "--rm"]
-    
-    if platform.system() != "Windows":
-        try:
-            uid = subprocess.check_output(['id', '-u']).decode().strip()
-            gid = subprocess.check_output(['id', '-g']).decode().strip()
-            cmd.extend(["-u", f"{uid}:{gid}"])
-        except Exception:
-            pass
-
-    cmd.extend([
-        "-v", f"{app_dir}:/input",
-        "-v", f"{output_dir}:/output",
-        "-v", f"{script_path}:/scripts/script.py",
-        "-e", f"OUTPUT_FILE_NAME={output_file}",
-        image_name
-    ])
-
-    try:
-        subprocess.run(cmd, check=True)
-    except subprocess.CalledProcessError:
-        env.Exit(1) # type: ignore
-
-
-def main():
-    root = env.subst("$PROJECT_DIR") # type: ignore
-    app_dir = os.path.abspath(f"{root}/configApp")
-    output_dir = os.path.abspath(f"{root}/include/webserver")
-    scripts_dir = os.path.abspath(f"{root}/tools/web-compiler")
-    
-    image_name = "lumvia-adminapp-build"
-    output_file = "index.h"
-    script_path = os.path.abspath(f"{scripts_dir}/scripts/html_to_header.py")
-
-    if not os.path.exists(output_dir):
-        os.makedirs(output_dir)
-
-    print_main_banner()
-    step1_check_docker()
-    step2_run_compiler(app_dir, output_dir, scripts_dir, script_path, image_name, output_file)
-
-
-main()
+elif __name__ == "__main__":
+    sys.exit(0 if run() else 1)
