@@ -39,8 +39,8 @@ struct TelegramBotRuntimeConfig
     static constexpr uint8_t KEY = 'T';
 
     String64 token;
-    uint8_t limitMessage;
-    uint16_t periodUpdate;
+    uint8_t limitMessage = 0;
+    uint16_t periodUpdate = 0;
     TelegramBotRuntimeConfig() = default;
     TelegramBotRuntimeConfig(const TelegramBotConfig &config);
     void operator=(const TelegramBotConfig &config);

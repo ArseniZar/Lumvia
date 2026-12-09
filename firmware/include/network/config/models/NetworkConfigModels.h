@@ -52,7 +52,7 @@ struct NetworkRuntimeConfig
     String32 apSsid;
     String32 apPassword;
     String32 mdnsName;
-    uint32_t wifiConnectionTimeoutMs;
+    uint32_t wifiConnectionTimeoutMs = 0;
     NetworkRuntimeConfig() = default;
     NetworkRuntimeConfig(const NetworkConfig &config);
     void operator=(const NetworkConfig &config);

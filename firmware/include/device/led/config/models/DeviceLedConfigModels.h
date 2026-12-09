@@ -35,7 +35,7 @@ struct DeviceLedRuntimeConfig
     static constexpr const char *PATH = "/deviceLed";
     static constexpr uint8_t KEY = 'L';
 
-    uint16_t countLed;
+    uint16_t countLed = 0;
     String32 deviceName;
     
     DeviceLedRuntimeConfig() = default;

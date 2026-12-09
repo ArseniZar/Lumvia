@@ -50,11 +50,11 @@ struct AppRuntimeConfig
     static constexpr const char *PATH = "/app";
     static constexpr uint8_t KEY = 'A';
 
-    uint32_t webServerInactivityPeriodMs;
-    uint32_t wifiReconnectPeriodMs;
-    uint32_t applyConfigTimeoutMs;
-    uint32_t saveConfigTimeoutMs;
-    uint32_t holdButtonTimeoutMs;
+    uint32_t webServerInactivityPeriodMs = 0;
+    uint32_t wifiReconnectPeriodMs = 0;
+    uint32_t applyConfigTimeoutMs = 0;
+    uint32_t saveConfigTimeoutMs = 0;
+    uint32_t holdButtonTimeoutMs = 0;
 
     AppRuntimeConfig() = default;
     AppRuntimeConfig(const AppConfig &config);
