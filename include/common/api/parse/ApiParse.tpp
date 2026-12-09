@@ -3,43 +3,28 @@
 
 namespace api
 {
-    namespace details
-    {
-        inline std::variant<gson::Entry, ErrorRequest> parseRawData(const char *message)
-        {
-            gson::Parser parser;
-            parser.parse(message);
-
-            if (parser.hasError())
-            {
-                String256 buf;
-                buf.add(F("[ERROR] | [ApiParse::parseRawData] | [ParseError] | at index "));
-                buf.add(parser.errorIndex());
-                buf.add(F(": "));
-                buf.add(parser.readError());
-                return ErrorRequest(buf);
-            }
-
-            const gson::Entry &json = parser.get(F("data"));
-            if (!json.valid())
-            {
-                return ErrorRequest(String256(F("[ERROR] | [ApiParse::parseRawData] | [MissingData] | expected key 'data' not found")));
-            }
-
-            return json;
-        }
-    }
-
     template <typename T>
     std::variant<SuccessRequest<T>, ErrorRequest> parseRequest(const char *message)
     {
+        // parser must outlive json: gson::Entry points into parser's internal storage
+        gson::Parser parser;
+        parser.parse(message);
 
-        auto parseRawDataResult = details::parseRawData(message);
-        if (auto *parseRawDataError = std::get_if<ErrorRequest>(&parseRawDataResult))
+        if (parser.hasError())
         {
-            return *parseRawDataError;
+            String256 buf;
+            buf.add(F("[ERROR] | [ApiParse::parseRequest] | [ParseError] | at index "));
+            buf.add(parser.errorIndex());
+            buf.add(F(": "));
+            buf.add(parser.readError());
+            return ErrorRequest(buf);
         }
-        auto &json = std::get<gson::Entry>(parseRawDataResult);
+
+        const gson::Entry json = parser.get(F("data"));
+        if (!json.valid())
+        {
+            return ErrorRequest(String256(F("[ERROR] | [ApiParse::parseRequest] | [MissingData] | expected key 'data' not found")));
+        }
 
         auto parseModel = T::fromJson(json);
         if (auto *parseModelError = std::get_if<json::ParseError>(&parseModel))
