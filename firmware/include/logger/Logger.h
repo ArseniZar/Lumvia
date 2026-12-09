@@ -23,13 +23,10 @@ class Logger
 public:
     static Logger &init();
 
-    // Static text: logger.log(LOG_INFO, F("text"));
     void log(LogLevel level, const __FlashStringHelper *message) const;
 
-    // Text with variables, built lazily only when the level is enabled:
-    // logger.log(LOG_INFO, [&]() -> String128 { ... });
     template <typename Callback>
-    void log(LogLevel level, Callback message) const;
+    __attribute__((noinline)) void log(LogLevel level, Callback message) const;
 
 private:
     Logger();
