@@ -17,7 +17,7 @@ namespace api::telegram
         UpdateLedDeviceRequest() = delete;
         UpdateLedDeviceRequest(const char *color, const bool status, const ModelBaseRequest &base);
         UpdateLedDeviceRequest(const char *color, const bool status, ModelBaseRequest &&base);
-        static std::variant<json::ParseSuccess<UpdateLedDeviceRequest>, json::ParseError> fromJson(const gson::Entry &json);
+        static std::unique_ptr<json::Convertible> fromJson(const gson::Entry &json);
     };
 
     /*===================================== GetInfoLedDevice =========================================================*/
@@ -30,7 +30,7 @@ namespace api::telegram
         GetInfoLedDeviceResponse() = delete;
         GetInfoLedDeviceResponse(const char *name, const char *mdnsName, const ModelBaseResponse &base);
         GetInfoLedDeviceResponse(const char *name, const char *mdnsName,  ModelBaseResponse &&base);
-        gson::Str toJson() const;
+        gson::Str toJson() const override;
     };
 
     /*===================================== GetLedDevice =========================================================*/
@@ -43,7 +43,7 @@ namespace api::telegram
         GetStateLedDeviceResponse() = delete;
         GetStateLedDeviceResponse(const char *color, const bool status, const ModelBaseResponse &base);
         GetStateLedDeviceResponse(const char *color, const bool status,  ModelBaseResponse &&base);
-        gson::Str toJson() const;
+        gson::Str toJson() const override;
     };
     /*===================================== ************ =========================================================*/
 }

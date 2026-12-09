@@ -14,6 +14,8 @@ namespace api
     template <typename T>
     struct SuccessResponse final : public Response
     {
+        static_assert(std::is_base_of<json::Serialization, T>::value, "T must inherit from json::Serialization");
+
         int code;
         T data;
         SuccessResponse() = delete;
@@ -31,7 +33,6 @@ namespace api
         String256 message;
         ErrorResponse() = delete;
         ErrorResponse(const int code, const char *msg) : code(code), message(msg) {}
-        ErrorResponse(int code, String256 &&msg) : code(code), message(std::move(msg)) {}
         bool isOk() const override { return false; }
         int getCode() const override { return code; };
     };

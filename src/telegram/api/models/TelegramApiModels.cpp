@@ -13,33 +13,32 @@ namespace api::telegram
     UpdateLedDeviceRequest::UpdateLedDeviceRequest(const char *color, const bool status, const ModelBaseRequest &base) : ModelBaseRequest(base), color(color), status(status) {}
     UpdateLedDeviceRequest::UpdateLedDeviceRequest(const char *color, const bool status, ModelBaseRequest &&base) : ModelBaseRequest(std::move(base)), color(color), status(status) {}
 
-    std::variant<json::ParseSuccess<UpdateLedDeviceRequest>, json::ParseError> UpdateLedDeviceRequest::fromJson(const gson::Entry &json)
+    std::unique_ptr<json::Convertible> UpdateLedDeviceRequest::fromJson(const gson::Entry &json)
     {
         using namespace UpdateLedDeviceRequestKey;
-        static const std::map<const char *, json::parse::Field, StrCompare> keys = {
+        static const std::map<const char *, Field, StrCompare> keys = {
             {COLOR, {json::ValueType::String8}},
             {STATUS, {json::ValueType::Bool}}};
 
-        auto parseBase = ModelBaseRequest::fromJson(json);
-        if (auto *parseBaseError = std::get_if<json::ParseError>(&parseBase))
+        auto parseBasePtr = ModelBaseRequest::fromJson(json);
+        if (!parseBasePtr->isOk())
         {
-            return *parseBaseError;
+            return parseBasePtr;
         }
+        auto *successParseBasePtr = static_cast<json::ParseSuccess<ModelBaseRequest> *>(parseBasePtr.get());
 
-        auto &parseBaseSuccess = std::get<json::ParseSuccess<ModelBaseRequest>>(parseBase);
-
-        auto parseUpdateLedDevice = json::parse::parse(json, keys);
-        if (auto *parseUpdateLedDeviceError = std::get_if<json::ParseError>(&parseUpdateLedDevice))
+        auto parseUpdateLedDevicePtr = json::Parse::parse(json, keys);
+        if (!parseUpdateLedDevicePtr->isOk())
         {
-            return *parseUpdateLedDeviceError;
+            return parseUpdateLedDevicePtr;
         }
+        auto *successParseUpdateLedDevicePtr = static_cast<json::ParseSuccess<std::map<const char *, json::Value, StrCompare>> *>(parseUpdateLedDevicePtr.get());
+        std::map<const char *, json::Value, StrCompare> map = std::move(successParseUpdateLedDevicePtr->result);
 
-        auto &parseUpdateLedDeviceSuccess = std::get<json::ParseSuccess<std::map<const char *, json::Value, StrCompare>>>(parseUpdateLedDevice);
+        const String8 &color = std::get<String8>(map[COLOR]);
+        const bool status = std::get<bool>(map[STATUS]);
 
-        const String8 &color = std::get<String8>(parseUpdateLedDeviceSuccess.result[COLOR]);
-        const bool status = std::get<bool>(parseUpdateLedDeviceSuccess.result[STATUS]);
-
-        return json::ParseSuccess<UpdateLedDeviceRequest>(std::move(UpdateLedDeviceRequest(color.c_str(), status, std::move(parseBaseSuccess.result))));
+        return std::make_unique<json::ParseSuccess<UpdateLedDeviceRequest>>(std::move(UpdateLedDeviceRequest(color.c_str(), status, std::move(successParseBasePtr->result))));
     }
 
     /*===================================== GetInfoLedDevice ==========================================================*/
@@ -57,10 +56,12 @@ namespace api::telegram
     gson::Str GetInfoLedDeviceResponse::toJson() const
     {
         using namespace GetInfoLedDeviceResponseKey;
+        std::array<std::pair<const char *, Field>, 2> pairs = {{
+            {NAME, {name}},
+            {MDNSNAME, {mdnsName}}}};
         gson::Str j;
         j += ModelBaseResponse::toJson();
-        j[INFO] = json::serialization::serialization({{NAME, {name}},
-                                                      {MDNSNAME, {mdnsName}}});
+        j[INFO] = json::Serialization::serialization(pairs);
         return j;
     }
 
@@ -79,10 +80,12 @@ namespace api::telegram
     gson::Str GetStateLedDeviceResponse::toJson() const
     {
         using namespace GetStateLedDeviceResponseKey;
+        std::array<std::pair<const char *, Field>, 2> pairs = {{
+            {COLOR, {color}},
+            {STATUS, {status}}}};
         gson::Str j;
         j += ModelBaseResponse::toJson();
-        j[STATE] = json::serialization::serialization({{COLOR, {color}},
-                                                       {STATUS, {status}}});
+        j[STATE] = json::Serialization::serialization(pairs);
         return j;
     }
 

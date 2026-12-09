@@ -85,7 +85,7 @@ void WebServer::handleRoot()
     server.sendFile_P(index_html, "text/html", true); 
 }
 
-void WebServer::handleNotFound(const ghttp::ServerBase::Request &request)
+void WebServer::handleNotFound(ghttp::ServerBase::Request request)
 {
     if (captivePortal)
     {
@@ -96,8 +96,8 @@ void WebServer::handleNotFound(const ghttp::ServerBase::Request &request)
             logger.log(LOG_WARN, [&]() -> String128
                        {String128 buf; buf.add(F("(WebServer::handleNotFound) ")); buf.add(request.path().c_str()); buf.add(" "); buf.add(request.method().c_str()); buf.add(F(" Resource not found.")); return buf; });
 
-            const auto responce = api::ErrorResponse(404, String256(F("Resource not found")));
-            const auto payload = api::serializeResponse(responce);
+            const auto responce = api::ErrorResponse(404, String32(F("Resource not found")));
+            const gson::Str payload = api::serializeResponse(responce);
             logger.log(LOG_DEBUG, [&]() -> String128
                        {String128 buf; buf.add(F("(WebServer::handleNotFound) Response payload: ")); buf.add(Text(payload).c_str()); return buf; });
             server.sendSingle(payload, responce.getCode(), F("application/json"));
@@ -119,8 +119,8 @@ void WebServer::handleNotFound(const ghttp::ServerBase::Request &request)
     logger.log(LOG_WARN, [&]() -> String128
                {String128 buf; buf.add(F("(WebServer::handleNotFound) ")); buf.add(request.path().c_str()); buf.add(" "); buf.add(request.method().c_str()); buf.add(F(" Resource not found.")); return buf; });
 
-    const auto responce = api::ErrorResponse(404, String256(F("Resource not found")));
-    const auto payload = api::serializeResponse(responce);
+    const auto responce = api::ErrorResponse(404, String32(F("Resource not found")));
+    const gson::Str payload = api::serializeResponse(responce);
     logger.log(LOG_DEBUG, [&]() -> String128
                {String128 buf; buf.add(F("(WebServer::handleNotFound) Response payload: ")); buf.add(Text(payload).c_str()); return buf; });
     server.sendSingle(payload, responce.getCode(), F("application/json"));

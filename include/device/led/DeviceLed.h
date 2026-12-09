@@ -49,6 +49,7 @@ public:
 private:
     Logger &logger;
     std::unique_ptr<NeoPixelBus<T, E>> device;
+    //TODO make gamma correction configurable https://github.com/Makuna/NeoPixelBus/wiki/T_GAMMA
     const uint8_t pin;
     uint16_t countLed;
 

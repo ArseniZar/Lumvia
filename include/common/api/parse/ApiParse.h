@@ -4,13 +4,13 @@
 
 #include <Arduino.h>
 #include <GSON.h>
-#include <variant>
+#include <memory>
 #include "ApiRequest.h"
 
 namespace api
 {
     template <typename T>
-    std::variant<SuccessRequest<T>, ErrorRequest> parseRequest(const char* message);
+    std::unique_ptr<Request> parseRequest(const char* message);
 }
 
 #include "ApiParse.tpp"

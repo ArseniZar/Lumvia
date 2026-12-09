@@ -14,6 +14,8 @@ namespace api
     template <typename T>
     struct SuccessRequest final : public Request
     {
+        static_assert(std::is_base_of<json::Parse, T>::value, "T must inherit from json::Parse");
+
         T data;
         SuccessRequest() = delete;
         SuccessRequest(const T &data) : data(data) {}

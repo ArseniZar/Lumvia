@@ -1,22 +1,22 @@
 #include "JsonParseBase.h"
 
-namespace api::json::parse
+namespace api::json
 {
-    std::variant<ParseSuccess<std::map<const char *, Value, StrCompare>>, ParseError> parse(const gson::Entry &json, const std::map<const char *, Field, StrCompare> &expectedKeys)
+    std::unique_ptr<Convertible> Parse::parse(const gson::Entry &json, const std::map<const char *, Field, StrCompare> &expectedKeys)
     {
         if (expectedKeys.empty())
         {
-            return ParseError(String128(F("[ERROR] | [JsonParse::parse] | [NoExpectedKeys] | expectedKeys map is empty")));
+            return std::make_unique<Error>(String128(F("[ERROR] | [JsonParse::parse] | [NoExpectedKeys] | expectedKeys map is empty")));
         }
 
         if (!json.is(JsonType::Object))
         {
-            return ParseError(String128(F("[ERROR] | [JsonParse::parse] | [DataIsNotObject] | expected=object")));
+            return std::make_unique<Error>(String128(F("[ERROR] | [JsonParse::parse] | [DataIsNotObject] | expected=object")));
         }
 
         if (json.length() == 0)
         {
-            return ParseError(String128(F("[ERROR] | [JsonParse::parse] | [EmptyData] | data object is empty")));
+            return std::make_unique<Error>(String128(F("[ERROR] | [JsonParse::parse] | [EmptyData] | data object is empty")));
         }
 
         struct Key
@@ -30,7 +30,7 @@ namespace api::json::parse
             }
             const char *c_str() const
             {
-                return keyPtr;
+                return keyPtr;  
             }
         };
 
@@ -51,7 +51,7 @@ namespace api::json::parse
                 buf.add(F("'; jsonType='"));
                 buf.add(gson::readType(jsonPair.type()));
                 buf.add(F("'; value is not a primitive type! Currently, only simple types (int, float, bool, string) are supported."));
-                return ParseError(buf);
+                return std::make_unique<Error>(buf);
             }
 
             Text::Cstr jsonKeyCstr = jsonPair.key().c_str();
@@ -73,12 +73,12 @@ namespace api::json::parse
                 buf.add(F("'; newValue='"));
                 buf.add(jsonValCstr);
                 buf.add(F("'"));
-                return ParseError(buf);
+                return std::make_unique<Error>(buf);
             }
 
             const Field &field = expectedKeys.at(jsonKey.c_str());
 
-            if (!converter::isCompatible(jsonPair.type(), field.expectedType))
+            if (!Converter::isCompatible(jsonPair.type(), field.expectedType))
             {
                 String256 buf;
                 buf.add(F("[ERROR] | [JsonParse::parse] | [TypeMismatch] | key="));
@@ -90,10 +90,10 @@ namespace api::json::parse
                 buf.add(F("'; expected='"));
                 buf.add(readType(field.expectedType));
                 buf.add(F("'"));
-                return ParseError(buf);
+                return std::make_unique<Error>(buf);
             }
 
-            const Value value = converter::convert(jsonValCstr, field.expectedType);
+            const Value value = Converter::convert(jsonValCstr, field.expectedType);
             if (std::holds_alternative<std::monostate>(value))
             {
                 String256 buf;
@@ -104,7 +104,7 @@ namespace api::json::parse
                 buf.add(F("'; expected='"));
                 buf.add(readType(field.expectedType));
                 buf.add(F("'; reason=conversion failed or out-of-range"));
-                return ParseError(buf);
+                return std::make_unique<Error>(buf);
             }
 
             it->second = std::move(value);
@@ -133,7 +133,7 @@ namespace api::json::parse
 
         if (!hasProvidedKnownValue)
         {
-            return ParseError(String256(F("[ERROR] | [JsonParse::parse] | [EmptyPayload] | at least one known field is required")));
+            return std::make_unique<Error>(String256(F("[ERROR] | [JsonParse::parse] | [EmptyPayload] | at least one known field is required")));
         }
 
         if (hasMissingRequiredKeys)
@@ -141,9 +141,9 @@ namespace api::json::parse
             String256 buf;
             buf.add(F("[ERROR] | [JsonParse::parse] | [MissingRequiredKeys] | keys="));
             buf.add(missingKeys.c_str());
-            return ParseError(buf);
+            return std::make_unique<Error>(buf);
         }
 
-        return ParseSuccess<std::map<const char *, Value, StrCompare>>(std::move(outMap));
+        return std::make_unique<ParseSuccess<std::map<const char *, Value, StrCompare>>>(std::move(outMap));
     }
 }

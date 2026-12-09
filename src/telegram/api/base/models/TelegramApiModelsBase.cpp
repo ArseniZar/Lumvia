@@ -13,26 +13,26 @@ namespace api::telegram
     ModelBaseRequest::ModelBaseRequest(const ModelBaseRequest &base) : command(base.command), id(base.id) {}
     ModelBaseRequest::ModelBaseRequest(ModelBaseRequest &&base) : command(std::move(base.command)), id(base.id) {}
     ModelBaseRequest::ModelBaseRequest(const char *command, const char *id) : command(command), id(id) {}
-
-    std::variant<json::ParseSuccess<ModelBaseRequest>, json::ParseError> ModelBaseRequest::fromJson(const gson::Entry &json)
+    
+    std::unique_ptr<json::Convertible> ModelBaseRequest::fromJson(const gson::Entry &json)
     {
         using namespace ModelsBaseRequestResponceKey;
-        static const std::map<const char *, json::parse::Field, StrCompare> keys = {
+        static const std::map<const char *, Field, StrCompare> keys = {
             {COMMAND, {json::ValueType::String32}},
             {ID, {json::ValueType::String18}}};
 
-        auto parseBase = json::parse::parse(json, keys);
-        if (auto *parseBaseError = std::get_if<json::ParseError>(&parseBase))
+        auto parseBasePtr = json::Parse::parse(json, keys);
+        if (!parseBasePtr->isOk())
         {
-            return *parseBaseError;
+            return parseBasePtr;
         }
+        auto *successParseBasePtr = static_cast<json::ParseSuccess<std::map<const char *, json::Value, StrCompare>> *>(parseBasePtr.get());
+        std::map<const char *, json::Value, StrCompare> parseMap = std::move(successParseBasePtr->result);
 
-        auto &parseBaseSuccess = std::get<json::ParseSuccess<std::map<const char *, json::Value, StrCompare>>>(parseBase);
+        const String32 &command = std::get<String32>(parseMap[COMMAND]);
+        const StringN<18> &id = std::get<StringN<18>>(parseMap[ID]);
 
-        const String32 &command = std::get<String32>(parseBaseSuccess.result[COMMAND]);
-        const StringN<18> &id = std::get<StringN<18>>(parseBaseSuccess.result[ID]);
-
-        return json::ParseSuccess<ModelBaseRequest>(ModelBaseRequest(command.c_str(), id.c_str()));
+        return std::make_unique<json::ParseSuccess<ModelBaseRequest>>(std::move(ModelBaseRequest(command.c_str(), id.c_str())));
     }
 
     /* ================================================ ModelBaseResponse ===============================================*/
@@ -46,7 +46,9 @@ namespace api::telegram
     gson::Str ModelBaseResponse::toJson() const
     {
         using namespace ModelsBaseRequestResponceKey;
-        return json::serialization::serialization({{COMMAND, {command}},
-                                                   {ID, {id}}});
+        std::array<std::pair<const char *, Field>, 2> pairs = {{
+            {COMMAND,{command}},
+            {ID,{id}}}};
+        return Serialization::serialization(pairs);
     }
-}
+} 

@@ -4,21 +4,32 @@
 
 #include <Arduino.h>
 #include <GSON.h>
-#include <initializer_list>
+#include <array>
 #include <utility>
 #include "JsonTypes.h"
 
-namespace api::json::serialization
+namespace api::json
 {
-    struct Field
+    class Serialization
     {
-        Value value;
+    public:
+        struct Field
+        {
+            Value value;
 
-        Field() = delete;
-        Field(const Value &value) : value(value) {}
+            Field() = delete;
+            Field(const Value &value) : value(value) {}
+        };
+
+        virtual ~Serialization() = default;
+        virtual gson::Str toJson() const = 0;
+
+    protected:
+        template <std::size_t N>
+        static gson::Str serialization(const std::array<std::pair<const char *, Field>, N> &pairs);
     };
-
-    gson::Str serialization(const std::initializer_list<std::pair<const char *, Field>> &pairs);
 }
+
+#include "JsonSerializationBase.tpp"
 
 #endif // JSON_SERIALIZATION_H

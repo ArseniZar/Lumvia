@@ -10,14 +10,6 @@ struct is_variant : std::false_type {};
 template <typename... Args>
 struct is_variant<std::variant<Args...>> : std::true_type {};
 
-template <typename T, typename Args>
-struct is_variant_of_base : std::false_type {};
-
-template <typename T, typename... Args>
-struct is_variant_of_base<T, std::variant<Args...>> {
-    static constexpr bool value = (std::is_base_of<T, Args>::value && ...);
-};
-
 template <typename T, typename Pair>
 struct has_type_in_pair : std::false_type {};
 
