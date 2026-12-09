@@ -84,7 +84,7 @@ bool DeviceLed<T, E>::getStatus()
 template <typename T, typename E>
 void DeviceLed<T, E>::applyConfig(const DeviceLedConfig &config)
 {
-    if ((!strcmp(name.c_str(), config.deviceName.c_str()) == 0)) //FIXME: Временный костыль из-за отсутствия operator== в StringN.
+    if (name != config.deviceName)
     {
         setName(config.deviceName);
         logger.log(LOG_DEBUG, F("(DeviceLed::applyConfig) Updated: deviceName"));

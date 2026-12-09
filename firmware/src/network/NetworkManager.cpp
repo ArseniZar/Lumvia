@@ -217,11 +217,11 @@ void NetworkManager::applyConfig(const NetworkConfig &config)
         logger.log(LOG_DEBUG, F("(NetworkManager::applyConfig) Unchanged: wifiConnectionTimeoutMs"));
     }
 
-    bool ssidChanged = (!strcmp(ssid.c_str(), config.ssid.c_str()) == 0) &&
-                       (!strcmp(attemptSsid.c_str(), config.ssid.c_str()) == 0); //FIXME: Временный костыль из-за отсутствия operator== в StringN.
+    bool ssidChanged = (ssid != config.ssid) &&
+                       (attemptSsid != config.ssid);
 
-    bool passwordChanged = (!strcmp(password.c_str(), config.password.c_str()) == 0) &&
-                           (!strcmp(attemptPassword.c_str(), config.password.c_str()) == 0);
+    bool passwordChanged = (password != config.password) &&
+                           (attemptPassword != config.password);
 
     if (ssidChanged || passwordChanged)
     {
@@ -238,7 +238,7 @@ void NetworkManager::applyConfig(const NetworkConfig &config)
         logger.log(LOG_DEBUG, F("(NetworkManager::applyConfig) Unchanged: ssid, password"));
     }
 
-    if ((!(strcmp(apSsid.c_str(), config.apSsid.c_str()) == 0)) || (!(strcmp(apPassword.c_str(), config.apPassword.c_str())) == 0))
+    if (apSsid != config.apSsid || apPassword != config.apPassword)
     {
         setAPConfig(config.apSsid, config.apPassword);
         logger.log(LOG_DEBUG, F("(NetworkManager::applyConfig) Updated: apSsid, apPassword"));
@@ -253,7 +253,7 @@ void NetworkManager::applyConfig(const NetworkConfig &config)
         logger.log(LOG_DEBUG, F("(NetworkManager::applyConfig) Unchanged: apSsid, apPassword"));
     }
 
-    if (!(strcmp(mdnsName.c_str(), config.mdnsName.c_str()) == 0))
+    if (mdnsName != config.mdnsName)
     {
         setMdnsName(config.mdnsName);
         logger.log(LOG_DEBUG, F("(NetworkManager::applyConfig) Updated: mdnsName"));
