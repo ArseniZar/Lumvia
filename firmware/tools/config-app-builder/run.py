@@ -14,7 +14,7 @@ else:
     Import("env")  # type: ignore
 
 if env:
-    HERE = os.path.join(env.subst("$PROJECT_DIR"), "tools", "web-compiler")  # type: ignore
+    HERE = os.path.join(env.subst("$PROJECT_DIR"), "tools", "config-app-builder")  # type: ignore
 else:
     HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -22,9 +22,10 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.join(HERE, "scripts"))
 from html_to_header import write_header  # noqa: E402
 
-ROOT = os.path.dirname(os.path.dirname(HERE))
+FIRMWARE_DIR = os.path.dirname(os.path.dirname(HERE))  # <repo>/firmware
+ROOT = os.path.dirname(FIRMWARE_DIR)  # <repo>
 APP_DIR = os.path.join(ROOT, "configApp")
-HEADER = os.path.join(ROOT, "include", "webserver", "index.h")
+HEADER = os.path.join(FIRMWARE_DIR, "include", "webserver", "index.h")
 
 COLOR = not os.environ.get("NO_COLOR") and os.environ.get("TERM") != "dumb"
 
@@ -116,7 +117,7 @@ def build_header(html):
 
 def run():
     started = time.monotonic()
-    print(f"\n{bold('web-compiler')} {dim(f'{rel(APP_DIR)} → {rel(HEADER)}')}\n")
+    print(f"\n{bold('config-app-builder')} {dim(f'{rel(APP_DIR)} → {rel(HEADER)}')}\n")
     try:
         check_docker()
         with tempfile.TemporaryDirectory() as out_dir:
