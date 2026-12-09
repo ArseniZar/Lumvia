@@ -16,7 +16,6 @@ namespace api::webserver
         ModelBaseRequest();
         ModelBaseRequest(ModelBaseRequest &&base);
         ModelBaseRequest(const ModelBaseRequest &base);
-        virtual ~ModelBaseRequest() = default;
         static std::unique_ptr<json::Convertible> fromJson(const gson::Entry &json);
     };
 
@@ -30,7 +29,6 @@ namespace api::webserver
         ModelBaseResponse(ModelBaseRequest &&base);
         ModelBaseResponse(const ModelBaseResponse &base);
         ModelBaseResponse(const ModelBaseRequest &base);
-        virtual ~ModelBaseResponse() = default;
         gson::Str toJson() const;
     };
 }
