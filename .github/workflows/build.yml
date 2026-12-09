@@ -127,7 +127,11 @@ jobs:
           key: platformio-${{ env.PLATFORMIO_VERSION }}-${{ hashFiles('platformio.ini') }}
 
       - run: pip install "platformio==$PLATFORMIO_VERSION"
-      - name: Build firmware (embeds configApp via Docker)
+
+      - name: Check firmware
+        run: pio check --environment release --fail-on-defect=high --fail-on-defect=medium
+
+      - name: Build firmware
         run: pio run --environment release
 
       - uses: actions/upload-artifact@v7.0.2
