@@ -124,7 +124,7 @@ bool NetworkManager::attemptConnection()
     return attemptConnection(attemptSsid.c_str(), attemptPassword.c_str());
 }
 
-bool NetworkManager::attemptConnection(const char *ssid, const char *password)
+bool NetworkManager::attemptConnection(const char *newSsid, const char *newPassword)
 {
     for (int i = 0; i < MAX_WIFI_HANDLER; i++)
     {
@@ -132,14 +132,14 @@ bool NetworkManager::attemptConnection(const char *ssid, const char *password)
         onDisconnectedHandlers[i] = nullptr;
     }
 
-    if (strcmp(ssid, attemptSsid.c_str()) != 0) // была проблема самаприсваивания
+    if (strcmp(newSsid, attemptSsid.c_str()) != 0) // была проблема самаприсваивания
     {
-        attemptSsid = ssid;
+        attemptSsid = newSsid;
     }
 
-    if (strcmp(password, attemptPassword.c_str()) != 0)
+    if (strcmp(newPassword, attemptPassword.c_str()) != 0)
     {
-        attemptPassword = password;
+        attemptPassword = newPassword;
     }
 
     if (!tryConnectWifi(attemptSsid, attemptPassword))
@@ -161,7 +161,7 @@ bool NetworkManager::attemptConnectionAsync()
     return attemptConnectionAsync(attemptSsid.c_str(), attemptPassword.c_str());
 }
 
-bool NetworkManager::attemptConnectionAsync(const char *ssid, const char *password)
+bool NetworkManager::attemptConnectionAsync(const char *newSsid, const char *newPassword)
 {
     for (int i = 0; i < MAX_WIFI_HANDLER; i++)
     {
@@ -169,14 +169,14 @@ bool NetworkManager::attemptConnectionAsync(const char *ssid, const char *passwo
         onDisconnectedHandlers[i] = nullptr;
     }
 
-    if (strcmp(ssid, attemptSsid.c_str()) != 0)
+    if (strcmp(newSsid, attemptSsid.c_str()) != 0)
     {
-        attemptSsid = ssid;
+        attemptSsid = newSsid;
     }
 
-    if (strcmp(password, attemptPassword.c_str()) != 0)
+    if (strcmp(newPassword, attemptPassword.c_str()) != 0)
     {
-        attemptPassword = password;
+        attemptPassword = newPassword;
     }
 
     if (!tryConnectWifiAsync(attemptSsid, attemptPassword))

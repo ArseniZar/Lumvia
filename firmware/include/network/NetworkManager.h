@@ -46,9 +46,9 @@ public:
     static NetworkManager &init(Logger &logger);
 
     bool attemptConnection();
-    bool attemptConnection(const char *ssid, const char *password);
+    bool attemptConnection(const char *newSsid, const char *newPassword);
     bool attemptConnectionAsync();
-    bool attemptConnectionAsync(const char *ssid, const char *password);
+    bool attemptConnectionAsync(const char *newSsid, const char *newPassword);
 
     bool scanWifiNetworksAsync();
     std::vector<WifiNetwork> scanWifiNetworks();
