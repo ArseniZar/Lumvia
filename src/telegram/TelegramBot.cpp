@@ -20,12 +20,11 @@ void TelegramBot::begin()
 
 void TelegramBot::handleUpdateMsg(fb::Update &request)
 {
-    auto apiRequestBasePtr = api::parseRequest<api::telegram::ModelBaseRequest>(request.message().text().c_str());
-    if (apiRequestBasePtr->isOk())
+    auto parseRequestBase = api::parseRequest<api::telegram::ModelBaseRequest>(request.message().text().c_str());
+    if (auto *parseRequestSuccess = std::get_if<api::SuccessRequest<api::telegram::ModelBaseRequest>>(&parseRequestBase))
     {
-        auto *successApiRequestBasePtr = static_cast<api::SuccessRequest<api::telegram::ModelBaseRequest> *>(apiRequestBasePtr.get());
-        String32 parseCommand = std::move(successApiRequestBasePtr->data.command);
-        StringN<18> parseId = std::move(successApiRequestBasePtr->data.id);
+        String32 parseCommand = std::move(parseRequestSuccess->data.command);
+        StringN<18> parseId = std::move(parseRequestSuccess->data.id);
 
         logger.log(LOG_INFO, [&]() -> String256
                    { String256 buf;
@@ -72,30 +71,30 @@ void TelegramBot::handleUpdateMsg(fb::Update &request)
     }
     else
     {
-        auto *errorApiRequestBasePtr = static_cast<api::ErrorRequest *>(apiRequestBasePtr.get());
+        auto& parseRequestError = std::get<api::ErrorRequest>(parseRequestBase);
 
         logger.log(LOG_WARN, [&]() -> String256
                    { String256 buf;
                         buf.add(F("[TelegramBot::handleUpdateMsg] Failed to parse ModelBaseRequest, error="));
-                        buf.add(errorApiRequestBasePtr->message);
+                        buf.add(parseRequestError.message);
                         return buf; });
-        const auto response = api::ErrorResponse(400, errorApiRequestBasePtr->message);
-        gson::Str payload = api::serializeResponse(response);
+        const auto response = api::ErrorResponse(400, parseRequestError.message);
+        const auto payload = api::serializeResponse(response);
         logger.log(LOG_DEBUG, [&]() -> String256
                    { String256 buf; buf.add(F("(TelegramBot::registerCommand) Response payload (parse error): ")); buf.add(Text(payload).c_str()); return buf; });
-        bot.sendMessage(fb::Message(std::move(payload), request.message().chat().id()));
+        bot.sendMessage(fb::Message(payload, request.message().chat().id()));
     }
 }
 
-void TelegramBot::handleNotFound(String32 parseCommand, StringN<18> parseId, fb::Update &request)
+void TelegramBot::handleNotFound(const String32& parseCommand, const StringN<18>& parseId, fb::Update &request)
 {
     logger.log(LOG_WARN, [&]() -> String128
                {String128 buf; buf.add(F("(TelegramBot::handleUpdateMsg) ")); buf.add(parseCommand.c_str()); buf.add(" "); buf.add(parseId); buf.add(F(" Resource not found.")); return buf; });
-    const auto responce = api::ErrorResponse(404, String32(F("Resource not found")));
-    const gson::Str payload = api::serializeResponse(responce);
+    const auto responce = api::ErrorResponse(404, String256(F("Resource not found")));
+    const auto payload = api::serializeResponse(responce);
     logger.log(LOG_DEBUG, [&]() -> String128
                {String128 buf; buf.add(F("(TelegramBot::handleUpdateMsg) Response payload: ")); buf.add(Text(payload).c_str()); return buf; });
-    bot.sendMessage(fb::Message(std::move(payload), request.message().chat().id()));
+    bot.sendMessage(fb::Message(payload, request.message().chat().id()));
 }
 
 void TelegramBot::setLimitMessage(uint8_t limitMessage)

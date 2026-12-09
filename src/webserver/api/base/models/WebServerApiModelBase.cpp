@@ -13,9 +13,9 @@ namespace api::webserver
     ModelBaseRequest::ModelBaseRequest(ModelBaseRequest &&base) {}
     ModelBaseRequest::ModelBaseRequest(const ModelBaseRequest &base) {}
 
-    std::unique_ptr<json::Convertible> ModelBaseRequest::fromJson(const gson::Entry &json)
+    std::variant<json::ParseSuccess<ModelBaseRequest>, json::ParseError> ModelBaseRequest::fromJson(const gson::Entry &json)
     {
-        return std::make_unique<json::ParseSuccess<ModelBaseRequest>>(std::move(ModelBaseRequest()));
+        return json::ParseSuccess<ModelBaseRequest>(ModelBaseRequest());
     }
 
     /* ================================================ModelBaseResponce================================================*/

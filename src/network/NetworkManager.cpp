@@ -926,7 +926,7 @@ bool NetworkManager::tryConnectWifiAsync(const String32 &ssid, const String32 &p
             return buf;
         });
 
-        WiFi.disconnect(false, true); //TODO не выключаем режим STA
+        WiFi.disconnect(false, true); //TODO не выключаем режим STA Говорят что это распротранненая пробелма с торможения точки AP так как STA про прыгает по роутерам првоерить в случае если данные о сети введены не пралиьно
         this->onGotIpHandlers[0] = nullptr;
         this->onDisconnectedHandlers[0] = nullptr; });
 

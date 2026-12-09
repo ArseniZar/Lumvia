@@ -1,6 +1,6 @@
 #pragma once
-#ifndef WIFI_STATUS_H
-#define WIFI_STATUS_H
+#ifndef WIFI_STATE_H
+#define WIFI_STATE_H
 #include <Arduino.h>
 
 enum class ConnState : uint8_t
@@ -14,7 +14,6 @@ enum class ConnState : uint8_t
     WL_CONNECTION_LOST = 5,
     WL_WRONG_PASSWORD = 6,
     WL_DISCONNECTED = 7
-
 };
 
 enum class ScanState : int8_t
@@ -24,4 +23,4 @@ enum class ScanState : int8_t
     COMPLETED = 0
 };
 
-#endif // WIFI_STATUS_H
+#endif // WIFI_STATE_H

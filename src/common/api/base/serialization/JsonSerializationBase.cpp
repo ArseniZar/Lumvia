@@ -1,10 +1,8 @@
-#pragma once
 #include "JsonSerializationBase.h"
 
-namespace api::json
+namespace api::json::serialization
 {
-    template <std::size_t N>
-    gson::Str Serialization::serialization(const std::array<std::pair<const char *, Field>, N> &pairs)
+    gson::Str serialization(const std::initializer_list<std::pair<const char *, Field>> &pairs)
     {
         gson::Str j;
         j('{');
