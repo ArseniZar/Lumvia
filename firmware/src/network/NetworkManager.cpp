@@ -682,9 +682,9 @@ std::vector<WifiNetwork> NetworkManager::getScanWifiNetworksAsyncResults()
     return networks;
 }
 
-StringN<18> NetworkManager::getMacAddress() const
+MacAddress NetworkManager::getMacAddress() const
 {
-    return WiFi.macAddress().c_str();
+    return MacAddress(WiFi.macAddress().c_str());
 }
 
 IPAddress NetworkManager::getAPIpAddress() const

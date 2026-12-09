@@ -62,7 +62,7 @@ private:
     TelegramBot(Logger &logger, const MacAddress &mac);
 
     void handleUpdateMsg(fb::Update &request);
-    void handleNotFound(String32 parseCommand, StringN<18> parseId, fb::Update &request);
+    void handleNotFound(String32 parseCommand, StringN<18> targetMac, fb::Update &request);
 };
 
 #include "TelegramBot.tpp"

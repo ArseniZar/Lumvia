@@ -5,7 +5,7 @@ App::App() : mode(AppMode::WORK),
              config(ConfigManager<DeviceLedConfigPair, NetworkConfigPair, TelegramBotConfigPair, WebServerConfigPair, AppConfigPair>::init(logger)),
              network(NetworkManager::init(logger)),
              server(WebServer::init(logger, config.getConfig<WebServerConfig>().port)),
-             mac(MacAddress::init(network.getMacAddress())),
+             mac(network.getMacAddress()),
              bot(TelegramBot::init(logger, mac)),
              device(logger, mac, config.getConfig<DeviceLedConfig>().pin, config.getConfig<DeviceLedConfig>().countLed),
 
@@ -227,7 +227,7 @@ void App::registerCommands()
                 GetInfoLedDeviceResponse(
                     device.getName(),
                     network.getMdnsName(),
-                    ModelBaseResponse("scan", device.getMacAddress().getMac())));
+                    ModelBaseResponse("scan", device.getMacAddress().getEUI48Str().c_str())));
         });
 
     bot.registerCommand<UpdateLedDeviceRequest, void>(
@@ -247,7 +247,7 @@ void App::registerCommands()
                 GetStateLedDeviceResponse(
                     device.getColor(),
                     device.getStatus(),
-                    ModelBaseResponse("state", device.getMacAddress().getMac())));
+                    ModelBaseResponse("state", device.getMacAddress().getEUI48Str().c_str())));
         });
 }
 

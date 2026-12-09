@@ -12,6 +12,7 @@
 #include "WifiStatus.h"
 #include "WifiNetwork.h"
 #include "NetworkConfigModels.h"
+#include "MacAddress.h"
 
 #ifndef WIFI_ATTEMPT_SSID
 #define WIFI_ATTEMPT_SSID ""
@@ -73,7 +74,7 @@ public:
     void applyConfig(const NetworkConfig &config);
 
     uint32_t getWifiConnectionTimeout() const;
-    StringN<18> getMacAddress() const;
+    MacAddress getMacAddress() const;
     IPAddress getAPIpAddress() const;
     const char *getSsid() const;
     const char *getPass() const;

@@ -63,7 +63,7 @@ private:
     ConfigManager<DeviceLedConfigPair, NetworkConfigPair, TelegramBotConfigPair, WebServerConfigPair, AppConfigPair> &config;
     NetworkManager &network;
     WebServer &server;
-    MacAddress &mac;
+    const MacAddress mac;
     TelegramBot &bot;
     DeviceLed<NeoBrgFeature, NeoEsp8266Dma800KbpsMethod> device;
 

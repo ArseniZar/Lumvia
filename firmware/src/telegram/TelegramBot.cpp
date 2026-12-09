@@ -25,27 +25,27 @@ void TelegramBot::handleUpdateMsg(fb::Update &request)
     {
         auto *successApiRequestBasePtr = static_cast<api::SuccessRequest<api::telegram::ModelBaseRequest> *>(apiRequestBasePtr.get());
         String32 parseCommand = std::move(successApiRequestBasePtr->data.command);
-        StringN<18> parseId = std::move(successApiRequestBasePtr->data.id);
+        StringN<18> targetMac = std::move(successApiRequestBasePtr->data.id);
 
         logger.log(LOG_INFO, [&]() -> String256
                    { String256 buf;
                         buf.add(F("(TelegramBot::handleUpdateMsg) Request parsed, command: '"));
                         buf.add(parseCommand.c_str());
-                        buf.add(F("', id: '"));
-                        buf.add(parseId);
+                        buf.add(F("', targetMac: '"));
+                        buf.add(targetMac);
                         buf.add('\'');
                         return buf; });
 
         logger.log(LOG_DEBUG, [&]() -> String256
                    { String256 buf;
                         buf.add(F("(TelegramBot::handleUpdateMsg) Checking target device, mac: '"));
-                        buf.add(mac.getMac());
-                        buf.add(F("', targetId: '"));
-                        buf.add(parseId);
+                        buf.add(mac.getEUI48Str());
+                        buf.add(F("', targetMac: '"));
+                        buf.add(targetMac);
                         buf.add('\'');
                         return buf; });
 
-        if (mac.equals(parseId) || mac.isBroadcast(parseId))
+        if (mac.equals(targetMac.c_str()) || MacAddress(targetMac.c_str()).isBroadcast())
         {
             auto it = handlers.find(parseCommand.c_str());
             if (it != handlers.end())
@@ -54,7 +54,7 @@ void TelegramBot::handleUpdateMsg(fb::Update &request)
             }
             else
             {
-                this->handleNotFound(parseCommand, parseId, request);
+                this->handleNotFound(parseCommand, targetMac, request);
             }
         }
         else
@@ -65,9 +65,9 @@ void TelegramBot::handleUpdateMsg(fb::Update &request)
                             buf.add(F("(TelegramBot::handleUpdateMsg) Command is not intended for this device, command: '"));
                             buf.add(parseCommand.c_str());
                             buf.add(F("', mac: '"));
-                            buf.add(mac.getMac());
-                            buf.add(F("', targetId: '"));
-                            buf.add(parseId);
+                            buf.add(mac.getEUI48Str());
+                            buf.add(F("', targetMac: '"));
+                            buf.add(targetMac);
                             buf.add('\'');
                             return buf; });
         }
@@ -90,10 +90,10 @@ void TelegramBot::handleUpdateMsg(fb::Update &request)
     }
 }
 
-void TelegramBot::handleNotFound(String32 parseCommand, StringN<18> parseId, fb::Update &request)
+void TelegramBot::handleNotFound(String32 parseCommand, StringN<18> targetMac, fb::Update &request)
 {
     logger.log(LOG_WARN, [&]() -> String128
-               {String128 buf; buf.add(F("(TelegramBot::handleNotFound) Resource not found, command: '")); buf.add(parseCommand.c_str()); buf.add(F("', id: '")); buf.add(parseId); buf.add('\''); return buf; });
+               {String128 buf; buf.add(F("(TelegramBot::handleNotFound) Resource not found, command: '")); buf.add(parseCommand.c_str()); buf.add(F("', targetMac: '")); buf.add(targetMac); buf.add('\''); return buf; });
     const auto responce = api::ErrorResponse(404, String32(F("Resource not found")));
     const gson::Str payload = api::serializeResponse(responce);
     logger.log(LOG_DEBUG, [&]() -> String128
