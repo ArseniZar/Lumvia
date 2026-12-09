@@ -11,6 +11,8 @@ WebServer::WebServer(Logger &logger, int port)
       server(port),
       serverRunning(false),
       lastUserRequestTime(0),
+      lastSystemRequestTime(0),
+      lastCaptiveRequestTime(0),
       captivePortal(false),
       redirectUri(F("")),
       handlers()
@@ -20,7 +22,7 @@ WebServer::WebServer(Logger &logger, int port)
 
 void WebServer::begin()
 {
-    handlers[{"/", HTTPMethod::GET}] = [this](ghttp::ServerBase::Request request)
+    handlers[{"/", HTTPMethod::GET}] = [this](ghttp::ServerBase::Request &request)
     {
         this->handleRoot();
     };
@@ -83,7 +85,7 @@ void WebServer::handleRoot()
     server.sendFile_P(index_html, "text/html", true); 
 }
 
-void WebServer::handleNotFound(ghttp::ServerBase::Request request)
+void WebServer::handleNotFound(const ghttp::ServerBase::Request &request)
 {
     if (captivePortal)
     {

@@ -10,7 +10,7 @@ void WebServer::registerEndpoint(const char *uri, HTTPMethod httpMethod, Endpoin
     Endpoint endpoint(uri, httpMethod);
     endpoint.setType(type);
 
-    handlers[endpoint] = [handler, this](ghttp::ServerBase::Request request)
+    handlers[endpoint] = [handler, this](ghttp::ServerBase::Request &request)
     {
         logger.log(LOG_DEBUG, F("(WebServer::registerEndpoint) Received request with body"));
 
@@ -89,7 +89,7 @@ void WebServer::registerEndpoint(const char *uri, HTTPMethod httpMethod, Endpoin
     Endpoint endpoint(uri, httpMethod);
     endpoint.setType(type);
 
-    handlers[endpoint] = [handler, this](ghttp::ServerBase::Request request)
+    handlers[endpoint] = [handler, this](ghttp::ServerBase::Request &request)
     {
         if constexpr (!std::is_void<Response>::value)
         {

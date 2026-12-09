@@ -92,13 +92,13 @@ private:
     bool captivePortal;
     String32 redirectUri;
 
-    std::map<Endpoint, std::function<void(ghttp::ServerBase::Request)>> handlers;
+    std::map<Endpoint, std::function<void(ghttp::ServerBase::Request &)>> handlers;
 
     WebServer() = delete;
     WebServer(Logger &logger, int port);
 
     void handleRoot();
-    void handleNotFound(ghttp::ServerBase::Request request);
+    void handleNotFound(const ghttp::ServerBase::Request &request);
 };
 
 #include "WebServer.tpp"
