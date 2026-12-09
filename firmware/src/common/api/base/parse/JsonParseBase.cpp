@@ -6,17 +6,20 @@ namespace api::json
     {
         if (expectedKeys.empty())
         {
-            return std::make_unique<Error>(String128(F("[ERROR] | [JsonParse::parse] | [NoExpectedKeys] | expectedKeys map is empty")));
+            return std::make_unique<Error>(String256(F("Request schema has no fields")));
         }
 
         if (!json.is(JsonType::Object))
         {
-            return std::make_unique<Error>(String128(F("[ERROR] | [JsonParse::parse] | [DataIsNotObject] | expected=object")));
+            String256 buf;
+            buf.add(F("Request body must be object, got "));
+            buf.add(readJsonType(json.type()));
+            return std::make_unique<Error>(buf);
         }
 
         if (json.length() == 0)
         {
-            return std::make_unique<Error>(String128(F("[ERROR] | [JsonParse::parse] | [EmptyData] | data object is empty")));
+            return std::make_unique<Error>(String256(F("Request body must not be empty")));
         }
 
         struct Key
@@ -46,11 +49,10 @@ namespace api::json
             if (jsonPair.isContainer())
             {
                 String256 buf;
-                buf.add(F("[ERROR] | [JsonParse::parse] | [InvalidKeyValuePair] | key='"));
+                buf.add(F("Field '"));
                 buf.add(jsonPair.key().c_str());
-                buf.add(F("'; jsonType='"));
-                buf.add(gson::readType(jsonPair.type()));
-                buf.add(F("'; value is not a primitive type! Currently, only simple types (int, float, bool, string) are supported."));
+                buf.add(F("' must be string, number or boolean, got "));
+                buf.add(readJsonType(jsonPair.type()));
                 return std::make_unique<Error>(buf);
             }
 
@@ -68,11 +70,9 @@ namespace api::json
             if (!std::holds_alternative<std::monostate>(it->second))
             {
                 String256 buf;
-                buf.add(F("[ERROR] | [JsonParse::parse] | [DuplicateKey] | key="));
+                buf.add(F("Duplicate field '"));
                 buf.add(jsonKey.c_str());
-                buf.add(F("'; newValue='"));
-                buf.add(jsonValCstr);
-                buf.add(F("'"));
+                buf.add('\'');
                 return std::make_unique<Error>(buf);
             }
 
@@ -81,15 +81,12 @@ namespace api::json
             if (!Converter::isCompatible(jsonPair.type(), field.expectedType))
             {
                 String256 buf;
-                buf.add(F("[ERROR] | [JsonParse::parse] | [TypeMismatch] | key="));
+                buf.add(F("Field '"));
                 buf.add(jsonKey.c_str());
-                buf.add(F("; value='"));
-                buf.add(jsonValCstr);
-                buf.add(F("'; jsonType='"));
-                buf.add(gson::readType(jsonPair.type()));
-                buf.add(F("'; expected='"));
+                buf.add(F("' must be "));
                 buf.add(readType(field.expectedType));
-                buf.add(F("'"));
+                buf.add(F(", got "));
+                buf.add(readJsonType(jsonPair.type()));
                 return std::make_unique<Error>(buf);
             }
 
@@ -97,13 +94,12 @@ namespace api::json
             if (std::holds_alternative<std::monostate>(value))
             {
                 String256 buf;
-                buf.add(F("[ERROR] | [JsonParse::parse] | [InvalidValue] | key="));
+                buf.add(F("Field '"));
                 buf.add(jsonKey.c_str());
-                buf.add(F("; value='"));
+                buf.add(F("' has invalid value '"));
                 buf.add(jsonValCstr);
-                buf.add(F("'; expected='"));
+                buf.add(F("', expected "));
                 buf.add(readType(field.expectedType));
-                buf.add(F("'; reason=conversion failed or out-of-range"));
                 return std::make_unique<Error>(buf);
             }
 
@@ -112,7 +108,7 @@ namespace api::json
 
         std::map<const char *, Value, StrCompare> outMap;
         String128 missingKeys;
-        bool hasMissingRequiredKeys = false;
+        uint8_t missingCount = 0;
         bool hasProvidedKnownValue = false;
 
         for (const auto &[key, value] : map)
@@ -123,9 +119,13 @@ namespace api::json
             }
             else if (expectedKeys.at(key.c_str()).required)
             {
+                if (missingCount++ > 0)
+                {
+                    missingKeys.add(F(", "));
+                }
+                missingKeys.add('\'');
                 missingKeys.add(key.c_str());
-                missingKeys.add(F(","));
-                hasMissingRequiredKeys = true;
+                missingKeys.add('\'');
             }
 
             outMap[key.c_str()] = std::move(value);
@@ -133,13 +133,13 @@ namespace api::json
 
         if (!hasProvidedKnownValue)
         {
-            return std::make_unique<Error>(String256(F("[ERROR] | [JsonParse::parse] | [EmptyPayload] | at least one known field is required")));
+            return std::make_unique<Error>(String256(F("Request body must contain at least one known field")));
         }
 
-        if (hasMissingRequiredKeys)
+        if (missingCount > 0)
         {
             String256 buf;
-            buf.add(F("[ERROR] | [JsonParse::parse] | [MissingRequiredKeys] | keys="));
+            buf.add(missingCount == 1 ? F("Missing required field ") : F("Missing required fields "));
             buf.add(missingKeys.c_str());
             return std::make_unique<Error>(buf);
         }

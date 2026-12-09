@@ -14,17 +14,17 @@ namespace api
         if (parser.hasError())
         {
             String256 buf;
-            buf.add(F("[ERROR] | [ApiParse::parseRequest] | [ParseError] | at index "));
+            buf.add(F("Invalid JSON at position "));
             buf.add(parser.errorIndex());
             buf.add(F(": "));
-            buf.add(parser.readError());
+            buf.add(json::readParseError(parser.getError()));
             return std::make_unique<ErrorRequest>(buf);
         }
         
-        const gson::Entry &json = parser.get(F("data"));
+        const gson::Entry json = parser.getByIndex(0);
         if (!json.valid())
-        {   
-            return std::make_unique<ErrorRequest>(String256(F("[ERROR] | [ApiParse::parseRequest] | [MissingData] | expected key 'data' not found")));
+        {
+            return std::make_unique<ErrorRequest>(String256(F("Request body is empty")));
         }
 
         auto parsePtr = T::fromJson(json);

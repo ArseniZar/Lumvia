@@ -24,7 +24,7 @@ namespace api::json
 
     struct Error final : public Convertible
     {
-        String128 message;
+        String256 message;
         Error() = delete;
         Error(const char *msg) : message(msg) {}
         bool isOk() const override { return false; }

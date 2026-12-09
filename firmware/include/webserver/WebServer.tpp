@@ -21,7 +21,7 @@ void WebServer::registerEndpoint(const char *uri, HTTPMethod httpMethod, Endpoin
         if (body.isEmpty())
         {
             logger.log(LOG_WARN, F("(WebServer::registerEndpoint) Empty request body"));
-            const auto response = api::ErrorResponse(400, String32(F("Empty request body")));
+            const auto response = api::ErrorResponse(400, String32(F("Request body is empty")));
             gson::Str payload = api::serializeResponse(response);
             logger.log(LOG_DEBUG, [&]() -> String256
                        { String256 buf; buf.add(F("(WebServer::registerEndpoint) Response sent (error empty body), payload: '")); buf.add(Text(payload).c_str()); buf.add('\''); return buf; });
@@ -33,6 +33,7 @@ void WebServer::registerEndpoint(const char *uri, HTTPMethod httpMethod, Endpoin
         auto apiRequestPtr = api::parseRequest<Request>(body.c_str());
         if (apiRequestPtr->isOk())
         {
+            logger.log(LOG_DEBUG, F("(WebServer::registerEndpoint) Request parsed successfully"));
             auto *successApiRequestPtr = static_cast<api::SuccessRequest<Request> *>(apiRequestPtr.get());
             if constexpr (!std::is_void<Response>::value)
             {
@@ -66,6 +67,8 @@ void WebServer::registerEndpoint(const char *uri, HTTPMethod httpMethod, Endpoin
         else
         {
             auto *errorApiRequstPtr = static_cast<api::ErrorRequest *>(apiRequestPtr.get());
+            logger.log(LOG_WARN, [&]() -> String256
+                       { String256 buf; buf.add(F("(WebServer::registerEndpoint) Invalid request, error: '")); buf.add(errorApiRequstPtr->message); buf.add('\''); return buf; });
             const auto response = api::ErrorResponse(400, errorApiRequstPtr->message);
             gson::Str payload = api::serializeResponse(response);
             logger.log(LOG_DEBUG, [&]() -> String256

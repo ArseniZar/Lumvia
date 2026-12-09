@@ -78,7 +78,7 @@ void TelegramBot::handleUpdateMsg(fb::Update &request)
 
         logger.log(LOG_WARN, [&]() -> String256
                    { String256 buf;
-                        buf.add(F("(TelegramBot::handleUpdateMsg) Failed to parse ModelBaseRequest, error: '"));
+                        buf.add(F("(TelegramBot::handleUpdateMsg) Invalid request, error: '"));
                         buf.add(errorApiRequestBasePtr->message);
                         buf.add('\'');
                         return buf; });
@@ -94,7 +94,10 @@ void TelegramBot::handleNotFound(String32 parseCommand, StringN<18> targetMac, f
 {
     logger.log(LOG_WARN, [&]() -> String128
                {String128 buf; buf.add(F("(TelegramBot::handleNotFound) Resource not found, command: '")); buf.add(parseCommand.c_str()); buf.add(F("', targetMac: '")); buf.add(targetMac); buf.add('\''); return buf; });
-    const auto responce = api::ErrorResponse(404, String32(F("Resource not found")));
+    String64 message(F("Unknown command '"));
+    message.add(parseCommand.c_str());
+    message.add('\'');
+    const auto responce = api::ErrorResponse(404, message.c_str());
     const gson::Str payload = api::serializeResponse(responce);
     logger.log(LOG_DEBUG, [&]() -> String128
                {String128 buf; buf.add(F("(TelegramBot::handleNotFound) Response sent, payload: '")); buf.add(Text(payload).c_str()); buf.add('\''); return buf; });

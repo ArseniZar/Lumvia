@@ -85,13 +85,13 @@ paths:
   "/api/v1/network/connect":
     post:
       summary: Start connection to Wi-Fi network
-      description: Accepts the target SSID and password inside the `data` wrapper and initiates a connection attempt.
+      description: Accepts the target SSID and password in the request body and initiates a connection attempt.
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/ConnectWifiNetworkRequestEnvelope"
+              $ref: "#/components/schemas/ConnectWifiNetworkRequestData"
       responses:
         "200":
           description: Connection attempt started
@@ -100,7 +100,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ConnectWifiNetworkResponseEnvelope"
         "400":
-          description: Bad request (empty body, invalid JSON, missing data wrapper, etc.)
+          description: Bad request (empty body, invalid JSON, invalid fields, etc.)
           content:
             application/json:
               schema:
@@ -150,7 +150,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/UpdateNetworkConfigRequestEnvelope"
+              $ref: "#/components/schemas/UpdateNetworkConfigData"
       responses:
         "204":
           description: Configuration updated
@@ -201,7 +201,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/UpdateDeviceLedConfigRequestEnvelope"
+              $ref: "#/components/schemas/UpdateDeviceLedConfigData"
       responses:
         "204":
           description: Configuration updated
@@ -252,7 +252,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/UpdateTelegramBotConfigRequestEnvelope"
+              $ref: "#/components/schemas/UpdateTelegramBotConfigData"
       responses:
         "204":
           description: Configuration updated
@@ -303,7 +303,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/UpdateAppConfigRequestEnvelope"
+              $ref: "#/components/schemas/UpdateAppConfigData"
       responses:
         "204":
           description: Configuration updated
@@ -359,8 +359,8 @@ components:
           example: 400
         message:
           type: string
-          description: Error description.
-          example: "Bad request"
+          description: Human-readable error description in English, one sentence without a trailing period. Field names and values are quoted with single quotes.
+          example: "Field 'ssid' must be string, got integer"
       required: [ok, error_code, message]
 
     # ========================= Common entities =========================
@@ -406,14 +406,6 @@ components:
           example: "12345678"
       required: [ssid, password]
 
-    ConnectWifiNetworkRequestEnvelope:
-      type: object
-      description: Request body wrapper used by the parser.
-      properties:
-        data:
-          $ref: "#/components/schemas/ConnectWifiNetworkRequestData"
-      required: [data]
-
     # ========================= Network config =========================
     UpdateNetworkConfigData:
       type: object
@@ -433,14 +425,6 @@ components:
           format: int64
           example: 60000
 
-    UpdateNetworkConfigRequestEnvelope:
-      type: object
-      description: Request body wrapper used by the parser.
-      properties:
-        data:
-          $ref: "#/components/schemas/UpdateNetworkConfigData"
-      required: [data]
-
     # ========================= Device LED config =========================
     UpdateDeviceLedConfigData:
       type: object
@@ -453,14 +437,6 @@ components:
         deviceName:
           type: string
           example: "Lumvia"
-
-    UpdateDeviceLedConfigRequestEnvelope:
-      type: object
-      description: Request body wrapper used by the parser.
-      properties:
-        data:
-          $ref: "#/components/schemas/UpdateDeviceLedConfigData"
-      required: [data]
 
     # ========================= Telegram bot config =========================
     UpdateTelegramBotConfigData:
@@ -478,14 +454,6 @@ components:
           type: integer
           format: int32
           example: 60
-
-    UpdateTelegramBotConfigRequestEnvelope:
-      type: object
-      description: Request body wrapper used by the parser.
-      properties:
-        data:
-          $ref: "#/components/schemas/UpdateTelegramBotConfigData"
-      required: [data]
 
     # ========================= App config =========================
     UpdateAppConfigData:
@@ -512,14 +480,6 @@ components:
           type: integer
           format: int64
           example: 1500
-
-    UpdateAppConfigRequestEnvelope:
-      type: object
-      description: Request body wrapper used by the parser.
-      properties:
-        data:
-          $ref: "#/components/schemas/UpdateAppConfigData"
-      required: [data]
 
     # ========================= Response payloads =========================
     ScanWifiNetworkStartedResult:
