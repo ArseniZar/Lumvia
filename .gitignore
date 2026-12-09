@@ -1,9 +1,5 @@
-.pio
 .vscode/
 .test/
 
 .DS_Store
 TODO.md
-
-include/webserver/index.h
-src/config/ConfigDefault.cpp
