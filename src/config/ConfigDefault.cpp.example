@@ -29,11 +29,11 @@ const DeviceLedConfig& DEFAULT_DEVICE_CONFIG = DeviceLedConfig::defaultConfig(
 // Base Telegram bot configuration:
 // token         - Empty by default until user inputs their bot token
 // limitMessage  - Maximum number of messages processed per tick (anti-spam protection)
-// periodUpdate  - Telegram polling interval (ms); recommended >= 4000 ms for stability
+// periodUpdate  - Telegram long polling interval (ms); recommended >= 20000 ms for stability
 const TelegramBotConfig& DEFAULT_TELEGRAM_CONFIG = TelegramBotConfig::defaultConfig(
     "",     // Bot Token
     10,     // Message Limit
-    1500    // Update Period (ms)
+    20000    // Update Period (ms)
 );
 
 

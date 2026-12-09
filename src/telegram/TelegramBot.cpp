@@ -11,7 +11,7 @@ TelegramBot &TelegramBot::init(Logger &logger, const MacAddress &mac)
 void TelegramBot::begin()
 {
     bot.setLimit(limitMessage);
-    bot.setPollMode(fb::Poll::Sync, periodUpdate);
+    bot.setPollMode(fb::Poll::Long, periodUpdate);
     bot.updates.set(fb::Updates::Type::Message | fb::Updates::Type::ChannelPost);
     bot.skipUpdates();
     bot.onUpdate([this](fb::Update &request)
