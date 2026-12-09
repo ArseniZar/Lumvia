@@ -1,7 +1,7 @@
 #include "App.h"
 
 App::App() : mode(AppMode::WORK),
-             logger(Logger::init(LOGGER_DEBUG_MODE)),
+             logger(Logger::init()),
              config(ConfigManager<DeviceLedConfigPair, NetworkConfigPair, TelegramBotConfigPair, WebServerConfigPair, AppConfigPair>::init(logger)),
              network(NetworkManager::init(logger)),
              server(WebServer::init(logger, config.getConfig<WebServerConfig>().port)),
@@ -162,65 +162,55 @@ void App::applyConfig(const AppConfig &config)
     if (webServerInactivityPeriodMs != config.webServerInactivityPeriodMs)
     {
         webServerInactivityPeriodMs = config.webServerInactivityPeriodMs;
-        logger.log(LOG_DEBUG, [&]() -> String128
-                   { String128 buf; buf = F("(App::applyConfig) webServerInactivityPeriodMs changed"); return buf; });
+        logger.log(LOG_DEBUG, F("(App::applyConfig) Updated: webServerInactivityPeriodMs"));
     }
     else
     {
-        logger.log(LOG_DEBUG, [&]() -> String128
-                   { String128 buf; buf = F("(App::applyConfig) webServerInactivityPeriodMs no changed"); return buf; });
+        logger.log(LOG_DEBUG, F("(App::applyConfig) Unchanged: webServerInactivityPeriodMs"));
     }
 
     if (wifiReconnectTimer.getTime() != config.wifiReconnectPeriodMs)
     {
         wifiReconnectTimer.setTime(config.wifiReconnectPeriodMs);
 
-        logger.log(LOG_DEBUG, [&]() -> String128
-                   { String128 buf; buf = F("(App::applyConfig) wifiReconnectPeriodMs changed"); return buf; });
+        logger.log(LOG_DEBUG, F("(App::applyConfig) Updated: wifiReconnectPeriodMs"));
     }
     else
     {
-        logger.log(LOG_DEBUG, [&]() -> String128
-                   { String128 buf; buf = F("(App::applyConfig) wifiReconnectPeriodMs no changed"); return buf; });
+        logger.log(LOG_DEBUG, F("(App::applyConfig) Unchanged: wifiReconnectPeriodMs"));
     }
 
     if (applyConfigTimer.getTime() != config.applyConfigTimeoutMs)
     {
         applyConfigTimer.setTime(config.applyConfigTimeoutMs);
 
-        logger.log(LOG_DEBUG, [&]() -> String128
-                   { String128 buf; buf = F("(App::applyConfig) applyConfigTimeoutMs changed"); return buf; });
+        logger.log(LOG_DEBUG, F("(App::applyConfig) Updated: applyConfigTimeoutMs"));
     }
     else
     {
-        logger.log(LOG_DEBUG, [&]() -> String128
-                   { String128 buf; buf = F("(App::applyConfig) applyConfigTimeoutMs no changed"); return buf; });
+        logger.log(LOG_DEBUG, F("(App::applyConfig) Unchanged: applyConfigTimeoutMs"));
     }
 
     if (saveConfigTimer.getTime() != config.saveConfigTimeoutMs)
     {
         saveConfigTimer.setTime(config.saveConfigTimeoutMs);
 
-        logger.log(LOG_DEBUG, [&]() -> String128
-                   { String128 buf; buf = F("(App::applyConfig) saveConfigTimeoutMs changed"); return buf; });
+        logger.log(LOG_DEBUG, F("(App::applyConfig) Updated: saveConfigTimeoutMs"));
     }
     else
     {
-        logger.log(LOG_DEBUG, [&]() -> String128
-                   { String128 buf; buf = F("(App::applyConfig) saveConfigTimeoutMs no changed"); return buf; });
+        logger.log(LOG_DEBUG, F("(App::applyConfig) Unchanged: saveConfigTimeoutMs"));
     }
 
     if (buttonHoldTimer.getTime() != config.holdButtonTimeoutMs)
     {
         buttonHoldTimer.setTime(config.holdButtonTimeoutMs);
 
-        logger.log(LOG_DEBUG, [&]() -> String128
-                   { String128 buf; buf = F("(App::applyConfig) holdButtonTimeoutMs changed"); return buf; });
+        logger.log(LOG_DEBUG, F("(App::applyConfig) Updated: holdButtonTimeoutMs"));
     }
     else
     {
-        logger.log(LOG_DEBUG, [&]() -> String128
-                   { String128 buf; buf = F("(App::applyConfig) holdButtonTimeoutMs no changed"); return buf; });
+        logger.log(LOG_DEBUG, F("(App::applyConfig) Unchanged: holdButtonTimeoutMs"));
     }
 }
 

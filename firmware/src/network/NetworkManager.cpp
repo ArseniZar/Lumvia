@@ -44,18 +44,15 @@ bool NetworkManager::begin()
     WiFi.setAutoReconnect(false);
     WiFi.setAutoConnect(false);
 
-    logger.log(LOG_INFO, [&]() -> String128
-               { String128 buf; buf = F("(NetworkManager::begin) Starting Network Manager..."); return buf; });
+    logger.log(LOG_INFO, F("(NetworkManager::begin) Starting Network Manager..."));
 
     if (attemptConnection())
     {
-        logger.log(LOG_INFO, [&]() -> String128
-                   { String128 buf; buf = F("(NetworkManager::begin) Starting Network Manager finished successfully."); return buf; });
+        logger.log(LOG_INFO, F("(NetworkManager::begin) Network Manager started successfully"));
         return true;
     }
 
-    logger.log(LOG_WARN, [&]() -> String128
-               { String128 buf; buf = F("(NetworkManager::begin) Failed to connect to Wi-Fi network."); return buf; });
+    logger.log(LOG_WARN, F("(NetworkManager::begin) Failed to connect to Wi-Fi network"));
 
     return false;
 }
@@ -75,40 +72,34 @@ void NetworkManager::tick()
 
 // bool NetworkManager::startCaptivePortal()
 // {
-//     logger.log(LOG_DEBUG, [&]() -> String128
-//                { String128 buf; buf = F("(NetworkManager::startCaptivePortal) Starting Captive Portal network (DNS)..."); return buf; });
+//     logger.log(LOG_DEBUG, F("(NetworkManager::startCaptivePortal) Starting Captive Portal network (DNS)..."));
 
 //     if (!startDNS())
 //     {
-//         logger.log(LOG_ERROR, [&]() -> String128
-//                    { String128 buf;  buf = F("(NetworkManager::startCaptivePortal) Failed to start DNS server for Captive Portal."); return buf; });
+//         logger.log(LOG_ERROR, F("(NetworkManager::startCaptivePortal) Failed to start DNS server for Captive Portal"));
 //         return false;
 //     }
 
-//     logger.log(LOG_INFO, [&]() -> String128
-//                { String128 buf; buf = F("(NetworkManager::startCaptivePortal) Captive Portal network started successfully (DNS)."); return buf; });
+//     logger.log(LOG_INFO, F("(NetworkManager::startCaptivePortal) Captive Portal network started successfully (DNS)"));
 
 //     return true;
 // }
 
 // bool NetworkManager::stopCaptivePortal()
 // {
-//     logger.log(LOG_DEBUG, [&]() -> String128
-//                { String128 buf; buf = F("(NetworkManager::stopCaptivePortal) Stoping Captive Portal network (DNS)..."); return buf; });
+//     logger.log(LOG_DEBUG, F("(NetworkManager::stopCaptivePortal) Stopping Captive Portal network (DNS)..."));
 
 //     bool dnsStopped = stopDNS();
 
 //     if (dnsStopped)
 //     {
-//         logger.log(LOG_INFO, [&]() -> String128
-//                    { String128 buf; buf = F("(NetworkManager::stopCaptivePortal) Captive Portal network stopped successfully (DNS)."); return buf; });
+//         logger.log(LOG_INFO, F("(NetworkManager::stopCaptivePortal) Captive Portal network stopped successfully (DNS)"));
 //         return true;
 //     }
 
 //     if (!dnsStopped)
 //     {
-//         logger.log(LOG_WARN, [&]() -> String128
-//                    { String128 buf; buf = F("(NetworkManager::stopCaptivePortal) Failed to stop DNS server for Captive Portal."); return buf; });
+//         logger.log(LOG_WARN, F("(NetworkManager::stopCaptivePortal) Failed to stop DNS server for Captive Portal"));
 //     }
 //     return false;
 // }
@@ -119,13 +110,13 @@ void NetworkManager::configureWifiPerformance()
     logger.log(sleepModeSet ? LOG_DEBUG : LOG_WARN, [&]() -> String128
                {
                 String128 buf;
-                buf.add(F("(NetworkManager::configureWifiPerformance) Wi-Fi sleep mode WIFI_NONE_SLEEP with 50 ms delay "));
-                buf.add(sleepModeSet ? F("enabled successfully") : F("failed to enable"));
+                buf.add(F("(NetworkManager::configureWifiPerformance) Wi-Fi sleep mode "));
+                buf.add(sleepModeSet ? F("set") : F("failed to set"));
+                buf.add(F(", mode: 'WIFI_NONE_SLEEP', delay: '50' ms"));
                 return buf; });
 
     WiFi.setOutputPower(20.5f);
-    logger.log(LOG_DEBUG, [&]() -> String128
-               { String128 buf; buf.add(F("(NetworkManager::configureWifiPerformance) Wi-Fi output power set to 20.5 dBm")); return buf; });
+    logger.log(LOG_DEBUG, F("(NetworkManager::configureWifiPerformance) Wi-Fi output power set, power: '20.5' dBm"));
 }
 
 bool NetworkManager::attemptConnection()
@@ -219,13 +210,11 @@ void NetworkManager::applyConfig(const NetworkConfig &config)
     if (wifiConnectionTimeoutMs != config.wifiConnectionTimeoutMs)
     {
         setWifiConnectionTimeout(config.wifiConnectionTimeoutMs);
-        logger.log(LOG_DEBUG, [&]() -> String128
-                   { String128 buf; buf = F("(NetworkManager::applyConfig) wifiConnectionTimeoutMs changed"); return buf; });
+        logger.log(LOG_DEBUG, F("(NetworkManager::applyConfig) Updated: wifiConnectionTimeoutMs"));
     }
     else
     {
-        logger.log(LOG_DEBUG, [&]() -> String128
-                   { String128 buf; buf = F("(NetworkManager::applyConfig) wifiConnectionTimeoutMs no changed"); return buf; });
+        logger.log(LOG_DEBUG, F("(NetworkManager::applyConfig) Unchanged: wifiConnectionTimeoutMs"));
     }
 
     bool ssidChanged = (!strcmp(ssid.c_str(), config.ssid.c_str()) == 0) &&
@@ -237,8 +226,7 @@ void NetworkManager::applyConfig(const NetworkConfig &config)
     if (ssidChanged || passwordChanged)
     {
         setAttemptWifiConfig(config.ssid, config.password);
-        logger.log(LOG_DEBUG, [&]() -> String128
-                   { String128 buf; buf = F("(NetworkManager::applyConfig) Ssid Password changed"); return buf; });
+        logger.log(LOG_DEBUG, F("(NetworkManager::applyConfig) Updated: ssid, password"));
 
         if (WiFi.getMode() == WIFI_STA || WiFi.getMode() == WIFI_AP_STA)
         {
@@ -247,15 +235,13 @@ void NetworkManager::applyConfig(const NetworkConfig &config)
     }
     else
     {
-        logger.log(LOG_DEBUG, [&]() -> String128
-                   { String128 buf; buf = F("(NetworkManager::applyConfig) Ssid Password no changed"); return buf; });
+        logger.log(LOG_DEBUG, F("(NetworkManager::applyConfig) Unchanged: ssid, password"));
     }
 
     if ((!(strcmp(apSsid.c_str(), config.apSsid.c_str()) == 0)) || (!(strcmp(apPassword.c_str(), config.apPassword.c_str())) == 0))
     {
         setAPConfig(config.apSsid, config.apPassword);
-        logger.log(LOG_DEBUG, [&]() -> String128
-                   { String128 buf; buf = F("(NetworkManager::applyConfig) apSsid apPassword changed"); return buf; });
+        logger.log(LOG_DEBUG, F("(NetworkManager::applyConfig) Updated: apSsid, apPassword"));
 
         if (WiFi.getMode() == WIFI_AP || WiFi.getMode() == WIFI_AP_STA)
         {
@@ -264,15 +250,13 @@ void NetworkManager::applyConfig(const NetworkConfig &config)
     }
     else
     {
-        logger.log(LOG_DEBUG, [&]() -> String128
-                   { String128 buf; buf = F("(NetworkManager::applyConfig) apSsid apPassword no changed"); return buf; });
+        logger.log(LOG_DEBUG, F("(NetworkManager::applyConfig) Unchanged: apSsid, apPassword"));
     }
 
     if (!(strcmp(mdnsName.c_str(), config.mdnsName.c_str()) == 0))
     {
         setMdnsName(config.mdnsName);
-        logger.log(LOG_DEBUG, [&]() -> String128
-                   { String128 buf; buf = F("(NetworkManager::applyConfig) MdnsName changed"); return buf; });
+        logger.log(LOG_DEBUG, F("(NetworkManager::applyConfig) Updated: mdnsName"));
         if (MDNS.isRunning())
         {
             startMDNS();
@@ -280,8 +264,7 @@ void NetworkManager::applyConfig(const NetworkConfig &config)
     }
     else
     {
-        logger.log(LOG_DEBUG, [&]() -> String128
-                   { String128 buf; buf = F("(NetworkManager::applyConfig) MdnsName no changed"); return buf; });
+        logger.log(LOG_DEBUG, F("(NetworkManager::applyConfig) Unchanged: mdnsName"));
     }
 }
 
@@ -312,25 +295,20 @@ bool NetworkManager::startAP(const String32 &apSsid, const String32 &apPassword)
     logger.log(LOG_DEBUG, [&]() -> String128
                {
                 String128 buf;
-                buf.add(F("(NetworkManager::startAP) Attempting to start Wi-Fi Access Point with SSID: '"));
+                buf.add(F("(NetworkManager::startAP) Starting Wi-Fi Access Point, ssid: '"));
                 buf.add(apSsid);
                 buf.add(F("'"));
                 return buf; });
 
     if (WiFi.getMode() == WIFI_AP || WiFi.getMode() == WIFI_AP_STA)
     {
-        logger.log(LOG_WARN, [&]() -> String128
-                   { String128 buf; buf.add(F("(NetworkManager::startAP) Wi-Fi Access Point is already running. Restart with new SSID and PASS.")); return buf; });
+        logger.log(LOG_WARN, F("(NetworkManager::startAP) Wi-Fi Access Point is already running, restarting with new SSID and password"));
         WiFi.softAPdisconnect(true);
     }
 
     if (apSsid.length() == 0)
     {
-        logger.log(LOG_ERROR, [&]() -> String128
-                   {
-                    String128 buf;
-                    buf.add(F("(NetworkManager::startAP) Failed to start Access Point: SSID is empty."));
-                    return buf; });
+        logger.log(LOG_ERROR, F("(NetworkManager::startAP) Failed to start Access Point, SSID is empty"));
         return false;
     }
 
@@ -340,16 +318,17 @@ bool NetworkManager::startAP(const String32 &apSsid, const String32 &apPassword)
     logger.log(phySet ? LOG_DEBUG : LOG_WARN, [&]() -> String128
                {
                 String128 buf;
-                buf.add(F("(NetworkManager::startAP) PHY mode set to WIFI_PHY_MODE_11G with 50 ms delay "));
-                buf.add(phySet ? F("enabled successfully") : F("failed to enable"));
+                buf.add(F("(NetworkManager::startAP) PHY mode "));
+                buf.add(phySet ? F("set") : F("failed to set"));
+                buf.add(F(", mode: 'WIFI_PHY_MODE_11G', delay: '50' ms"));
                 return buf; });
 
     bool apStarted = WiFi.softAP(apSsid, apPassword, WiFi.channel());
     logger.log(apStarted ? LOG_INFO : LOG_ERROR, [&]() -> String128
                {
                 String128 buf;
-                buf.add(F("(NetworkManager::startAP) Starting Wi-Fi Access Point "));
-                buf.add(apStarted ? F("succeeded.") : F("failed. Please check configuration."));
+                buf.add(F("(NetworkManager::startAP) Wi-Fi Access Point "));
+                buf.add(apStarted ? F("started") : F("failed to start, check configuration"));
                 return buf; });
 
     if (!apStarted)
@@ -361,8 +340,8 @@ bool NetworkManager::startAP(const String32 &apSsid, const String32 &apPassword)
                {
                 String128 buf;
                 buf.add(F("(NetworkManager::startAP) AP IP address "));
-                buf.add(ipValid ? F("is valid: ") : F("is invalid after starting softAP!"));
-                if (ipValid) buf.add(apIP.toString().c_str());
+                buf.add(ipValid ? F("is valid, ip: '") : F("is invalid after starting softAP"));
+                if (ipValid) buf.add(apIP.toString().c_str()).add('\'');
                 return buf; });
 
     if (!ipValid)
@@ -371,12 +350,13 @@ bool NetworkManager::startAP(const String32 &apSsid, const String32 &apPassword)
     logger.log(LOG_INFO, [&]() -> String128
                {
                 String128 buf;
-                buf.add(F("(NetworkManager::startAP) Access Point started. SSID: "));
+                buf.add(F("(NetworkManager::startAP) Access Point started, ssid: '"));
                 buf.add(apSsid);
-                buf.add(F(", Password: "));
+                buf.add(F("', password: '"));
                 buf.add(apPassword);
-                buf.add(F(", IP Address: "));
+                buf.add(F("', ip: '"));
                 buf.add(apIP.toString().c_str());
+                buf.add('\'');
                 return buf; });
 
     return true;
@@ -394,16 +374,11 @@ void NetworkManager::setWifiConnectionTimeout(uint32_t timeout)
 
 bool NetworkManager::stopMDNS()
 {
-    logger.log(LOG_DEBUG, [&]() -> String128
-               {
-                String128 buf;
-                buf.add(F("(NetworkManager::stopMDNS) Attempting to stop mDNS responder..."));
-                return buf; });
+    logger.log(LOG_DEBUG, F("(NetworkManager::stopMDNS) Stopping mDNS responder..."));
 
     if (!MDNS.isRunning())
     {
-        logger.log(LOG_INFO, [&]() -> String128
-                   { String128 buf; buf.add(F("(NetworkManager::stopMDNS) mDNS responder is not running.")); return buf; });
+        logger.log(LOG_INFO, F("(NetworkManager::stopMDNS) mDNS responder is not running"));
         return true;
     }
 
@@ -411,13 +386,11 @@ bool NetworkManager::stopMDNS()
 
     if (status)
     {
-        logger.log(LOG_INFO, [&]() -> String128
-                   { String128 buf; buf.add(F("(NetworkManager::stopMDNS) mDNS responder stopped successfully.")); return buf; });
+        logger.log(LOG_INFO, F("(NetworkManager::stopMDNS) mDNS responder stopped successfully"));
         return true;
     }
 
-    logger.log(LOG_WARN, [&]() -> String128
-               { String128 buf; buf.add(F("(NetworkManager::stopMDNS) Failed to stop mDNS responder.")); return buf; });
+    logger.log(LOG_WARN, F("(NetworkManager::stopMDNS) Failed to stop mDNS responder"));
 
     return false;
 }
@@ -437,24 +410,20 @@ bool NetworkManager::startMDNS(const String32 &mdnsName)
     logger.log(LOG_DEBUG, [&]() -> String128
                {
                 String128 buf;
-                buf.add(F("(NetworkManager::startMDNS) Attempting to start mDNS responder with name: "));
+                buf.add(F("(NetworkManager::startMDNS) Starting mDNS responder, name: '"));
                 buf.add(mdnsName);
+                buf.add('\'');
                 return buf; });
 
     if (MDNS.isRunning())
     {
-        logger.log(LOG_WARN, [&]() -> String128
-                   { String128 buf; buf.add(F("(NetworkManager::startMDNS) mDNS responder is already running. Restart with new Name")); return buf; });
+        logger.log(LOG_WARN, F("(NetworkManager::startMDNS) mDNS responder is already running, restarting with new name"));
         MDNS.end();
     }
 
     if (mdnsName.length() == 0)
     {
-        logger.log(LOG_ERROR, [&]() -> String128
-                   {
-                    String128 buf;
-                    buf.add(F("(NetworkManager::startMDNS) Failed to start mDNS responder: mDNS name is empty."));
-                    return buf; });
+        logger.log(LOG_ERROR, F("(NetworkManager::startMDNS) Failed to start mDNS responder, name is empty"));
         return false;
     }
 
@@ -462,28 +431,23 @@ bool NetworkManager::startMDNS(const String32 &mdnsName)
     if (status)
     {
         logger.log(LOG_INFO, [&]() -> String128
-                   { String128 buf; buf =  F("(NetworkManager::startMDNS) mDNS responder started successfully with name: "); buf.add(mdnsName); return buf; });
+                   { String128 buf; buf =  F("(NetworkManager::startMDNS) mDNS responder started successfully, name: '"); buf.add(mdnsName); buf.add('\''); return buf; });
         return true;
     }
 
     logger.log(LOG_ERROR, [&]() -> String128
-               { String128 buf; buf =  F("(NetworkManager::startMDNS) Failed to start mDNS responder with name: "); buf.add(mdnsName); return buf; });
+               { String128 buf; buf =  F("(NetworkManager::startMDNS) Failed to start mDNS responder, name: '"); buf.add(mdnsName); buf.add('\''); return buf; });
 
     return false;
 }
 
 bool NetworkManager::stopAP()
 {
-    logger.log(LOG_DEBUG, [&]() -> String128
-               {
-                String128 buf;
-                buf.add(F("(NetworkManager::stopAP) Attempting to stop Wi-Fi Access Point..."));
-                return buf; });
+    logger.log(LOG_DEBUG, F("(NetworkManager::stopAP) Stopping Wi-Fi Access Point..."));
 
     if (WiFi.getMode() == WIFI_STA || WiFi.getMode() == WIFI_OFF)
     {
-        logger.log(LOG_WARN, [&]() -> String128
-                   { String128 buf; buf =  F("(NetworkManager::stopAP) Wi-Fi Access Point is already stopped."); return buf; });
+        logger.log(LOG_WARN, F("(NetworkManager::stopAP) Wi-Fi Access Point is already stopped"));
         return true;
     }
 
@@ -491,13 +455,11 @@ bool NetworkManager::stopAP()
 
     if (status)
     {
-        logger.log(LOG_INFO, [&]() -> String128
-                   { String128 buf; buf =  F("(NetworkManager::stopAP) Wi-Fi Access Point stopped."); return buf; });
+        logger.log(LOG_INFO, F("(NetworkManager::stopAP) Wi-Fi Access Point stopped"));
         return true;
     }
 
-    logger.log(LOG_ERROR, [&]() -> String128
-               { String128 buf; buf =  F("(NetworkManager::stopAP) Wi-Fi Access Point was not stopped."); return buf; });
+    logger.log(LOG_ERROR, F("(NetworkManager::stopAP) Failed to stop Wi-Fi Access Point"));
 
     return false;
 }
@@ -509,16 +471,11 @@ bool NetworkManager::isRunningDNS() const
 
 bool NetworkManager::startDNS()
 {
-    logger.log(LOG_DEBUG, [&]() -> String128
-               {
-                String128 buf;
-                buf.add(F("(NetworkManager::startDNS) Attempting to start DNS responder..."));
-                return buf; });
+    logger.log(LOG_DEBUG, F("(NetworkManager::startDNS) Starting DNS responder..."));
 
     if (dnsServer.isForwarding())
     {
-        logger.log(LOG_WARN, [&]() -> String128
-                   { String128 buf; buf =  F("(NetworkManager::startDNS) DNS responder is already running. Restart DNS."); return buf; });
+        logger.log(LOG_WARN, F("(NetworkManager::startDNS) DNS responder is already running, restarting"));
         dnsServer.stop();
     }
 
@@ -528,45 +485,33 @@ bool NetworkManager::startDNS()
     bool status = dnsServer.start(53, "*", WiFi.softAPIP(), WiFi.softAPIP());
     if (status)
     {
-        logger.log(LOG_INFO, [&]() -> String128
-                   { String128 buf; buf =  F("(NetworkManager::startDNS) DNS responder started successfully."); return buf; });
+        logger.log(LOG_INFO, F("(NetworkManager::startDNS) DNS responder started successfully"));
         return true;
     }
 
-    logger.log(LOG_ERROR, [&]() -> String128
-               { String128 buf; buf =  F("(NetworkManager::startDNS) Failed to start DNS responder"); return buf; });
+    logger.log(LOG_ERROR, F("(NetworkManager::startDNS) Failed to start DNS responder"));
 
     return false;
 }
 
 bool NetworkManager::stopDNS()
 {
-    logger.log(LOG_DEBUG, [&]() -> String128
-               {
-                String128 buf;
-                buf.add(F("(NetworkManager::stopDNS) Attempting to stop DNS responder"));
-                return buf; });
+    logger.log(LOG_DEBUG, F("(NetworkManager::stopDNS) Stopping DNS responder..."));
 
     if (!dnsServer.isForwarding())
     {
-        logger.log(LOG_WARN, [&]() -> String128
-                   { String128 buf; buf =  F("(NetworkManager::stopDNS) DNS responder is not running."); return buf; });
+        logger.log(LOG_WARN, F("(NetworkManager::stopDNS) DNS responder is not running"));
         return true;
     }
 
     dnsServer.stop();
-    logger.log(LOG_INFO, [&]() -> String128
-               { String128 buf; buf =  F("(NetworkManager::stopDNS) DNS responder stopped."); return buf; });
+    logger.log(LOG_INFO, F("(NetworkManager::stopDNS) DNS responder stopped"));
     return true;
 }
 
 std::vector<WifiNetwork> NetworkManager::scanWifiNetworks()
 {
-    logger.log(LOG_DEBUG, [&]() -> String128
-               {
-                String128 buf;
-                buf.add(F("(NetworkManager::scanWifiNetworks) Starting Wi-Fi scan..."));
-                return buf; });
+    logger.log(LOG_DEBUG, F("(NetworkManager::scanWifiNetworks) Starting Wi-Fi scan..."));
 
     // const WiFiMode_t previousMode = WiFi.getMode();
     // int networksFound = WiFi.scanNetworks();
@@ -580,30 +525,22 @@ std::vector<WifiNetwork> NetworkManager::scanWifiNetworks()
 
     if (static_cast<ScanState>(networksFound) == ScanState::FAILED)
     {
-        logger.log(LOG_ERROR, [&]() -> String128
-                   {
-                    String128 buf;
-                    buf.add(F("(NetworkManager::scanWifiNetworks) Wi-Fi scan failed."));
-                    return buf; });
+        logger.log(LOG_ERROR, F("(NetworkManager::scanWifiNetworks) Wi-Fi scan failed"));
         return {};
     }
 
     if (networksFound == 0)
     {
-        logger.log(LOG_INFO, [&]() -> String128
-                   {
-                    String128 buf;
-                    buf.add(F("(NetworkManager::scanWifiNetworks) Wi-Fi scan completed. No Wi-Fi networks found."));
-                    return buf; });
+        logger.log(LOG_INFO, F("(NetworkManager::scanWifiNetworks) Wi-Fi scan completed, no networks found"));
         return {};
     }
 
     logger.log(LOG_INFO, [&]() -> String128
                {
                 String128 buf;
-                buf.add(F("(NetworkManager::scanWifiNetworks) Found "));
+                buf.add(F("(NetworkManager::scanWifiNetworks) Wi-Fi scan completed, networksFound: '"));
                 buf.add(networksFound);
-                buf.add(F(" Wi-Fi networks."));
+                buf.add(F("'"));
                 return buf; });
 
     std::vector<WifiNetwork> networks;
@@ -625,18 +562,19 @@ std::vector<WifiNetwork> NetworkManager::scanWifiNetworks()
         logger.log(LOG_DEBUG, [&i, &networks]() -> String128
                    {
                     String128 buf;
-                    buf.add(F("(NetworkManager::scanWifiNetworks) SSID: "));
+                    buf.add(F("(NetworkManager::scanWifiNetworks) Network found, ssid: '"));
                     buf.add(networks[i].ssid);
-                    buf.add(F(", RSSI: "));
+                    buf.add(F("', rssi: '"));
                     buf.add(networks[i].rssi);
-                    buf.add(F(", EncryptionType: "));
+                    buf.add(F("' dBm, encryptionType: '"));
                     buf.add(networks[i].encryptionType);
-                    buf.add(F(", Channel: "));
+                    buf.add(F("', channel: '"));
                     buf.add(networks[i].channel);
-                    buf.add(F(", BSSID: "));
+                    buf.add(F("', bssid: '"));
                     buf.add(networks[i].bssid);
-                    buf.add(F(", Hidden: "));
+                    buf.add(F("', hidden: '"));
                     buf.add(networks[i].hidden ? F("true") : F("false"));
+                    buf.add('\'');
                     return buf; });
     }
 
@@ -646,11 +584,7 @@ std::vector<WifiNetwork> NetworkManager::scanWifiNetworks()
 
 bool NetworkManager::scanWifiNetworksAsync()
 {
-    logger.log(LOG_DEBUG, []() -> String128
-               {
-        String128 buf;
-        buf.add(F("(NetworkManager::scanWifiNetworksAsync) Starting asynchronous Wi-Fi scan..."));
-        return buf; });
+    logger.log(LOG_DEBUG, F("(NetworkManager::scanWifiNetworksAsync) Starting asynchronous Wi-Fi scan..."));
 
     // const WiFiMode_t previousMode = WiFi.getMode();
 
@@ -666,29 +600,17 @@ bool NetworkManager::scanWifiNetworksAsync()
 
     if (static_cast<ScanState>(WiFi.scanComplete()) == ScanState::RUNNING)
     {
-        logger.log(LOG_INFO, []() -> String128
-                   {
-            String128 buf;
-            buf.add(F("(NetworkManager::scanWifiNetworksAsync) Asynchronous Wi-Fi scan started."));
-            return buf; });
+        logger.log(LOG_INFO, F("(NetworkManager::scanWifiNetworksAsync) Asynchronous Wi-Fi scan started"));
         return true;
     }
 
     if (static_cast<ScanState>(WiFi.scanComplete()) == ScanState::FAILED)
     {
-        logger.log(LOG_ERROR, []() -> String128
-                   {
-            String128 buf;
-            buf.add(F("(NetworkManager::scanWifiNetworksAsync) Asynchronous Wi-Fi scan failed to start."));
-            return buf; });
+        logger.log(LOG_ERROR, F("(NetworkManager::scanWifiNetworksAsync) Failed to start asynchronous Wi-Fi scan"));
         return false;
     }
 
-    logger.log(LOG_WARN, []() -> String128
-               {
-        String128 buf;
-        buf.add(F("(NetworkManager::scanWifiNetworksAsync) Asynchronous Wi-Fi scan did not start. Unknown error."));
-        return buf; });
+    logger.log(LOG_WARN, F("(NetworkManager::scanWifiNetworksAsync) Asynchronous Wi-Fi scan did not start, unknown error"));
     return false;
 }
 
@@ -698,40 +620,28 @@ std::vector<WifiNetwork> NetworkManager::getScanWifiNetworksAsyncResults()
 
     if (static_cast<ScanState>(networksFound) == ScanState::RUNNING)
     {
-        logger.log(LOG_INFO, [&]() -> String128
-                   {
-                    String128 buf;
-                    buf.add(F("(NetworkManager::getScanWifiNetworksAsyncResults) Asynchronous Wi-Fi scan is still running."));
-                    return buf; });
+        logger.log(LOG_INFO, F("(NetworkManager::getScanWifiNetworksAsyncResults) Asynchronous Wi-Fi scan is still running"));
         return {};
     }
 
     if (static_cast<ScanState>(networksFound) == ScanState::FAILED)
     {
-        logger.log(LOG_ERROR, [&]() -> String128
-                   {
-                    String128 buf;
-                    buf.add(F("(NetworkManager::getScanWifiNetworksAsyncResults) Asynchronous Wi-Fi scan failed."));
-                    return buf; });
+        logger.log(LOG_ERROR, F("(NetworkManager::getScanWifiNetworksAsyncResults) Asynchronous Wi-Fi scan failed"));
         return {};
     }
 
     if (networksFound == 0)
     {
-        logger.log(LOG_INFO, [&]() -> String128
-                   {
-                    String128 buf;
-                    buf.add(F("(NetworkManager::getScanWifiNetworksAsyncResults) Asynchronous Wi-Fi scan completed. No Wi-Fi networks found."));
-                    return buf; });
+        logger.log(LOG_INFO, F("(NetworkManager::getScanWifiNetworksAsyncResults) Asynchronous Wi-Fi scan completed, no networks found"));
         return {};
     }
 
     logger.log(LOG_INFO, [&]() -> String128
                {
                 String128 buf;
-                buf.add(F("(NetworkManager::getScanWifiNetworksAsyncResults) Asynchronous Wi-Fi scan completed. Found "));
+                buf.add(F("(NetworkManager::getScanWifiNetworksAsyncResults) Asynchronous Wi-Fi scan completed, networksFound: '"));
                 buf.add(networksFound);
-                buf.add(F(" Wi-Fi networks."));
+                buf.add(F("'"));
                 return buf; });
 
     std::vector<WifiNetwork> networks;
@@ -753,18 +663,19 @@ std::vector<WifiNetwork> NetworkManager::getScanWifiNetworksAsyncResults()
         logger.log(LOG_DEBUG, [&i, &networks]() -> String128
                    {
                     String128 buf;
-                    buf.add(F("(NetworkManager::getScanWifiNetworksAsyncResults) SSID: "));
+                    buf.add(F("(NetworkManager::getScanWifiNetworksAsyncResults) Network found, ssid: '"));
                     buf.add(networks[i].ssid);
-                    buf.add(F(", RSSI: "));
+                    buf.add(F("', rssi: '"));
                     buf.add(networks[i].rssi);
-                    buf.add(F(", EncryptionType: "));
+                    buf.add(F("' dBm, encryptionType: '"));
                     buf.add(networks[i].encryptionType);
-                    buf.add(F(", Channel: "));
+                    buf.add(F("', channel: '"));
                     buf.add(networks[i].channel);
-                    buf.add(F(", BSSID: "));
+                    buf.add(F("', bssid: '"));
                     buf.add(networks[i].bssid);
-                    buf.add(F(", Hidden: "));
+                    buf.add(F("', hidden: '"));
                     buf.add(networks[i].hidden ? F("true") : F("false"));
+                    buf.add('\'');
                     return buf; });
     }
     // WiFi.scanDelete(); TODO: если что вернуть
@@ -806,24 +717,22 @@ bool NetworkManager::tryConnectWifi(const String32 &ssid, const String32 &passwo
     logger.log(LOG_DEBUG, [&]() -> String128
                {
                 String128 buf;
-                buf.add(F("(NetworkManager::tryConnectWifi) Attempting to connect to SSID: '"));
+                buf.add(F("(NetworkManager::tryConnectWifi) Connecting to Wi-Fi network, ssid: '"));
                 buf.add(ssid);
-                buf.add(F("'  PASS: '"));
+                buf.add(F("', password: '"));
                 buf.add(password);
                 buf.add(F("'"));
                 return buf; });
 
     if (getStatusWifi() == ConnState::WL_CONNECTED)
     {
-        logger.log(LOG_WARN, [&]() -> String128
-                   { String128 buf; buf.add(F("(NetworkManager::tryConnectWifi) Wi-Fi is already connected. Restart with new SSID and PASS.")); return buf; });
+        logger.log(LOG_WARN, F("(NetworkManager::tryConnectWifi) Wi-Fi is already connected, restarting with new SSID and password"));
         WiFi.disconnect(false, true); // TODO не выключаем режим STA
     }
 
     if (ssid.length() == 0)
     {
-        logger.log(LOG_ERROR, [&]() -> String128
-                   { String128 buf; buf.add(F("(NetworkManager::tryConnectWifi) Failed to connect to Wi-Fi network: SSID is empty.")); return buf; });
+        logger.log(LOG_ERROR, F("(NetworkManager::tryConnectWifi) Failed to connect to Wi-Fi network, SSID is empty"));
         return false;
     }
 
@@ -832,8 +741,7 @@ bool NetworkManager::tryConnectWifi(const String32 &ssid, const String32 &passwo
 
     while (getStatusWifi() != ConnState::WL_CONNECTED && millis() - startTime < wifiConnectionTimeoutMs)
     {
-        logger.log(LOG_DEBUG, [&]() -> String128
-                   { String128 buf; buf.add(F("(NetworkManager::tryConnectWifi) Connecting to Wi-Fi...")); return buf; });
+        logger.log(LOG_DEBUG, F("(NetworkManager::tryConnectWifi) Connecting to Wi-Fi..."));
         delay(500);
     }
 
@@ -842,10 +750,11 @@ bool NetworkManager::tryConnectWifi(const String32 &ssid, const String32 &passwo
         logger.log(LOG_INFO, [&]() -> String128
                    {
                     String128 buf;
-                    buf.add(F("(NetworkManager::tryConnectWifi) Successfully connected to Wi-Fi network: '"));
+                    buf.add(F("(NetworkManager::tryConnectWifi) Connected to Wi-Fi network, ssid: '"));
                     buf.add(ssid);
-                    buf.add(F("' with IP: "));
+                    buf.add(F("', ip: '"));
                     buf.add(WiFi.localIP().toString().c_str());
+                    buf.add('\'');
                     return buf; });
 
         configureWifiPerformance();
@@ -856,7 +765,7 @@ bool NetworkManager::tryConnectWifi(const String32 &ssid, const String32 &passwo
         logger.log(LOG_ERROR, [&]() -> String128
                    {
                     String128 buf;
-                    buf.add(F("(NetworkManager::tryConnectWifi) Failed to connect to Wi-Fi network: '"));
+                    buf.add(F("(NetworkManager::tryConnectWifi) Failed to connect to Wi-Fi network, ssid: '"));
                     buf.add(ssid);
                     buf.add(F("'"));
                     return buf; });
@@ -871,44 +780,39 @@ bool NetworkManager::tryConnectWifiAsync(const String32 &ssid, const String32 &p
     logger.log(LOG_INFO, [&]() -> String128
                {
                 String128 buf;
-                buf.add(F("(NetworkManager::tryConnectWifiAsync) Attempting to connect to SSID: '"));
+                buf.add(F("(NetworkManager::tryConnectWifiAsync) Connecting to Wi-Fi network, ssid: '"));
                 buf.add(ssid);
-                buf.add(F("'  PASS: '"));
+                buf.add(F("', password: '"));
                 buf.add(password);
                 buf.add(F("'"));
                 return buf; });
 
     if (getStatusWifi() == ConnState::WL_CONNECTED)
     {
-        logger.log(LOG_WARN, [&]() -> String128
-                   { String128 buf; buf.add(F("(NetworkManager::tryConnectWifiAsync) Wi-Fi is already connected. Restart with new SSID and PASS.")); return buf; });
+        logger.log(LOG_WARN, F("(NetworkManager::tryConnectWifiAsync) Wi-Fi is already connected, restarting with new SSID and password"));
         WiFi.disconnect(false, true); // TODO не выключаем режим STA
     }
 
     if (ssid.length() == 0)
     {
-        logger.log(LOG_ERROR, [&]() -> String128
-                   { String128 buf; buf.add(F("(NetworkManager::tryConnectWifiAsync) Failed to connect to Wi-Fi network: SSID is empty.")); return buf; });
+        logger.log(LOG_ERROR, F("(NetworkManager::tryConnectWifiAsync) Failed to connect to Wi-Fi network, SSID is empty"));
         return false;
     }
 
     WiFi.begin(ssid, password);
 
-    logger.log(LOG_INFO, [&]() -> String128
-               {
-        String128 buf;
-        buf.add(F("(NetworkManager::tryConnectWifiAsync) Async connection started"));
-        return buf; });
+    logger.log(LOG_INFO, F("(NetworkManager::tryConnectWifiAsync) Asynchronous connection started"));
 
     onGotIpHandlers[0] = WiFi.onStationModeGotIP([this, ssid](const WiFiEventStationModeGotIP &event)
                                                  {
         logger.log(LOG_INFO, [&]() -> String128
                    {
                     String128 buf;
-                    buf.add(F("(NetworkManager::tryConnectWifiAsync) Successfully connected to Wi-Fi network: '"));
+                    buf.add(F("(NetworkManager::tryConnectWifiAsync) Connected to Wi-Fi network, ssid: '"));
                     buf.add(ssid);
-                    buf.add(F("' with IP: "));
+                    buf.add(F("', ip: '"));
                     buf.add(WiFi.localIP().toString().c_str());
+                    buf.add('\'');
                     return buf; });
 
         configureWifiPerformance();
@@ -919,10 +823,11 @@ bool NetworkManager::tryConnectWifiAsync(const String32 &ssid, const String32 &p
                                                                {
         logger.log(LOG_ERROR, [&]() -> String128 {
             String128 buf;
-            buf.add(F("(NetworkManager::tryConnectWifiAsync) Failed to connect to Wi-Fi network: '"));
+            buf.add(F("(NetworkManager::tryConnectWifiAsync) Failed to connect to Wi-Fi network, ssid: '"));
             buf.add(ssid);
-            buf.add(F("' Reason: "));
+            buf.add(F("', reason: '"));
             buf.add(event.reason);
+            buf.add('\'');
             return buf;
         });
 

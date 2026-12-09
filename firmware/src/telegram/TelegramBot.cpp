@@ -29,18 +29,20 @@ void TelegramBot::handleUpdateMsg(fb::Update &request)
 
         logger.log(LOG_INFO, [&]() -> String256
                    { String256 buf;
-                        buf.add(F("[TelegramBot::handleUpdateMsg] Telegram Request parse base: command="));
+                        buf.add(F("(TelegramBot::handleUpdateMsg) Request parsed, command: '"));
                         buf.add(parseCommand.c_str());
-                        buf.add(F(", id="));
+                        buf.add(F("', id: '"));
                         buf.add(parseId);
+                        buf.add('\'');
                         return buf; });
 
         logger.log(LOG_DEBUG, [&]() -> String256
                    { String256 buf;
-                        buf.add(F("[TelegramBot::handleUpdateMsg] Device MAC="));
+                        buf.add(F("(TelegramBot::handleUpdateMsg) Checking target device, mac: '"));
                         buf.add(mac.getMac());
-                        buf.add(F(", target ID="));
+                        buf.add(F("', targetId: '"));
                         buf.add(parseId);
+                        buf.add('\'');
                         return buf; });
 
         if (mac.equals(parseId) || mac.isBroadcast(parseId))
@@ -60,13 +62,13 @@ void TelegramBot::handleUpdateMsg(fb::Update &request)
 
             logger.log(LOG_INFO, [&]() -> String256
                        { String256 buf;
-                            buf.add(F("[TelegramBot::handleUpdateMsg] Command '"));
+                            buf.add(F("(TelegramBot::handleUpdateMsg) Command is not intended for this device, command: '"));
                             buf.add(parseCommand.c_str());
-                            buf.add(F("' not intended for this device (MAC="));
+                            buf.add(F("', mac: '"));
                             buf.add(mac.getMac());
-                            buf.add(F(", target ID="));
+                            buf.add(F("', targetId: '"));
                             buf.add(parseId);
-                            buf.add(F(")"));
+                            buf.add('\'');
                             return buf; });
         }
     }
@@ -76,13 +78,14 @@ void TelegramBot::handleUpdateMsg(fb::Update &request)
 
         logger.log(LOG_WARN, [&]() -> String256
                    { String256 buf;
-                        buf.add(F("[TelegramBot::handleUpdateMsg] Failed to parse ModelBaseRequest, error="));
+                        buf.add(F("(TelegramBot::handleUpdateMsg) Failed to parse ModelBaseRequest, error: '"));
                         buf.add(errorApiRequestBasePtr->message);
+                        buf.add('\'');
                         return buf; });
         const auto response = api::ErrorResponse(400, errorApiRequestBasePtr->message);
         gson::Str payload = api::serializeResponse(response);
         logger.log(LOG_DEBUG, [&]() -> String256
-                   { String256 buf; buf.add(F("(TelegramBot::registerCommand) Response payload (parse error): ")); buf.add(Text(payload).c_str()); return buf; });
+                   { String256 buf; buf.add(F("(TelegramBot::handleUpdateMsg) Response sent (parse error), payload: '")); buf.add(Text(payload).c_str()); buf.add('\''); return buf; });
         bot.sendMessage(fb::Message(std::move(payload), request.message().chat().id()));
     }
 }
@@ -90,11 +93,11 @@ void TelegramBot::handleUpdateMsg(fb::Update &request)
 void TelegramBot::handleNotFound(String32 parseCommand, StringN<18> parseId, fb::Update &request)
 {
     logger.log(LOG_WARN, [&]() -> String128
-               {String128 buf; buf.add(F("(TelegramBot::handleUpdateMsg) ")); buf.add(parseCommand.c_str()); buf.add(" "); buf.add(parseId); buf.add(F(" Resource not found.")); return buf; });
+               {String128 buf; buf.add(F("(TelegramBot::handleNotFound) Resource not found, command: '")); buf.add(parseCommand.c_str()); buf.add(F("', id: '")); buf.add(parseId); buf.add('\''); return buf; });
     const auto responce = api::ErrorResponse(404, String32(F("Resource not found")));
     const gson::Str payload = api::serializeResponse(responce);
     logger.log(LOG_DEBUG, [&]() -> String128
-               {String128 buf; buf.add(F("(TelegramBot::handleUpdateMsg) Response payload: ")); buf.add(Text(payload).c_str()); return buf; });
+               {String128 buf; buf.add(F("(TelegramBot::handleNotFound) Response sent, payload: '")); buf.add(Text(payload).c_str()); buf.add('\''); return buf; });
     bot.sendMessage(fb::Message(std::move(payload), request.message().chat().id()));
 }
 
@@ -120,37 +123,31 @@ void TelegramBot::applyConfig(const TelegramBotConfig &config)
     if (bot.getToken() != config.token.c_str())
     {
         setToken(config.token.c_str());
-        logger.log(LOG_DEBUG, [&]() -> String128
-                   { String128 buf; buf = F("(TelegramBot::applyConfig) Token changed"); return buf; });
+        logger.log(LOG_DEBUG, F("(TelegramBot::applyConfig) Updated: token"));
     }
     else
     {
-        logger.log(LOG_DEBUG, [&]() -> String128
-                   { String128 buf; buf = F("(TelegramBot::applyConfig) Token No changed"); return buf; });
+        logger.log(LOG_DEBUG, F("(TelegramBot::applyConfig) Unchanged: token"));
     }
 
     if (limitMessage != config.limitMessage)
     {
         setLimitMessage(config.limitMessage);
-        logger.log(LOG_DEBUG, [&]() -> String128
-                   { String128 buf; buf = F("(TelegramBot::applyConfig) LimitMessage changed"); return buf; });
+        logger.log(LOG_DEBUG, F("(TelegramBot::applyConfig) Updated: limitMessage"));
     }
     else
     {
-        logger.log(LOG_DEBUG, [&]() -> String128
-                   { String128 buf; buf = F("(TelegramBot::applyConfig) LimitMessage no changed"); return buf; });
+        logger.log(LOG_DEBUG, F("(TelegramBot::applyConfig) Unchanged: limitMessage"));
     }
 
     if (periodUpdate != config.periodUpdate)
     {
         setPeriodUpdate(config.periodUpdate);
-        logger.log(LOG_DEBUG, [&]() -> String128
-                   { String128 buf; buf = F("(TelegramBot::applyConfig) PeriodUpdate changed"); return buf; });
+        logger.log(LOG_DEBUG, F("(TelegramBot::applyConfig) Updated: periodUpdate"));
     }
     else
     {
-        logger.log(LOG_DEBUG, [&]() -> String128
-                   { String128 buf; buf = F("(TelegramBot::applyConfig) PeriodUpdate no changed"); return buf; });
+        logger.log(LOG_DEBUG, F("(TelegramBot::applyConfig) Unchanged: periodUpdate"));
     }
 }
 

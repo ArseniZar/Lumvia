@@ -31,10 +31,11 @@ void WebServer::begin()
                      {  
         logger.log(LOG_INFO, [&]() -> String128 { 
             String128 buf; 
-            buf.add(F("(WebServer::onRequest) HTTP Request: ")); 
+            buf.add(F("(WebServer::onRequest) HTTP request, method: '")); 
             buf.add(request.method().c_str()); 
-            buf.add(' '); 
-            buf.add(request.path().c_str()); 
+            buf.add(F("', path: '"));
+            buf.add(request.path().c_str());
+            buf.add('\''); 
             return buf; 
         });
 
@@ -68,20 +69,17 @@ void WebServer::begin()
 
 void WebServer::start()
 {
-    logger.log(LOG_INFO, [&]() -> String128
-               { String128 buf; buf.add(F("(WebServer::begin) Starting Web Server...")); return buf; });
+    logger.log(LOG_INFO, F("(WebServer::start) Starting Web Server..."));
     server.begin();
     serverRunning = true;
     lastUserRequestTime = millis();
 
-    logger.log(LOG_INFO, [&]() -> String128
-               { String128 buf; buf.add(F("(WebServer::begin) Starting Web Server finished successfully")); return buf; });
+    logger.log(LOG_INFO, F("(WebServer::start) Web Server started successfully"));
 }
 
 void WebServer::handleRoot()
 {
-    logger.log(LOG_DEBUG, [&]() -> String128
-               {String128 buf; buf.add(F("(WebServer::handleRoot) Handling root page request.")); return buf; });
+    logger.log(LOG_DEBUG, F("(WebServer::handleRoot) Handling root page request"));
     server.sendFile_P(index_html, "text/html", true); 
 }
 
@@ -94,18 +92,18 @@ void WebServer::handleNotFound(ghttp::ServerBase::Request request)
         if (path.endsWith(F(".ico")) || path.endsWith(F(".png")) || path.endsWith(F(".map")) || path.endsWith(F(".dat")) || path.endsWith(F(".da")))
         {
             logger.log(LOG_WARN, [&]() -> String128
-                       {String128 buf; buf.add(F("(WebServer::handleNotFound) ")); buf.add(request.path().c_str()); buf.add(" "); buf.add(request.method().c_str()); buf.add(F(" Resource not found.")); return buf; });
+                       {String128 buf; buf.add(F("(WebServer::handleNotFound) Resource not found, path: '")); buf.add(request.path().c_str()); buf.add(F("', method: '")); buf.add(request.method().c_str()); buf.add('\''); return buf; });
 
             const auto responce = api::ErrorResponse(404, String32(F("Resource not found")));
             const gson::Str payload = api::serializeResponse(responce);
             logger.log(LOG_DEBUG, [&]() -> String128
-                       {String128 buf; buf.add(F("(WebServer::handleNotFound) Response payload: ")); buf.add(Text(payload).c_str()); return buf; });
+                       {String128 buf; buf.add(F("(WebServer::handleNotFound) Response sent, payload: '")); buf.add(Text(payload).c_str()); buf.add('\''); return buf; });
             server.sendSingle(payload, responce.getCode(), F("application/json"));
             return;
         }
 
         logger.log(LOG_WARN, [&]() -> String128
-                   {String128 buf; buf.add(F("(WebServer::handleNotFound) Captive redirect: ")); buf.add(path.c_str()); return buf; });
+                   {String128 buf; buf.add(F("(WebServer::handleNotFound) Captive redirect, path: '")); buf.add(path.c_str()); buf.add('\''); return buf; });
 
         ghttp::ServerBase::Headers headers(302);
         headers.add(F("Location"), Text(redirectUri));
@@ -117,12 +115,12 @@ void WebServer::handleNotFound(ghttp::ServerBase::Request request)
     }
 
     logger.log(LOG_WARN, [&]() -> String128
-               {String128 buf; buf.add(F("(WebServer::handleNotFound) ")); buf.add(request.path().c_str()); buf.add(" "); buf.add(request.method().c_str()); buf.add(F(" Resource not found.")); return buf; });
+               {String128 buf; buf.add(F("(WebServer::handleNotFound) Resource not found, path: '")); buf.add(request.path().c_str()); buf.add(F("', method: '")); buf.add(request.method().c_str()); buf.add('\''); return buf; });
 
     const auto responce = api::ErrorResponse(404, String32(F("Resource not found")));
     const gson::Str payload = api::serializeResponse(responce);
     logger.log(LOG_DEBUG, [&]() -> String128
-               {String128 buf; buf.add(F("(WebServer::handleNotFound) Response payload: ")); buf.add(Text(payload).c_str()); return buf; });
+               {String128 buf; buf.add(F("(WebServer::handleNotFound) Response sent, payload: '")); buf.add(Text(payload).c_str()); buf.add('\''); return buf; });
     server.sendSingle(payload, responce.getCode(), F("application/json"));
 }
 
@@ -135,8 +133,7 @@ void WebServer::stop()
 {
     server.server.stop();
     serverRunning = false;
-    logger.log(LOG_INFO, [&]() -> String128
-               {String128 buf; buf.add(F("(WebServer::stop) Stop server.")); return buf; });
+    logger.log(LOG_INFO, F("(WebServer::stop) Web Server stopped"));
 }
 
 bool WebServer::isRunning() const
@@ -146,8 +143,7 @@ bool WebServer::isRunning() const
 
 void WebServer::startCaptivePortal(const char *apIpAddress)
 {
-    logger.log(LOG_DEBUG, [&]() -> String128
-               { String128 buf; buf = F("(WebServer::startCaptivePortal) Starting Captive Portal..."); return buf; });
+    logger.log(LOG_DEBUG, F("(WebServer::startCaptivePortal) Starting Captive Portal..."));
 
     captivePortal = true;
     redirectUri.clear();
@@ -156,18 +152,16 @@ void WebServer::startCaptivePortal(const char *apIpAddress)
     redirectUri.add(F("/"));
 
     logger.log(LOG_INFO, [&]() -> String128
-               { String128 buf; buf = F("(WebServer::startCaptivePortal) Captive Portal started successfully "); buf.add(redirectUri); return buf; });
+               { String128 buf; buf = F("(WebServer::startCaptivePortal) Captive Portal started successfully, redirectUri: '"); buf.add(redirectUri); buf.add('\''); return buf; });
 }
 
 void WebServer::stopCaptivePortal()
 {
-    logger.log(LOG_DEBUG, [&]() -> String128
-               { String128 buf; buf = F("(WebServer::stopCaptivePortal) Stoping Captive Portal..."); return buf; });
+    logger.log(LOG_DEBUG, F("(WebServer::stopCaptivePortal) Stopping Captive Portal..."));
 
     captivePortal = false;
 
-    logger.log(LOG_INFO, [&]() -> String128
-               { String128 buf; buf = F("(WebServer::stopCaptivePortal) Captive Portal stopped successfully."); return buf; });
+    logger.log(LOG_INFO, F("(WebServer::stopCaptivePortal) Captive Portal stopped successfully"));
 }
 
 bool WebServer::isCaptivePortalRunning() const
@@ -177,8 +171,7 @@ bool WebServer::isCaptivePortalRunning() const
 
 void WebServer::applyConfig(const WebServerConfig &config)
 {
-    logger.log(LOG_DEBUG, [&]() -> String128
-               { String128 buf; buf = F("(WebServer::applyConfig) All no changed"); return buf; });
+    logger.log(LOG_DEBUG, F("(WebServer::applyConfig) Unchanged: all"));
 }
 
 uint32_t WebServer::getLastUserRequestTime() const

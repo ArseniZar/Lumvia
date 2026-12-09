@@ -1,21 +1,32 @@
 #include "Logger.h"
 
-Logger &Logger::init(bool debugMode)
+Logger &Logger::init()
 {
-  static Logger instance(debugMode);
+  static Logger instance;
   return instance;
 }
 
-Logger::Logger(bool debugMode) : debugMode(debugMode) {}
+Logger::Logger() {}
 
-void Logger::log(LogLevel level, std::function<String256()> messageGenerator) const
+String24 Logger::timestamp() const
 {
-  if (!debugMode && level == LOG_DEBUG)
-    return;
+  const uint32_t ms = millis();
+  const uint32_t totalSec = ms / 1000;
 
-  Serial.print(levelToString(level));
-  Serial.print(messageGenerator());
-  Serial.print("\n");
+  const uint32_t h = totalSec / 3600;
+  const uint8_t m = totalSec / 60 % 60;
+  const uint8_t s = totalSec % 60;
+  const uint16_t milli = ms % 1000;
+
+  String24 out('[');
+  if (h < 10)
+    out.add('0');
+  out.add(h);
+  out.add(m < 10 ? ":0" : ":").add(m);
+  out.add(s < 10 ? ":0" : ":").add(s);
+  out.add(milli < 10 ? ".00" : milli < 100 ? ".0" : ".").add(milli);
+  out.add("] ");
+  return out;
 }
 
 const __FlashStringHelper *Logger::levelToString(LogLevel level) const

@@ -12,21 +12,19 @@ void WebServer::registerEndpoint(const char *uri, HTTPMethod httpMethod, Endpoin
 
     handlers[endpoint] = [handler, this](ghttp::ServerBase::Request request)
     {
-        logger.log(LOG_DEBUG, [&]() -> String128
-                   { String128 buf; buf.add(F("(WebServer::registerEndpoint) Received request with body.")); return buf; });
+        logger.log(LOG_DEBUG, F("(WebServer::registerEndpoint) Received request with body"));
 
         String body = request.body().readString();
         logger.log(LOG_DEBUG, [&]() -> String256
-                   { String256 buf; buf.add(F("(WebServer::registerEndpoint) Raw request body: ")); buf.add(body.c_str()); return buf; });
+                   { String256 buf; buf.add(F("(WebServer::registerEndpoint) Raw request, body: '")); buf.add(body.c_str()); buf.add('\''); return buf; });
 
         if (body.isEmpty())
         {
-            logger.log(LOG_WARN, [&]() -> String128
-                       { String128 buf; buf.add(F("(WebServer::registerEndpoint) Empty request body.")); return buf; });
+            logger.log(LOG_WARN, F("(WebServer::registerEndpoint) Empty request body"));
             const auto response = api::ErrorResponse(400, String32(F("Empty request body")));
             gson::Str payload = api::serializeResponse(response);
             logger.log(LOG_DEBUG, [&]() -> String256
-                       { String256 buf; buf.add(F("(WebServer::registerEndpoint) Response payload (error empty body): ")); buf.add(Text(payload).c_str()); return buf; });
+                       { String256 buf; buf.add(F("(WebServer::registerEndpoint) Response sent (error empty body), payload: '")); buf.add(Text(payload).c_str()); buf.add('\''); return buf; });
 
             server.sendSingle(payload, response.getCode(), F("application/json"));
             return;
@@ -44,7 +42,7 @@ void WebServer::registerEndpoint(const char *uri, HTTPMethod httpMethod, Endpoin
                                {
                                    gson::Str payload = api::serializeResponse(response);
                                    logger.log(LOG_DEBUG, [&]() -> String256
-                                              { String256 buf; buf.add(F("(WebServer::registerEndpoint) Response payload (success): ")); buf.add(Text(payload).c_str()); return buf; });
+                                              { String256 buf; buf.add(F("(WebServer::registerEndpoint) Response sent (success), payload: '")); buf.add(Text(payload).c_str()); buf.add('\''); return buf; });
                                    
                                    server.sendSingle(payload, response.getCode(), F("application/json")); },
                                handler(successApiRequestPtr->data));
@@ -54,15 +52,14 @@ void WebServer::registerEndpoint(const char *uri, HTTPMethod httpMethod, Endpoin
                     const auto &response = handler(successApiRequestPtr->data);
                     gson::Str payload = api::serializeResponse(response);
                     logger.log(LOG_DEBUG, [&]() -> String256
-                               { String256 buf; buf.add(F("(WebServer::registerEndpoint) Response payload (success): ")); buf.add(Text(payload).c_str()); return buf; });
+                               { String256 buf; buf.add(F("(WebServer::registerEndpoint) Response sent (success), payload: '")); buf.add(Text(payload).c_str()); buf.add('\''); return buf; });
                     server.sendSingle(payload, response.getCode(), F("application/json"));
                 }
             }
             else
             {
                 handler(successApiRequestPtr->data);
-                logger.log(LOG_INFO, [&]() -> String128
-                           { String128 buf; buf.add(F("(WebServer::registerEndpoint) Request handled successfully.")); return buf; });
+                logger.log(LOG_INFO, F("(WebServer::registerEndpoint) Request handled successfully"));
                 server.send(204);
             }
         }
@@ -72,7 +69,7 @@ void WebServer::registerEndpoint(const char *uri, HTTPMethod httpMethod, Endpoin
             const auto response = api::ErrorResponse(400, errorApiRequstPtr->message);
             gson::Str payload = api::serializeResponse(response);
             logger.log(LOG_DEBUG, [&]() -> String256
-                       { String256 buf; buf.add(F("(WebServer::registerEndpoint) Response payload (parse error): ")); buf.add(Text(payload).c_str()); return buf; });
+                       { String256 buf; buf.add(F("(WebServer::registerEndpoint) Response sent (parse error), payload: '")); buf.add(Text(payload).c_str()); buf.add('\''); return buf; });
             server.sendSingle(payload, response.getCode(), F("application/json"));
         }
     };
@@ -99,7 +96,7 @@ void WebServer::registerEndpoint(const char *uri, HTTPMethod httpMethod, Endpoin
                            {
                                gson::Str payload = api::serializeResponse(response);
                                logger.log(LOG_DEBUG, [&]() -> String256
-                                          { String256 buf; buf.add(F("(WebServer::registerEndpoint) Response payload (success): ")); buf.add(Text(payload).c_str()); return buf; });
+                                          { String256 buf; buf.add(F("(WebServer::registerEndpoint) Response sent (success), payload: '")); buf.add(Text(payload).c_str()); buf.add('\''); return buf; });
                                server.sendSingle(payload, response.getCode(), F("application/json")); },
                            handler());
             }
@@ -108,15 +105,14 @@ void WebServer::registerEndpoint(const char *uri, HTTPMethod httpMethod, Endpoin
                 const auto &response = handler();
                 gson::Str payload = api::serializeResponse(response);
                 logger.log(LOG_DEBUG, [&]() -> String256
-                           { String256 buf; buf.add(F("(WebServer::registerEndpoint) Response payload (success): ")); buf.add(Text(payload).c_str()); return buf; });
+                           { String256 buf; buf.add(F("(WebServer::registerEndpoint) Response sent (success), payload: '")); buf.add(Text(payload).c_str()); buf.add('\''); return buf; });
                 server.sendSingle(payload, response.getCode(), F("application/json"));
             }
         }
         else
         {
             handler();
-            logger.log(LOG_INFO, [&]() -> String128
-                       { String128 buf; buf.add(F("(WebServer::registerEndpoint) Request handled successfully.")); return buf; });
+            logger.log(LOG_INFO, F("(WebServer::registerEndpoint) Request handled successfully"));
             server.send(204);
         }
     };

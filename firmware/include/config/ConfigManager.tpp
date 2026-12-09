@@ -17,8 +17,7 @@ ConfigManager<ConfigPair<Configs, RuntimeConfigs>...>::ConfigManager(Logger &log
 template <typename... Configs, typename... RuntimeConfigs>
 void ConfigManager<ConfigPair<Configs, RuntimeConfigs>...>::begin()
 {
-    logger.log(LOG_INFO, [&]() -> String128
-               { String128 buf; buf = F("(ConfigManager::begin) Initializing configuration storage..."); return buf; });
+    logger.log(LOG_INFO, F("(ConfigManager::begin) Initializing configuration storage..."));
 
     std::apply([](auto &...configPairs)
                { (([](auto &configPair)
@@ -26,8 +25,7 @@ void ConfigManager<ConfigPair<Configs, RuntimeConfigs>...>::begin()
                   ...); }, configs);
     load();
 
-    logger.log(LOG_INFO, [&]() -> String128
-               { String128 buf; buf = F("(ConfigManager::begin) Configuration initialized."); return buf; });
+    logger.log(LOG_INFO, F("(ConfigManager::begin) Configuration initialized"));
 }
 
 template <typename... Configs, typename... RuntimeConfigs>
@@ -42,18 +40,17 @@ void ConfigManager<ConfigPair<Configs, RuntimeConfigs>...>::load()
                             configPair.config = decltype(configPair.config)::fromDefault();
                             configPair.storage.writeData(configPair.config);
                             logger.log(LOG_WARN, [&]() -> String256
-                                        { String256 buf; buf = F("(ConfigManager::load) No stored "); buf.add(decltype(configPair.config)::TYPE_NAME); buf.add(" found; using defaults and saving."); return buf; });
+                                        { String256 buf; buf = F("(ConfigManager::load) No stored config found, using defaults and saving, config: '"); buf.add(decltype(configPair.config)::TYPE_NAME); buf.add('\''); return buf; });
                         }
                         logger.log(LOG_INFO, [&]() -> String256
-                                    { String256 buf; buf = F("(ConfigManager::load) Loaded "); buf.add(decltype(configPair.config)::TYPE_NAME); buf.add(" NetworkConfig from storage."); return buf; }); }(configs)),
+                                    { String256 buf; buf = F("(ConfigManager::load) Config loaded from storage, config: '"); buf.add(decltype(configPair.config)::TYPE_NAME); buf.add('\''); return buf; }); }(configs)),
                   ...); }, configs);
 }
 
 template <typename... Configs, typename... RuntimeConfigs>
 void ConfigManager<ConfigPair<Configs, RuntimeConfigs>...>::save()
 {
-    // logger.log(LOG_INFO, [&]() -> String128
-    //            { String128 buf; buf = F("(ConfigManager::save) Saving all configuration sections to storage..."); return buf; });
+    // logger.log(LOG_INFO, F("(ConfigManager::save) Saving all configuration sections to storage..."));
 
     std::apply([this](auto &...configs)
                { (([this](auto &configPair)
@@ -61,17 +58,16 @@ void ConfigManager<ConfigPair<Configs, RuntimeConfigs>...>::save()
                     {
                         configPair.storage.writeData(configPair.config);
                         logger.log(LOG_INFO, [&]() -> String256
-                                            { String256 buf; buf = F("(ConfigManager::save) Saving "); buf.add(decltype(configPair.config)::TYPE_NAME); buf.add(" to storage..."); return buf; });
+                                            { String256 buf; buf = F("(ConfigManager::save) Saving config to storage, config: '"); buf.add(decltype(configPair.config)::TYPE_NAME); buf.add('\''); return buf; });
                     }
                     else
                     {
                         logger.log(LOG_DEBUG, [&]() -> String256
-                                    { String256 buf; buf = F("(ConfigManager::save) No changes in "); buf.add(decltype(configPair.config)::TYPE_NAME); buf.add("; skipping save."); return buf; }); 
+                                    { String256 buf; buf = F("(ConfigManager::save) No changes, skipping save, config: '"); buf.add(decltype(configPair.config)::TYPE_NAME); buf.add('\''); return buf; }); 
                     } }(configs)),
                   ...); }, configs);
 
-    // logger.log(LOG_DEBUG, [&]() -> String128
-    //            { String128 buf; buf = F("(ConfigManager::save) All config saved."); return buf; });
+    // logger.log(LOG_DEBUG, F("(ConfigManager::save) All configuration sections saved"));
 }
 
 template <typename... Configs, typename... RuntimeConfigs>
@@ -82,8 +78,7 @@ void ConfigManager<ConfigPair<Configs, RuntimeConfigs>...>::reset()
                    { configPair.config = decltype(configPair.config)::fromDefault(); }(configs)),
                   ...); }, configs);
 
-    logger.log(LOG_WARN, [&]() -> String128
-               { String128 buf; buf = F("(ConfigManager::reset) All configuration sections reset to defaults."); return buf; });
+    logger.log(LOG_WARN, F("(ConfigManager::reset) All configuration sections reset to defaults"));
 }
 
 template <typename... Configs, typename... RuntimeConfigs>
@@ -121,7 +116,7 @@ void ConfigManager<ConfigPair<Configs, RuntimeConfigs>...>::updateConfig(const C
                         {
                             configPair.config = config;
                             logger.log(LOG_DEBUG, [&]() -> String256
-                                        { String256 buf; buf = F("(ConfigManager::updateConfig) Updated "); buf.add(decltype(configPair.config)::TYPE_NAME); buf.add(" from argument."); return buf; });
+                                        { String256 buf; buf = F("(ConfigManager::updateConfig) Config updated from argument, config: '"); buf.add(decltype(configPair.config)::TYPE_NAME); buf.add('\''); return buf; });
                         } }(configs)),
                   ...); }, configs);
 }
@@ -140,12 +135,12 @@ void ConfigManager<ConfigPair<Configs, RuntimeConfigs>...>::saveConfig()
                             {
                                 configPair.storage.writeData(configPair.config);
                                 logger.log(LOG_INFO, [&]() -> String256
-                                            { String256 buf; buf = F("(ConfigManager::saveConfig) Saving "); buf.add(decltype(configPair.config)::TYPE_NAME); buf.add(" to storage"); return buf; });
+                                            { String256 buf; buf = F("(ConfigManager::saveConfig) Saving config to storage, config: '"); buf.add(decltype(configPair.config)::TYPE_NAME); buf.add('\''); return buf; });
                             }
                             else
                             {
                                 logger.log(LOG_DEBUG, [&]() -> String256
-                                            { String256 buf; buf = F("(ConfigManager::saveConfig) No changes in "); buf.add(decltype(configPair.config)::TYPE_NAME); buf.add("; skipping save."); return buf; }); 
+                                            { String256 buf; buf = F("(ConfigManager::saveConfig) No changes, skipping save, config: '"); buf.add(decltype(configPair.config)::TYPE_NAME); buf.add('\''); return buf; }); 
                             }
                         } }(configs)),
                   ...); }, configs);
@@ -163,7 +158,7 @@ void ConfigManager<ConfigPair<Configs, RuntimeConfigs>...>::resetConfig()
                            {
                                configPair.config = decltype(configPair.config)::fromDefault();
                                logger.log(LOG_WARN, [&]() -> String256
-                                          { String256 buf; buf = F("(ConfigManager::resetConfig) Resetting "); buf.add(decltype(configPair.config)::TYPE_NAME); buf.add(" to defaults"); return buf; });
+                                          { String256 buf; buf = F("(ConfigManager::resetConfig) Resetting config to defaults, config: '"); buf.add(decltype(configPair.config)::TYPE_NAME); buf.add('\''); return buf; });
                            } }(configs)),
                   ...); }, configs);
 }

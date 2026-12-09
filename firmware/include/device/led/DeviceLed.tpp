@@ -87,25 +87,21 @@ void DeviceLed<T, E>::applyConfig(const DeviceLedConfig &config)
     if ((!strcmp(name.c_str(), config.deviceName.c_str()) == 0)) //FIXME: Временный костыль из-за отсутствия operator== в StringN.
     {
         setName(config.deviceName);
-        logger.log(LOG_DEBUG, [&]() -> String128
-                   { String128 buf; buf = F("(DeviceLed::applyConfig) Name changed"); return buf; });
+        logger.log(LOG_DEBUG, F("(DeviceLed::applyConfig) Updated: deviceName"));
     }
     else
     {
-        logger.log(LOG_DEBUG, [&]() -> String128
-                   { String128 buf; buf = F("(DeviceLed::applyConfig) Name no changed"); return buf; });
+        logger.log(LOG_DEBUG, F("(DeviceLed::applyConfig) Unchanged: deviceName"));
     }
 
     if (countLed != config.countLed)
     {
         setCountLed(config.countLed);
-        logger.log(LOG_DEBUG, [&]() -> String128
-                   { String128 buf; buf = F("(DeviceLed::applyConfig) CountLed changed"); return buf; });
+        logger.log(LOG_DEBUG, F("(DeviceLed::applyConfig) Updated: countLed"));
     }
     else
     {
-        logger.log(LOG_DEBUG, [&]() -> String128
-                   { String128 buf; buf = F("(DeviceLed::applyConfig) CountLed no changed"); return buf; });
+        logger.log(LOG_DEBUG, F("(DeviceLed::applyConfig) Unchanged: countLed"));
     }
 }
 
