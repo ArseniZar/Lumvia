@@ -26,12 +26,12 @@ namespace api::json::parse
             return std::make_unique<Error>(F("Request body must not be empty"));
         }
 
-        bool found[JSON_PARSE_MAX_FIELDS] = {}; // found[i]: expectedKeys[i] was in the JSON
+        bool found[JSON_PARSE_MAX_FIELDS] = {};
         bool anyFound = false;
 
         for (size_t i = 0; i < json.length(); ++i)
         {
-            const gson::Entry &jsonPair = json.get(i);
+            const gson::Entry &jsonPair = json.get(static_cast<int>(i));
             Text::Cstr jsonKeyCstr = jsonPair.key().c_str();
 
             auto fieldIt = findByKey(expectedKeys, jsonKeyCstr, StrEqual{});
