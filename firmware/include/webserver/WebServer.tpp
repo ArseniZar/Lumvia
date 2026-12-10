@@ -13,11 +13,21 @@ void WebServer::registerEndpoint(const char *uri, HTTPMethod httpMethod, Endpoin
     {
         logger.log(LOG_DEBUG, F("(WebServer::registerEndpoint) Received request with body"));
 
-        String body = request.body().readString();
-        logger.log(LOG_DEBUG, [&]() -> String256
-                   { String256 buf; buf.add(F("(WebServer::registerEndpoint) Raw request, body: '")); buf.add(body.c_str()); buf.add('\''); return buf; });
+        StreamReader &reader = request.body();
+        if (reader.isChunked())
+        {
+            logger.log(LOG_WARN, F("(WebServer::registerEndpoint) Chunked request body"));
+            const auto response = api::ErrorResponse(411, F("Request body must have Content-Length"));
+            gson::Str payload = api::webserver::serializeResponse(response);
+            logger.log(LOG_DEBUG, [&]() -> String256
+                       { String256 buf; buf.add(F("(WebServer::registerEndpoint) Response sent (error chunked body), payload: '")); buf.add(Text(payload).c_str()); buf.add('\''); return buf; });
 
-        if (body.isEmpty())
+            server.sendSingle(payload, response.getCode(), F("application/json"));
+            return;
+        }
+
+        const size_t length = reader.length();
+        if (length == 0)
         {
             logger.log(LOG_WARN, F("(WebServer::registerEndpoint) Empty request body"));
             const auto response = api::ErrorResponse(400, F("Request body is empty"));
@@ -28,6 +38,50 @@ void WebServer::registerEndpoint(const char *uri, HTTPMethod httpMethod, Endpoin
             server.sendSingle(payload, response.getCode(), F("application/json"));
             return;
         }
+
+        if (length > WEBSERVER_MAX_BODY_SIZE)
+        {
+            logger.log(LOG_WARN, [&]() -> String128
+                       { String128 buf; buf.add(F("(WebServer::registerEndpoint) Request body too large, length: ")); buf.add(length); return buf; });
+            const auto response = api::ErrorResponse(413, F("Request body is too large"));
+            gson::Str payload = api::webserver::serializeResponse(response);
+            logger.log(LOG_DEBUG, [&]() -> String256
+                       { String256 buf; buf.add(F("(WebServer::registerEndpoint) Response sent (error body too large), payload: '")); buf.add(Text(payload).c_str()); buf.add('\''); return buf; });
+
+            server.sendSingle(payload, response.getCode(), F("application/json"));
+            return;
+        }
+
+        std::unique_ptr<char[]> bodyBuffer(new (std::nothrow) char[length + 1]);
+        if (!bodyBuffer)
+        {
+            logger.log(LOG_ERROR, F("(WebServer::registerEndpoint) Not enough memory for request body"));
+            const auto response = api::ErrorResponse(503, F("Not enough memory to read request body"));
+            gson::Str payload = api::webserver::serializeResponse(response);
+            logger.log(LOG_DEBUG, [&]() -> String256
+                       { String256 buf; buf.add(F("(WebServer::registerEndpoint) Response sent (error no memory), payload: '")); buf.add(Text(payload).c_str()); buf.add('\''); return buf; });
+
+            server.sendSingle(payload, response.getCode(), F("application/json"));
+            return;
+        }
+
+        const size_t read = reader.readBytes(bodyBuffer.get(), length);
+        bodyBuffer[read] = '\0';
+        if (read != length)
+        {
+            logger.log(LOG_WARN, F("(WebServer::registerEndpoint) Incomplete request body"));
+            const auto response = api::ErrorResponse(400, F("Request body is incomplete"));
+            gson::Str payload = api::webserver::serializeResponse(response);
+            logger.log(LOG_DEBUG, [&]() -> String256
+                       { String256 buf; buf.add(F("(WebServer::registerEndpoint) Response sent (error incomplete body), payload: '")); buf.add(Text(payload).c_str()); buf.add('\''); return buf; });
+
+            server.sendSingle(payload, response.getCode(), F("application/json"));
+            return;
+        }
+
+        const Text body(bodyBuffer.get(), read);
+        logger.log(LOG_DEBUG, [&]() -> String256
+                   { String256 buf; buf.add(F("(WebServer::registerEndpoint) Raw request, body: '")); buf.add(body.c_str()); buf.add('\''); return buf; });
 
         auto apiRequestPtr = api::parseRequest<ModelRequest>(body.c_str());
         if (apiRequestPtr->isOk())

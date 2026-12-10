@@ -25,6 +25,9 @@ info:
 
     Any violation returns `400` with an `ErrorResponse`.
 
+    Body size: the request must have `Content-Length` (chunked bodies get `411`);
+    a body larger than 1024 bytes (`WEBSERVER_MAX_BODY_SIZE`) gets `413` and is not parsed.
+
     ## Response body
     The HTTP status code is the result; the body has no wrapper.
     Success: the response object as is, e.g. `{"config": {...}}`.
@@ -291,6 +294,7 @@ components:
       description: |
         Invalid request body. Possible messages:
           * `Request body is empty`
+          * `Request body is incomplete`
           * `Invalid JSON at position <n>: <reason>`
           * `Request body must be object, got <type>`
           * `Request body must not be empty`

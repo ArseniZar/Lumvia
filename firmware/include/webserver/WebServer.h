@@ -18,6 +18,12 @@
 #include "WebServerConfigModels.h"
 #include "webserver/HTTPMethod.h"
 
+#ifndef WEBSERVER_MAX_BODY_SIZE
+#define WEBSERVER_MAX_BODY_SIZE 1024
+#endif
+
+static_assert(WEBSERVER_MAX_BODY_SIZE > 0, "WEBSERVER_MAX_BODY_SIZE must be positive");
+
 enum class EndpointType : uint8_t
 {
     System,
