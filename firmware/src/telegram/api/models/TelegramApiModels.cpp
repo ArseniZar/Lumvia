@@ -13,10 +13,10 @@ namespace api::telegram
     UpdateLedDeviceRequest::UpdateLedDeviceRequest(const char *color, const bool status, const ModelBaseRequest &base) : ModelBaseRequest(base), color(color), status(status) {}
     UpdateLedDeviceRequest::UpdateLedDeviceRequest(const char *color, const bool status, ModelBaseRequest &&base) : ModelBaseRequest(std::move(base)), color(color), status(status) {}
 
-    std::unique_ptr<json::Convertible> UpdateLedDeviceRequest::fromJson(const gson::Entry &json)
+    std::unique_ptr<json::parse::Result> UpdateLedDeviceRequest::fromJson(const gson::Entry &json)
     {
         using namespace UpdateLedDeviceRequestKey;
-        static const std::map<const char *, json::Parse::Field, StrCompare> keys = {
+        static const std::map<const char *, json::parse::Field, StrCompare> keys = {
             {COLOR, {json::ValueType::String8}},
             {STATUS, {json::ValueType::Bool}}};
 
@@ -25,20 +25,20 @@ namespace api::telegram
         {
             return parseBasePtr;
         }
-        auto *successParseBasePtr = static_cast<json::ParseSuccess<ModelBaseRequest> *>(parseBasePtr.get());
+        auto *successParseBasePtr = static_cast<json::parse::Success<ModelBaseRequest> *>(parseBasePtr.get());
 
-        auto parseUpdateLedDevicePtr = json::Parse::parse(json, keys);
+        auto parseUpdateLedDevicePtr = json::parse::parse(json, keys);
         if (!parseUpdateLedDevicePtr->isOk())
         {
             return parseUpdateLedDevicePtr;
         }
-        auto *successParseUpdateLedDevicePtr = static_cast<json::ParseSuccess<std::map<const char *, json::Value, StrCompare>> *>(parseUpdateLedDevicePtr.get());
+        auto *successParseUpdateLedDevicePtr = static_cast<json::parse::Success<std::map<const char *, json::Value, StrCompare>> *>(parseUpdateLedDevicePtr.get());
         std::map<const char *, json::Value, StrCompare> map = std::move(successParseUpdateLedDevicePtr->result);
 
         const String8 &color = std::get<String8>(map[COLOR]);
         const bool status = std::get<bool>(map[STATUS]);
 
-        return std::make_unique<json::ParseSuccess<UpdateLedDeviceRequest>>(std::move(UpdateLedDeviceRequest(color.c_str(), status, std::move(successParseBasePtr->result))));
+        return std::make_unique<json::parse::Success<UpdateLedDeviceRequest>>(std::move(UpdateLedDeviceRequest(color.c_str(), status, std::move(successParseBasePtr->result))));
     }
 
     /*===================================== GetInfoLedDevice ==========================================================*/
@@ -56,12 +56,10 @@ namespace api::telegram
     gson::Str GetInfoLedDeviceResponse::toJson() const
     {
         using namespace GetInfoLedDeviceResponseKey;
-        std::array<std::pair<const char *, json::Serialization::Field>, 2> pairs = {{
-            {NAME, {name}},
-            {MDNSNAME, {mdnsName}}}};
         gson::Str j;
         j += ModelBaseResponse::toJson();
-        j[INFO] = json::Serialization::serialization(pairs);
+        j[INFO] = json::serialization::serialization({{NAME, {name}},
+                                                      {MDNSNAME, {mdnsName}}});
         return j;
     }
 
@@ -80,12 +78,10 @@ namespace api::telegram
     gson::Str GetStateLedDeviceResponse::toJson() const
     {
         using namespace GetStateLedDeviceResponseKey;
-        std::array<std::pair<const char *, json::Serialization::Field>, 2> pairs = {{
-            {COLOR, {color}},
-            {STATUS, {status}}}};
         gson::Str j;
         j += ModelBaseResponse::toJson();
-        j[STATE] = json::Serialization::serialization(pairs);
+        j[STATE] = json::serialization::serialization({{COLOR, {color}},
+                                                       {STATUS, {status}}});
         return j;
     }
 

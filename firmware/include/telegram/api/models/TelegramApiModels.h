@@ -17,7 +17,7 @@ namespace api::telegram
         UpdateLedDeviceRequest() = delete;
         UpdateLedDeviceRequest(const char *color, const bool status, const ModelBaseRequest &base);
         UpdateLedDeviceRequest(const char *color, const bool status, ModelBaseRequest &&base);
-        static std::unique_ptr<json::Convertible> fromJson(const gson::Entry &json);
+        static std::unique_ptr<json::parse::Result> fromJson(const gson::Entry &json);
     };
 
     /*===================================== GetInfoLedDevice =========================================================*/

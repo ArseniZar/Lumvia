@@ -29,7 +29,6 @@ namespace api::json
     
     const __FlashStringHelper* readType(ValueType t);
     const __FlashStringHelper* readJsonType(JsonType t);
-    const __FlashStringHelper* readParseError(gson::Error e);
 }
 
 #endif // JSON_TYPES_H

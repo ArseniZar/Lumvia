@@ -4,31 +4,42 @@
 
 #include <Arduino.h>
 #include <StringN.h>
-#include "ApiContractsBase.h"
-#include "JsonParseBase.h"
+#include <memory>
+#include "JsonResult.h"
 
 namespace api
 {
+    /*=========================Request=============================*/
+
+    struct Request
+    {
+        virtual bool isOk() const = 0;
+        virtual ~Request() = default;
+    };
+
     /*========================SuccessRequest============================*/
-    
+
     template <typename T>
     struct SuccessRequest final : public Request
     {
-        T data;
-        SuccessRequest() = delete;
-        SuccessRequest(const T &data) : data(data) {}
-        SuccessRequest(T &&data) : data(std::move(data)) {}
+        explicit SuccessRequest(std::unique_ptr<json::parse::Success<T>> parsed) : parsed(std::move(parsed)) {}
+        T &data() { return parsed->result; }
         bool isOk() const override { return true; }
+
+    private:
+        std::unique_ptr<json::parse::Success<T>> parsed;
     };
 
     /*=========================ErrorRequest===========================*/
 
     struct ErrorRequest final : public Request
     {
-        String256 message;
-        ErrorRequest() = delete;
-        ErrorRequest(const char *msg) : message(msg) {}
+        explicit ErrorRequest(std::unique_ptr<json::parse::Error> parsed) : parsed(std::move(parsed)) {}
+        const String256 &message() const { return parsed->message; }
         bool isOk() const override { return false; }
+
+    private:
+        std::unique_ptr<json::parse::Error> parsed;
     };
 }
 #endif // API_REQUEST_H

@@ -1,8 +1,8 @@
 #include "JsonParseBase.h"
 
-namespace api::json
+namespace api::json::parse
 {
-    std::unique_ptr<Convertible> Parse::parse(const gson::Entry &json, const std::map<const char *, Field, StrCompare> &expectedKeys)
+    std::unique_ptr<Result> parse(const gson::Entry &json, const std::map<const char *, Field, StrCompare> &expectedKeys)
     {
         if (expectedKeys.empty())
         {
@@ -78,7 +78,7 @@ namespace api::json
 
             const Field &field = expectedKeys.at(jsonKey.c_str());
 
-            if (!Converter::isCompatible(jsonPair.type(), field.expectedType))
+            if (!converter::isCompatible(jsonPair.type(), field.expectedType))
             {
                 String256 buf;
                 buf.add(F("Field '"));
@@ -90,7 +90,7 @@ namespace api::json
                 return std::make_unique<Error>(buf);
             }
 
-            const Value value = Converter::convert(jsonValCstr, field.expectedType);
+            const Value value = converter::convert(jsonValCstr, field.expectedType);
             if (std::holds_alternative<std::monostate>(value))
             {
                 String256 buf;
@@ -144,6 +144,6 @@ namespace api::json
             return std::make_unique<Error>(buf);
         }
 
-        return std::make_unique<ParseSuccess<std::map<const char *, Value, StrCompare>>>(std::move(outMap));
+        return std::make_unique<Success<std::map<const char *, Value, StrCompare>>>(std::move(outMap));
     }
 }

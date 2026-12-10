@@ -6,7 +6,6 @@ void TelegramBot::registerCommand(const char *command, std::function<Response(Re
 {
 
     static_assert(std::is_base_of<api::telegram::ModelBaseRequest, Request>::value, "Request must be void or inherit from api::telegram::ModelBaseRequest");
-    static_assert(std::is_void<Response>::value || std::is_base_of<api::Response, Response>::value, "Response must be void or inherit from api::telegram::ModelBaseResponse");
 
     handlers[command] = [handler, this](fb::Update &request)
     {
@@ -19,7 +18,7 @@ void TelegramBot::registerCommand(const char *command, std::function<Response(Re
         if (body.isEmpty())
         {
             logger.log(LOG_WARN, F("(TelegramBot::registerCommand) Empty request body"));
-            const auto response = api::ErrorResponse(400, String32(F("Request body is empty")));
+            const auto response = api::ErrorResponse(400, F("Request body is empty"));
             gson::Str payload = api::serializeResponse(response);
             logger.log(LOG_DEBUG, [&]() -> String256
                        { String256 buf; buf.add(F("(TelegramBot::registerCommand) Response sent (error empty body), payload: '")); buf.add(Text(payload).c_str()); buf.add('\''); return buf; });
@@ -41,11 +40,11 @@ void TelegramBot::registerCommand(const char *command, std::function<Response(Re
                                    String payload = api::serializeResponse(response);
                                    logger.log(LOG_DEBUG, [&]() -> String256
                                               { String256 buf; buf.add(F("(TelegramBot::registerCommand) Response sent (success), payload: '")); buf.add(Text(payload).c_str()); buf.add('\''); return buf; });
-                                   bot.sendMessage(fb::Message(std::move(payload), request.message().chat().id())); }, handler(successApiRequestPtr->data));
+                                   bot.sendMessage(fb::Message(std::move(payload), request.message().chat().id())); }, handler(successApiRequestPtr->data()));
                 }
                 else
                 {
-                    const auto &response = handler(successApiRequestPtr->data);
+                    const auto &response = handler(successApiRequestPtr->data());
                     gson::Str payload = api::serializeResponse(response);
                     logger.log(LOG_DEBUG, [&]() -> String256
                                { String256 buf; buf.add(F("(TelegramBot::registerCommand) Response sent (success), payload: '")); buf.add(Text(payload).c_str()); buf.add('\''); return buf; });
@@ -54,7 +53,7 @@ void TelegramBot::registerCommand(const char *command, std::function<Response(Re
             }
             else
             {
-                handler(successApiRequestPtr->data);
+                handler(successApiRequestPtr->data());
                 logger.log(LOG_INFO, F("(TelegramBot::registerCommand) Request handled successfully"));
             }
         }
@@ -62,8 +61,8 @@ void TelegramBot::registerCommand(const char *command, std::function<Response(Re
         {
             auto *errorApiRequstPtr = static_cast<api::ErrorRequest *>(apiRequestPtr.get());
             logger.log(LOG_WARN, [&]() -> String256
-                       { String256 buf; buf.add(F("(TelegramBot::registerCommand) Invalid request, error: '")); buf.add(errorApiRequstPtr->message); buf.add('\''); return buf; });
-            const auto response = api::ErrorResponse(400, errorApiRequstPtr->message);
+                       { String256 buf; buf.add(F("(TelegramBot::registerCommand) Invalid request, error: '")); buf.add(errorApiRequstPtr->message()); buf.add('\''); return buf; });
+            const auto response = api::ErrorResponse(400, errorApiRequstPtr->message().c_str());
             gson::Str payload = api::serializeResponse(response);
             logger.log(LOG_DEBUG, [&]() -> String256
                        { String256 buf; buf.add(F("(TelegramBot::registerCommand) Response sent (parse error), payload: '")); buf.add(Text(payload).c_str()); buf.add('\''); return buf; });

@@ -19,7 +19,7 @@ namespace api::telegram
         ModelBaseRequest(ModelBaseRequest &&base);
         ModelBaseRequest(const ModelBaseRequest &base);
         ModelBaseRequest(const char *command, const char *id);
-        static std::unique_ptr<json::Convertible> fromJson(const gson::Entry &json);
+        static std::unique_ptr<json::parse::Result> fromJson(const gson::Entry &json);
     };
 
     /*==========================================================ModelResponse==============================================*/

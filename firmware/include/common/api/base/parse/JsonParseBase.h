@@ -12,24 +12,18 @@
 #include "JsonTypes.h"
 #include "utils/helpers.h"
 
-namespace api::json
+namespace api::json::parse
 {
-    class Parse
+    struct Field
     {
-    public:
-        struct Field
-        {
-            const ValueType expectedType;
-            bool required;
+        const ValueType expectedType;
+        bool required;
 
-            Field() = delete;
-            Field(ValueType expectedType, bool required = true) : expectedType(expectedType), required(required) {}
-        };
-
-        virtual ~Parse() = default;
-        
-        static std::unique_ptr<Convertible> parse(const gson::Entry &json, const std::map<const char *, Field, StrCompare> &expectedKeys);
+        Field() = delete;
+        Field(ValueType expectedType, bool required = true) : expectedType(expectedType), required(required) {}
     };
+
+    std::unique_ptr<Result> parse(const gson::Entry &json, const std::map<const char *, Field, StrCompare> &expectedKeys);
 }
 
 #endif // JSON_PARSE_BASE_H

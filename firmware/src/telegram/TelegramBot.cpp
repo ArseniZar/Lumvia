@@ -24,8 +24,8 @@ void TelegramBot::handleUpdateMsg(fb::Update &request)
     if (apiRequestBasePtr->isOk())
     {
         auto *successApiRequestBasePtr = static_cast<api::SuccessRequest<api::telegram::ModelBaseRequest> *>(apiRequestBasePtr.get());
-        String32 parseCommand = std::move(successApiRequestBasePtr->data.command);
-        StringN<18> targetMac = std::move(successApiRequestBasePtr->data.id);
+        String32 parseCommand = std::move(successApiRequestBasePtr->data().command);
+        StringN<18> targetMac = std::move(successApiRequestBasePtr->data().id);
 
         logger.log(LOG_INFO, [&]() -> String256
                    { String256 buf;
@@ -79,10 +79,10 @@ void TelegramBot::handleUpdateMsg(fb::Update &request)
         logger.log(LOG_WARN, [&]() -> String256
                    { String256 buf;
                         buf.add(F("(TelegramBot::handleUpdateMsg) Invalid request, error: '"));
-                        buf.add(errorApiRequestBasePtr->message);
+                        buf.add(errorApiRequestBasePtr->message());
                         buf.add('\'');
                         return buf; });
-        const auto response = api::ErrorResponse(400, errorApiRequestBasePtr->message);
+        const auto response = api::ErrorResponse(400, errorApiRequestBasePtr->message().c_str());
         gson::Str payload = api::serializeResponse(response);
         logger.log(LOG_DEBUG, [&]() -> String256
                    { String256 buf; buf.add(F("(TelegramBot::handleUpdateMsg) Response sent (parse error), payload: '")); buf.add(Text(payload).c_str()); buf.add('\''); return buf; });

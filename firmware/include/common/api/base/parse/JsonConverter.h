@@ -8,17 +8,13 @@
 #include <limits>
 #include <type_traits>
 
-namespace api::json
+namespace api::json::converter
 {
-	class Converter
-	{
-	public:
-		static bool isCompatible(JsonType actualType, ValueType expectedType);
-		static Value convert(const char *rawValue, ValueType expectedType);
+	bool isCompatible(JsonType actualType, ValueType expectedType);
+	Value convert(const char *rawValue, ValueType expectedType);
 
-		template <typename T>
-		static std::optional<T> toOptional(const Value &value);
-	};
+	template <typename T>
+	std::optional<T> toOptional(const Value &value);
 }
 
 #include "JsonConverter.tpp"

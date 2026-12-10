@@ -51,7 +51,7 @@ namespace api::webserver
         ConnectWifiNetworkRequest() = delete;
         ConnectWifiNetworkRequest(const char *ssid, const char *password, const ModelBaseRequest &base);
         ConnectWifiNetworkRequest(const char *ssid, const char *password, ModelBaseRequest &&base);
-        static std::unique_ptr<json::Convertible> fromJson(const gson::Entry &json);
+        static std::unique_ptr<json::parse::Result> fromJson(const gson::Entry &json);
     };
 
     class ConnectWifiNetworkStartedResponse final : public ModelBaseResponse
@@ -88,7 +88,7 @@ namespace api::webserver
                                    const std::optional<String32> mdnsName, const std::optional<uint32_t> wifiConnectionTimeoutMs, const ModelBaseRequest &base);
         UpdateNetworkConfigRequest(std::optional<String32> &&apSsid, std::optional<String32> &&apPassword,
                                    std::optional<String32> &&mdnsName, std::optional<uint32_t> &&wifiConnectionTimeoutMs, ModelBaseRequest &&base);
-        static std::unique_ptr<json::Convertible> fromJson(const gson::Entry &json);
+        static std::unique_ptr<json::parse::Result> fromJson(const gson::Entry &json);
     };
 
     /*===================================== UpdateDeviceLedConfig =======================================================*/
@@ -100,7 +100,7 @@ namespace api::webserver
         UpdateDeviceLedConfigRequest() = delete;
         UpdateDeviceLedConfigRequest(const std::optional<uint16_t> countLed, const std::optional<String32> deviceName, const ModelBaseRequest &base);
         UpdateDeviceLedConfigRequest(std::optional<uint16_t> &&countLed, std::optional<String32> &&deviceName, ModelBaseRequest &&base);
-        static std::unique_ptr<json::Convertible> fromJson(const gson::Entry &json);
+        static std::unique_ptr<json::parse::Result> fromJson(const gson::Entry &json);
     };
 
     /*===================================== UpdateTelegramBotConfig =======================================================*/
@@ -113,7 +113,7 @@ namespace api::webserver
         UpdateTelegramBotConfigRequest() = delete;
         UpdateTelegramBotConfigRequest(const std::optional<String64> token, const std::optional<uint8_t> limitMessage, const std::optional<uint16_t> periodUpdate, const ModelBaseRequest &base);
         UpdateTelegramBotConfigRequest(std::optional<String64> &&token, std::optional<uint8_t> &&limitMessage, std::optional<uint16_t> &&periodUpdate, ModelBaseRequest &&base);
-        static std::unique_ptr<json::Convertible> fromJson(const gson::Entry &json);
+        static std::unique_ptr<json::parse::Result> fromJson(const gson::Entry &json);
     };
 
     /*===================================== UpdateAppConfig =======================================================*/
@@ -130,7 +130,7 @@ namespace api::webserver
                                const std::optional<uint32_t> applyConfigTimeoutMs, const std::optional<uint32_t> saveConfigTimeoutMs, const std::optional<uint32_t> holdButtonTimeoutMs, const ModelBaseRequest &base);
         UpdateAppConfigRequest(std::optional<uint32_t> &&webServerInactivityPeriodMs, std::optional<uint32_t> &&wifiReconnectPeriodMs,
                                std::optional<uint32_t> &&applyConfigTimeoutMs, std::optional<uint32_t> &&saveConfigTimeoutMs, std::optional<uint32_t> &&holdButtonTimeoutMs, ModelBaseRequest &&base);
-        static std::unique_ptr<json::Convertible> fromJson(const gson::Entry &json);
+        static std::unique_ptr<json::parse::Result> fromJson(const gson::Entry &json);
     };
 
     /*===================================== GetNetworkConfig =======================================================*/

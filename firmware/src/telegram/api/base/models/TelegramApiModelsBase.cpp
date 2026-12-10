@@ -14,25 +14,25 @@ namespace api::telegram
     ModelBaseRequest::ModelBaseRequest(ModelBaseRequest &&base) : command(std::move(base.command)), id(base.id) {}
     ModelBaseRequest::ModelBaseRequest(const char *command, const char *id) : command(command), id(id) {}
     
-    std::unique_ptr<json::Convertible> ModelBaseRequest::fromJson(const gson::Entry &json)
+    std::unique_ptr<json::parse::Result> ModelBaseRequest::fromJson(const gson::Entry &json)
     {
         using namespace ModelsBaseRequestResponceKey;
-        static const std::map<const char *, json::Parse::Field, StrCompare> keys = {
+        static const std::map<const char *, json::parse::Field, StrCompare> keys = {
             {COMMAND, {json::ValueType::String32}},
             {ID, {json::ValueType::String18}}};
 
-        auto parseBasePtr = json::Parse::parse(json, keys);
+        auto parseBasePtr = json::parse::parse(json, keys);
         if (!parseBasePtr->isOk())
         {
             return parseBasePtr;
         }
-        auto *successParseBasePtr = static_cast<json::ParseSuccess<std::map<const char *, json::Value, StrCompare>> *>(parseBasePtr.get());
+        auto *successParseBasePtr = static_cast<json::parse::Success<std::map<const char *, json::Value, StrCompare>> *>(parseBasePtr.get());
         std::map<const char *, json::Value, StrCompare> parseMap = std::move(successParseBasePtr->result);
 
         const String32 &command = std::get<String32>(parseMap[COMMAND]);
         const StringN<18> &id = std::get<StringN<18>>(parseMap[ID]);
 
-        return std::make_unique<json::ParseSuccess<ModelBaseRequest>>(std::move(ModelBaseRequest(command.c_str(), id.c_str())));
+        return std::make_unique<json::parse::Success<ModelBaseRequest>>(std::move(ModelBaseRequest(command.c_str(), id.c_str())));
     }
 
     /* ================================================ ModelBaseResponse ===============================================*/
@@ -46,9 +46,7 @@ namespace api::telegram
     gson::Str ModelBaseResponse::toJson() const
     {
         using namespace ModelsBaseRequestResponceKey;
-        std::array<std::pair<const char *, json::Serialization::Field>, 2> pairs = {{
-            {COMMAND,{command}},
-            {ID,{id}}}};
-        return json::Serialization::serialization(pairs);
+        return json::serialization::serialization({{COMMAND,{command}},
+                                                   {ID,{id}}});
     }
 } 

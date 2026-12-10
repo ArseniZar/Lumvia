@@ -4,7 +4,6 @@
 
 #include <Arduino.h>
 #include <StringN.h>
-#include "ApiContractsBase.h"
 #include "JsonSerializationBase.h"
 
 namespace api
@@ -12,27 +11,26 @@ namespace api
     /*========================SuccessResponse============================*/
 
     template <typename T>
-    struct SuccessResponse final : public Response
+    struct SuccessResponse final
     {
         int code;
         T data;
-        SuccessResponse() = delete;
-        SuccessResponse(const int code, const T &data) : code(code), data(data) {}
-        SuccessResponse(const int code, T &&data) : code(code), data(std::move(data)) {}
-        bool isOk() const override { return true; }
-        int getCode() const override { return code; }
+        SuccessResponse(int code, const T &data) : code(code), data(data) {}
+        SuccessResponse(int code, T &&data) : code(code), data(std::move(data)) {}
+        bool isOk() const { return true; }
+        int getCode() const { return code; }
     };
 
     /*=========================ErrorResponse===========================*/
 
-    struct ErrorResponse final : public Response
+    struct ErrorResponse final
     {
         int code;
-        String256 message;
-        ErrorResponse() = delete;
-        ErrorResponse(const int code, const char *msg) : code(code), message(msg) {}
-        bool isOk() const override { return false; }
-        int getCode() const override { return code; };
+        Text message;
+        ErrorResponse(int code, const char *message) : code(code), message(message) {}
+        ErrorResponse(int code, const __FlashStringHelper *message) : code(code), message(message) {}
+        bool isOk() const { return false; }
+        int getCode() const { return code; };
     };
 }
 #endif // API_RESPONSE_H

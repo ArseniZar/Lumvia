@@ -16,7 +16,7 @@ namespace api::webserver
         ModelBaseRequest();
         ModelBaseRequest(ModelBaseRequest &&base);
         ModelBaseRequest(const ModelBaseRequest &base);
-        static std::unique_ptr<json::Convertible> fromJson(const gson::Entry &json);
+        static std::unique_ptr<json::parse::Result> fromJson(const gson::Entry &json);
     };
 
     /*==========================================================ModelResponse==============================================*/

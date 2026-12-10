@@ -17,24 +17,24 @@ namespace api
             buf.add(F("Invalid JSON at position "));
             buf.add(parser.errorIndex());
             buf.add(F(": "));
-            buf.add(json::readParseError(parser.getError()));
-            return std::make_unique<ErrorRequest>(buf);
+            buf.add(parser.readError());
+            return std::make_unique<ErrorRequest>(std::make_unique<json::parse::Error>(buf));
         }
-        
+
         const gson::Entry json = parser.getByIndex(0);
         if (!json.valid())
         {
-            return std::make_unique<ErrorRequest>(String256(F("Request body is empty")));
+            return std::make_unique<ErrorRequest>(std::make_unique<json::parse::Error>(String256(F("Request body is empty"))));
         }
 
-        auto parsePtr = T::fromJson(json);
-        if (!parsePtr->isOk())
+        std::unique_ptr<json::parse::Result> parsed = T::fromJson(json);
+        if (!parsed->isOk())
         {
-            json::Error *errorPtr = static_cast<json::Error *>(parsePtr.get());
-            return std::make_unique<ErrorRequest>(errorPtr->message);
+            std::unique_ptr<json::parse::Error> error(static_cast<json::parse::Error *>(parsed.release()));
+            return std::make_unique<ErrorRequest>(std::move(error));
         }
 
-        json::ParseSuccess<T> *successPtr = static_cast<json::ParseSuccess<T> *>(parsePtr.get());
-        return std::make_unique<SuccessRequest<T>>(std::move(successPtr->result));
+        std::unique_ptr<json::parse::Success<T>> success(static_cast<json::parse::Success<T> *>(parsed.release()));
+        return std::make_unique<SuccessRequest<T>>(std::move(success));
     }
 }
