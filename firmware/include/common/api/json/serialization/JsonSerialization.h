@@ -6,6 +6,7 @@
 #include <GSON.h>
 #include <initializer_list>
 #include <utility>
+
 #include "common/api/json/types/JsonTypes.h"
 
 namespace api::json::serialization

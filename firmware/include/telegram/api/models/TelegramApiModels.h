@@ -3,6 +3,7 @@
 #define TELEGRAM_API_MODELS_H
 
 #include <Arduino.h>
+
 #include "TelegramApiModelsBase.h"
 
 namespace api::telegram

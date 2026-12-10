@@ -3,10 +3,11 @@
 #define JSON_CONVERTER_H
 
 #include <GSON.h>
-#include "common/api/json/types/JsonTypes.h"
 #include <optional>
 #include <limits>
 #include <type_traits>
+
+#include "common/api/json/types/JsonTypes.h"
 
 namespace api::json::converter
 {

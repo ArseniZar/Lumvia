@@ -4,6 +4,7 @@
 
 #include <NeoPixelBus.h>
 #include <memory>
+
 #include "Logger.h"
 #include "DeviceBase.h"
 #include "DeviceLedConfigModels.h"

@@ -4,6 +4,7 @@
 
 #include <Arduino.h>
 #include <StringN.h>
+
 #include "MacAddress.h"
 
 class DeviceBase {

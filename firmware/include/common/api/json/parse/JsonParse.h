@@ -7,6 +7,7 @@
 #include <GSON.h>
 #include <memory>
 #include <map>
+
 #include "common/api/json/parse/JsonParseResult.h"
 #include "common/api/json/parse/JsonConverter.h"
 #include "common/api/json/types/JsonTypes.h"

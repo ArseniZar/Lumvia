@@ -8,11 +8,12 @@
 #include <Arduino.h>
 #include <StringN.h>
 #include <vector>
+
 #include "Logger.h"
+#include "MacAddress.h"
 #include "WifiState.h"
 #include "WifiNetwork.h"
 #include "NetworkConfigModels.h"
-#include "MacAddress.h"
 
 #ifndef WIFI_ATTEMPT_SSID
 #define WIFI_ATTEMPT_SSID ""
