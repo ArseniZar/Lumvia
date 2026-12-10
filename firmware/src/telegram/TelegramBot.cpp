@@ -76,17 +76,12 @@ void TelegramBot::handleUpdateMsg(fb::Update &request)
     {
         auto *errorApiRequestBasePtr = static_cast<api::ErrorRequest *>(apiRequestBasePtr.get());
 
-        logger.log(LOG_WARN, [&]() -> String256
+        logger.log(LOG_DEBUG, [&]() -> String256
                    { String256 buf;
-                        buf.add(F("(TelegramBot::handleUpdateMsg) Invalid request, error: '"));
+                        buf.add(F("(TelegramBot::handleUpdateMsg) Message ignored, not a command: '"));
                         buf.add(errorApiRequestBasePtr->message());
                         buf.add('\'');
                         return buf; });
-        const auto response = api::ErrorResponse(400, errorApiRequestBasePtr->message().c_str());
-        gson::Str payload = api::serializeResponse(response);
-        logger.log(LOG_DEBUG, [&]() -> String256
-                   { String256 buf; buf.add(F("(TelegramBot::handleUpdateMsg) Response sent (parse error), payload: '")); buf.add(Text(payload).c_str()); buf.add('\''); return buf; });
-        bot.sendMessage(fb::Message(std::move(payload), request.message().chat().id()));
     }
 }
 
@@ -98,10 +93,10 @@ void TelegramBot::handleNotFound(String32 parseCommand, StringN<18> targetMac, f
     message.add(parseCommand.c_str());
     message.add('\'');
     const auto responce = api::ErrorResponse(404, message.c_str());
-    const gson::Str payload = api::serializeResponse(responce);
+    const gson::Str payload = api::telegram::serializeResponse(responce, api::telegram::ModelBaseResponse(parseCommand.c_str(), mac.getEUI48Str().c_str()));
     logger.log(LOG_DEBUG, [&]() -> String128
                {String128 buf; buf.add(F("(TelegramBot::handleNotFound) Response sent, payload: '")); buf.add(Text(payload).c_str()); buf.add('\''); return buf; });
-    bot.sendMessage(fb::Message(std::move(payload), request.message().chat().id()));
+    bot.sendMessage(fb::Message(payload, request.message().chat().id()));
 }
 
 void TelegramBot::setLimitMessage(uint8_t limitMessage)

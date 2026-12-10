@@ -26,8 +26,9 @@ info:
     Any violation returns `400` with an `ErrorResponse`.
 
     ## Response body
-    Success: `{"ok": true, "result": {...}}`.
-    Error: `{"ok": false, "error_code": <code>, "message": "..."}`.
+    The HTTP status code is the result; the body has no wrapper.
+    Success: the response object as is, e.g. `{"config": {...}}`.
+    Error: `{"message": "..."}`.
     Endpoints without a response body return `204 No Content`.
 
     ## Unknown routes
@@ -87,7 +88,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ScanWifiNetworkStartedResponseEnvelope"
+                $ref: "#/components/schemas/ScanWifiNetworkStartedResponse"
       tags: [Network]
     get:
       summary: Get Wi-Fi scan state or results
@@ -99,8 +100,8 @@ paths:
             application/json:
               schema:
                 oneOf:
-                  - $ref: "#/components/schemas/ScanWifiStatusResponseEnvelope"
-                  - $ref: "#/components/schemas/ScanWifiNetworksResponseEnvelope"
+                  - $ref: "#/components/schemas/GetScanStatusResponse"
+                  - $ref: "#/components/schemas/ScanWifiNetworkResponse"
       tags: [Network]
 
   "/api/v1/network/connect":
@@ -119,7 +120,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ConnectWifiNetworkResponseEnvelope"
+                $ref: "#/components/schemas/ConnectWifiNetworkStartedResponse"
         "400":
           $ref: "#/components/responses/BadRequest"
       tags: [Network]
@@ -132,7 +133,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/WifiStatusResponseEnvelope"
+                $ref: "#/components/schemas/GetWifiStatusResponse"
       tags: [Network]
 
   "/api/v1/config/network":
@@ -145,7 +146,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/GetNetworkConfigResponseEnvelope"
+                $ref: "#/components/schemas/GetNetworkConfigResponse"
       tags: [Network Config]
     patch:
       summary: Update network configuration
@@ -180,7 +181,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/GetDeviceLedConfigResponseEnvelope"
+                $ref: "#/components/schemas/GetDeviceLedConfigResponse"
       tags: [Device LED Config]
     patch:
       summary: Update device LED configuration
@@ -215,7 +216,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/GetTelegramBotConfigResponseEnvelope"
+                $ref: "#/components/schemas/GetTelegramBotConfigResponse"
       tags: [Telegram Bot Config]
     patch:
       summary: Update Telegram bot configuration
@@ -250,7 +251,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/GetAppConfigResponseEnvelope"
+                $ref: "#/components/schemas/GetAppConfigResponse"
       tags: [App Config]
     patch:
       summary: Update app configuration
@@ -307,21 +308,13 @@ components:
   schemas:
     ErrorResponse:
       type: object
-      description: API error response.
+      description: API error response. The error code is the HTTP status code.
       properties:
-        ok:
-          type: boolean
-          enum: [false]
-          example: false
-        error_code:
-          type: integer
-          description: HTTP status code / error code.
-          example: 400
         message:
           type: string
           description: Human-readable error description in English, one sentence without a trailing period. Field names and values are quoted with single quotes.
           example: "Field 'ssid' must be string, got integer"
-      required: [ok, error_code, message]
+      required: [message]
 
     # ========================= Common entities =========================
     WifiNetwork:
@@ -476,9 +469,9 @@ components:
           example: 1500
 
     # ========================= Response payloads =========================
-    ScanWifiNetworkStartedResult:
+    ScanWifiNetworkStartedResponse:
       type: object
-      description: Result field for POST /api/v1/network/scan.
+      description: Response body for POST /api/v1/network/scan.
       properties:
         scan:
           type: object
@@ -490,9 +483,9 @@ components:
           required: [started]
       required: [scan]
 
-    ScanWifiStatusResult:
+    GetScanStatusResponse:
       type: object
-      description: Result field for GET /api/v1/network/scan while the scan is running or has failed.
+      description: Response body for GET /api/v1/network/scan while the scan is running or has failed.
       properties:
         status:
           type: object
@@ -509,9 +502,9 @@ components:
           required: [code]
       required: [status]
 
-    ScanWifiNetworksResult:
+    ScanWifiNetworkResponse:
       type: object
-      description: Result field for GET /api/v1/network/scan when the scan is complete.
+      description: Response body for GET /api/v1/network/scan when the scan is complete.
       properties:
         networks:
           type: array
@@ -519,9 +512,9 @@ components:
             $ref: "#/components/schemas/WifiNetwork"
       required: [networks]
 
-    ConnectWifiNetworkStartedResult:
+    ConnectWifiNetworkStartedResponse:
       type: object
-      description: Result field for POST /api/v1/network/connect.
+      description: Response body for POST /api/v1/network/connect.
       properties:
         connect:
           type: object
@@ -533,9 +526,9 @@ components:
           required: [started]
       required: [connect]
 
-    WifiStatusResult:
+    GetWifiStatusResponse:
       type: object
-      description: Result field for GET /api/v1/network/connect.
+      description: Response body for GET /api/v1/network/connect.
       properties:
         status:
           type: object
@@ -558,9 +551,9 @@ components:
           required: [code]
       required: [status]
 
-    GetNetworkConfigResult:
+    GetNetworkConfigResponse:
       type: object
-      description: Result field for GET /api/v1/config/network.
+      description: Response body for GET /api/v1/config/network.
       properties:
         config:
           type: object
@@ -594,9 +587,9 @@ components:
           required: [ssid, password, apSsid, apPassword, mdnsName, wifiConnectionTimeoutMs]
       required: [config]
 
-    GetDeviceLedConfigResult:
+    GetDeviceLedConfigResponse:
       type: object
-      description: Result field for GET /api/v1/config/deviceled.
+      description: Response body for GET /api/v1/config/deviceled.
       properties:
         config:
           type: object
@@ -620,9 +613,9 @@ components:
           required: [pin, countLed, deviceName]
       required: [config]
 
-    GetTelegramBotConfigResult:
+    GetTelegramBotConfigResponse:
       type: object
-      description: Result field for GET /api/v1/config/telegrambot.
+      description: Response body for GET /api/v1/config/telegrambot.
       properties:
         config:
           type: object
@@ -647,9 +640,9 @@ components:
           required: [token, limitMessage, periodUpdate]
       required: [config]
 
-    GetAppConfigResult:
+    GetAppConfigResponse:
       type: object
-      description: Result field for GET /api/v1/config/app.
+      description: Response body for GET /api/v1/config/app.
       properties:
         config:
           type: object
@@ -692,112 +685,3 @@ components:
               example: 0
           required: [webServerInactivityPeriodMs, wifiReconnectPeriodMs, applyConfigTimeoutMs, saveConfigTimeoutMs, holdButtonTimeoutMs, buttonPin]
       required: [config]
-
-    # ========================= Response envelopes =========================
-    ScanWifiNetworkStartedResponseEnvelope:
-      type: object
-      description: Successful response ApiSuccessResponse<ScanWifiNetworkStartedResponse>.
-      properties:
-        ok:
-          type: boolean
-          enum: [true]
-          example: true
-        result:
-          $ref: "#/components/schemas/ScanWifiNetworkStartedResult"
-      required: [ok, result]
-
-    ScanWifiStatusResponseEnvelope:
-      type: object
-      description: Successful response ApiSuccessResponse<GetScanStatusResponse>.
-      properties:
-        ok:
-          type: boolean
-          enum: [true]
-          example: true
-        result:
-          $ref: "#/components/schemas/ScanWifiStatusResult"
-      required: [ok, result]
-
-    ScanWifiNetworksResponseEnvelope:
-      type: object
-      description: Successful response ApiSuccessResponse<ScanWifiNetworkResponse>.
-      properties:
-        ok:
-          type: boolean
-          enum: [true]
-          example: true
-        result:
-          $ref: "#/components/schemas/ScanWifiNetworksResult"
-      required: [ok, result]
-
-    ConnectWifiNetworkResponseEnvelope:
-      type: object
-      description: Successful response ApiSuccessResponse<ConnectWifiNetworkStartedResponse>.
-      properties:
-        ok:
-          type: boolean
-          enum: [true]
-          example: true
-        result:
-          $ref: "#/components/schemas/ConnectWifiNetworkStartedResult"
-      required: [ok, result]
-
-    WifiStatusResponseEnvelope:
-      type: object
-      description: Successful response ApiSuccessResponse<GetWifiStatusResponse>.
-      properties:
-        ok:
-          type: boolean
-          enum: [true]
-          example: true
-        result:
-          $ref: "#/components/schemas/WifiStatusResult"
-      required: [ok, result]
-
-    GetNetworkConfigResponseEnvelope:
-      type: object
-      description: Successful response ApiSuccessResponse<GetNetworkConfigResponse>.
-      properties:
-        ok:
-          type: boolean
-          enum: [true]
-          example: true
-        result:
-          $ref: "#/components/schemas/GetNetworkConfigResult"
-      required: [ok, result]
-
-    GetDeviceLedConfigResponseEnvelope:
-      type: object
-      description: Successful response ApiSuccessResponse<GetDeviceLedConfigResponse>.
-      properties:
-        ok:
-          type: boolean
-          enum: [true]
-          example: true
-        result:
-          $ref: "#/components/schemas/GetDeviceLedConfigResult"
-      required: [ok, result]
-
-    GetTelegramBotConfigResponseEnvelope:
-      type: object
-      description: Successful response ApiSuccessResponse<GetTelegramBotConfigResponse>.
-      properties:
-        ok:
-          type: boolean
-          enum: [true]
-          example: true
-        result:
-          $ref: "#/components/schemas/GetTelegramBotConfigResult"
-      required: [ok, result]
-
-    GetAppConfigResponseEnvelope:
-      type: object
-      description: Successful response ApiSuccessResponse<GetAppConfigResponse>.
-      properties:
-        ok:
-          type: boolean
-          enum: [true]
-          example: true
-        result:
-          $ref: "#/components/schemas/GetAppConfigResult"
-      required: [ok, result]

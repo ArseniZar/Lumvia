@@ -1,7 +1,7 @@
 #pragma once
-#include "ApiSerialization.h"
+#include "TelegramApiSerialization.h"
 
-namespace api
+namespace api::telegram
 {
     template <typename T>
     gson::Str serializeResponse(const SuccessResponse<T> &response)
@@ -9,9 +9,8 @@ namespace api
         gson::Str j;
         j('{');
         j[F("ok")] = response.isOk();
-        j[F("result")]('{');
+        j[F("code")] = response.getCode();
         j += response.data.toJson();
-        j('}');
         j('}');
         return j;
     }

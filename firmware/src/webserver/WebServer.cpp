@@ -97,7 +97,7 @@ void WebServer::handleNotFound(const ghttp::ServerBase::Request &request)
                        {String128 buf; buf.add(F("(WebServer::handleNotFound) Resource not found, path: '")); buf.add(request.path().c_str()); buf.add(F("', method: '")); buf.add(request.method().c_str()); buf.add('\''); return buf; });
 
             const auto responce = api::ErrorResponse(404, F("Resource not found"));
-            const gson::Str payload = api::serializeResponse(responce);
+            const gson::Str payload = api::webserver::serializeResponse(responce);
             logger.log(LOG_DEBUG, [&]() -> String128
                        {String128 buf; buf.add(F("(WebServer::handleNotFound) Response sent, payload: '")); buf.add(Text(payload).c_str()); buf.add('\''); return buf; });
             server.sendSingle(payload, responce.getCode(), F("application/json"));
@@ -120,7 +120,7 @@ void WebServer::handleNotFound(const ghttp::ServerBase::Request &request)
                {String128 buf; buf.add(F("(WebServer::handleNotFound) Resource not found, path: '")); buf.add(request.path().c_str()); buf.add(F("', method: '")); buf.add(request.method().c_str()); buf.add('\''); return buf; });
 
     const auto responce = api::ErrorResponse(404, F("Resource not found"));
-    const gson::Str payload = api::serializeResponse(responce);
+    const gson::Str payload = api::webserver::serializeResponse(responce);
     logger.log(LOG_DEBUG, [&]() -> String128
                {String128 buf; buf.add(F("(WebServer::handleNotFound) Response sent, payload: '")); buf.add(Text(payload).c_str()); buf.add('\''); return buf; });
     server.sendSingle(payload, responce.getCode(), F("application/json"));

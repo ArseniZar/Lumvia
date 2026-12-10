@@ -9,7 +9,7 @@
 #include "Logger.h"
 #include "TelegramApiModels.h"
 #include "ApiParse.h"
-#include "ApiSerialization.h"
+#include "TelegramApiSerialization.h"
 #include "utils/StrCompare.h"
 #include "utils/TypeTraits.h"
 #include "MacAddress.h"
@@ -45,11 +45,11 @@ public:
     uint16_t getPeriodUpdate() const;
     const char *getToken() const;
 
-    template <typename Request, typename Response = void>
-    void registerCommand(const char *command, std::function<Response(Request &)> handler);
+    template <typename ModelRequest, typename ModelResponse = void>
+    void registerCommand(const char *command, std::function<ModelResponse(ModelRequest &)> handler);
 
-    template <typename Request = void, typename Response = void>
-    void registerCommand(const char *command, std::function<Response()> handler);
+    template <typename ModelRequest = void, typename ModelResponse = void>
+    void registerCommand(const char *command, std::function<ModelResponse()> handler);
 
 private:
     Logger &logger;
