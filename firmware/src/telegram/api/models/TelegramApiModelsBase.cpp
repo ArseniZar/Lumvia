@@ -2,12 +2,6 @@
 
 namespace api::telegram
 {
-    namespace ModelsBaseRequestResponceKey
-    {
-        constexpr const char *COMMAND = "command";
-        constexpr const char *ID = "id";
-    }
-
     /* ================================================ ModelBaseRequest ================================================*/
 
     std::unique_ptr<json::parse::Result> ModelBaseRequest::fromJson(const gson::Entry &json)
@@ -30,8 +24,7 @@ namespace api::telegram
 
     gson::Str ModelBaseResponse::toJson() const
     {
-        using namespace ModelsBaseRequestResponceKey;
-        return json::serialization::serialization({{COMMAND,{command}},
-                                                   {ID,{id}}});
+        return json::serialization::serialization({JSON_FIELD(*this, command),
+                                                   JSON_FIELD(*this, id)});
     }
 } 

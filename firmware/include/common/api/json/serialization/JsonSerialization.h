@@ -13,10 +13,14 @@ namespace api::json::serialization
 {
     struct Field
     {
-        Value value;
+        const ValueType type;
+        const void *source;
 
-        Field() = delete;
-        Field(const Value &value) : value(value) {}
+        template <typename T>
+        Field(const T &source) : type(valueTypeOf<T>()), source(&source) {}
+
+        template <typename T>
+        Field(const T *source) : type(valueTypeOf<T>()), source(source) {}
     };
 
     gson::Str serialization(const std::initializer_list<std::pair<const char *, Field>> &pairs);

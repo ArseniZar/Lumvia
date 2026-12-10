@@ -41,13 +41,6 @@ namespace api::webserver
     /*===================================== ScanNetworks ==========================================================*/
     namespace ScanNetworksResponceKey
     {
-        constexpr const char *SSID = "ssid";
-        constexpr const char *PASSWORD = "password";
-        constexpr const char *RSSI = "rssi";
-        constexpr const char *ENCRYPTION = "encryptionType";
-        constexpr const char *CHANNEL = "channel";
-        constexpr const char *BSSID = "bssid";
-        constexpr const char *HIDDEN = "hidden";
         constexpr const char *NETWORKS = "networks";
     }
 
@@ -61,14 +54,13 @@ namespace api::webserver
 
         for (size_t i = 0; i < networks.size(); i++)
         {
-            using namespace ScanNetworksResponceKey;
-            j += json::serialization::serialization({{SSID, {networks[i].ssid}},
-                                                     {PASSWORD, {networks[i].password}},
-                                                     {RSSI, {networks[i].rssi}},
-                                                     {ENCRYPTION, {networks[i].encryptionType}},
-                                                     {CHANNEL, {networks[i].channel}},
-                                                     {BSSID, {networks[i].bssid}},
-                                                     {HIDDEN, {networks[i].hidden}}});
+            j += json::serialization::serialization({JSON_FIELD(networks[i], ssid),
+                                                     JSON_FIELD(networks[i], password),
+                                                     JSON_FIELD(networks[i], rssi),
+                                                     JSON_FIELD(networks[i], encryptionType),
+                                                     JSON_FIELD(networks[i], channel),
+                                                     JSON_FIELD(networks[i], bssid),
+                                                     JSON_FIELD(networks[i], hidden)});
         }
         j(']');
         return j;
@@ -197,12 +189,6 @@ namespace api::webserver
     namespace GetNetworkConfigResponseKey
     {
         constexpr const char *CONFIG = "config";
-        constexpr const char *SSID = "ssid";
-        constexpr const char *PASSWORD = "password";
-        constexpr const char *AP_SSID = "apSsid";
-        constexpr const char *AP_PASSWORD = "apPassword";
-        constexpr const char *MDNS_NAME = "mdnsName";
-        constexpr const char *WIFI_CONNECTION_TIMEOUT_MS = "wifiConnectionTimeoutMs";
     }
 
     GetNetworkConfigResponse::GetNetworkConfigResponse(const String32 &ssid, const String32 &password,
@@ -219,12 +205,12 @@ namespace api::webserver
         using namespace GetNetworkConfigResponseKey;
         gson::Str j;
         j += ModelBaseResponse::toJson();
-        j[CONFIG] = json::serialization::serialization({{SSID, {ssid}},
-                                                        {PASSWORD, {password}},
-                                                        {AP_SSID, {apSsid}},
-                                                        {AP_PASSWORD, {apPassword}},
-                                                        {MDNS_NAME, {mdnsName}},
-                                                        {WIFI_CONNECTION_TIMEOUT_MS, {wifiConnectionTimeoutMs}}});
+        j[CONFIG] = json::serialization::serialization({JSON_FIELD(*this, ssid),
+                                                        JSON_FIELD(*this, password),
+                                                        JSON_FIELD(*this, apSsid),
+                                                        JSON_FIELD(*this, apPassword),
+                                                        JSON_FIELD(*this, mdnsName),
+                                                        JSON_FIELD(*this, wifiConnectionTimeoutMs)});
         return j;
     }
 
@@ -232,9 +218,6 @@ namespace api::webserver
     namespace GetDeviceLedConfigResponseKey
     {
         constexpr const char *CONFIG = "config";
-        constexpr const char *PIN = "pin";
-        constexpr const char *COUNT_LED = "countLed";
-        constexpr const char *DEVICE_NAME = "deviceName";
     }
 
     GetDeviceLedConfigResponse::GetDeviceLedConfigResponse(const uint8_t pin, const uint16_t countLed, const String32 &deviceName, const ModelBaseResponse &base)
@@ -246,9 +229,9 @@ namespace api::webserver
         using namespace GetDeviceLedConfigResponseKey;
         gson::Str j;
         j += ModelBaseResponse::toJson();
-        j[CONFIG] = json::serialization::serialization({{PIN, {pin}},
-                                                        {COUNT_LED, {countLed}},
-                                                        {DEVICE_NAME, {deviceName}}});
+        j[CONFIG] = json::serialization::serialization({JSON_FIELD(*this, pin),
+                                                        JSON_FIELD(*this, countLed),
+                                                        JSON_FIELD(*this, deviceName)});
         return j;
     }
 
@@ -256,9 +239,6 @@ namespace api::webserver
     namespace GetTelegramBotConfigResponseKey
     {
         constexpr const char *CONFIG = "config";
-        constexpr const char *TOKEN = "token";
-        constexpr const char *LIMIT_MESSAGE = "limitMessage";
-        constexpr const char *PERIOD_UPDATE = "periodUpdate";
     }
 
     GetTelegramBotConfigResponse::GetTelegramBotConfigResponse(const String64 &token, const uint8_t limitMessage, const uint16_t periodUpdate, const ModelBaseResponse &base)
@@ -270,21 +250,15 @@ namespace api::webserver
         using namespace GetTelegramBotConfigResponseKey;
         gson::Str j;
         j += ModelBaseResponse::toJson();
-        j[CONFIG] = json::serialization::serialization({{TOKEN, {token}},
-                                                        {LIMIT_MESSAGE, {limitMessage}},
-                                                        {PERIOD_UPDATE, {periodUpdate}}});
+        j[CONFIG] = json::serialization::serialization({JSON_FIELD(*this, token),
+                                                        JSON_FIELD(*this, limitMessage),
+                                                        JSON_FIELD(*this, periodUpdate)});
         return j;
     }
     /*===================================== GetAppConfig ==========================================================*/
     namespace GetAppConfigResponseKey
     {
         constexpr const char *CONFIG = "config";
-        constexpr const char *WEBSERVER_INACTIVITY_PERIOD_MS = "webServerInactivityPeriodMs";
-        constexpr const char *WIFI_RECONNECT_PERIOD_MS = "wifiReconnectPeriodMs";
-        constexpr const char *APPLY_CONFIG_TIMEOUT_MS = "applyConfigTimeoutMs";
-        constexpr const char *SAVE_CONFIG_TIMEOUT_MS = "saveConfigTimeoutMs";
-        constexpr const char *HOLD_BUTTON_TIMEOUT_MS = "holdButtonTimeoutMs";
-        constexpr const char *BUTTON_PIN = "buttonPin";
     }
 
 
@@ -302,12 +276,12 @@ namespace api::webserver
         using namespace GetAppConfigResponseKey;
         gson::Str j;
         j += ModelBaseResponse::toJson();
-        j[CONFIG] = json::serialization::serialization({{WEBSERVER_INACTIVITY_PERIOD_MS, {webServerInactivityPeriodMs}},
-                                                        {WIFI_RECONNECT_PERIOD_MS, {wifiReconnectPeriodMs}},
-                                                        {APPLY_CONFIG_TIMEOUT_MS, {applyConfigTimeoutMs}},
-                                                        {SAVE_CONFIG_TIMEOUT_MS, {saveConfigTimeoutMs}},
-                                                        {HOLD_BUTTON_TIMEOUT_MS, {holdButtonTimeoutMs}},
-                                                        {BUTTON_PIN, {buttonPin}}});
+        j[CONFIG] = json::serialization::serialization({JSON_FIELD(*this, webServerInactivityPeriodMs),
+                                                        JSON_FIELD(*this, wifiReconnectPeriodMs),
+                                                        JSON_FIELD(*this, applyConfigTimeoutMs),
+                                                        JSON_FIELD(*this, saveConfigTimeoutMs),
+                                                        JSON_FIELD(*this, holdButtonTimeoutMs),
+                                                        JSON_FIELD(*this, buttonPin)});
         return j;
     }
 

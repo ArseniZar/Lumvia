@@ -35,5 +35,7 @@ namespace api::json
     const __FlashStringHelper *readJsonType(JsonType t);
 }
 
+#define JSON_FIELD(object, name) {#name, &(object).name}
+
 #include "common/api/json/types/JsonTypes.tpp"
 #endif // JSON_TYPES_H

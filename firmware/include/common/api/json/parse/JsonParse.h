@@ -30,8 +30,6 @@ namespace api::json::parse
         bool required;
         void *target;
 
-        Field() = delete;
-
         template <typename T>
         Field(T *target) : expectedType(valueTypeOf<T>()), required(true), target(target) {}
 
@@ -41,7 +39,5 @@ namespace api::json::parse
 
     std::unique_ptr<Error> parse(const gson::Entry &json, std::initializer_list<std::pair<const char *, Field>> expectedKeys);
 }
-
-#define JSON_FIELD(object, name) {#name, &(object).name}
 
 #endif // JSON_PARSE_H
