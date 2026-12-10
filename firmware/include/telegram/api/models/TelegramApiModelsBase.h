@@ -16,7 +16,6 @@ namespace api::telegram
     public:
         String32 command;
         StringN<18> id; 
-        ModelBaseRequest(const char *command, const char *id);
         static std::unique_ptr<json::parse::Result> fromJson(const gson::Entry &json);
     };
 

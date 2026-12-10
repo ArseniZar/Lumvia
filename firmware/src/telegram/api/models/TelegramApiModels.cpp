@@ -4,40 +4,20 @@ namespace api::telegram
 {
     /*===================================== UpdateLedDevice =======================================================*/
 
-    namespace UpdateLedDeviceRequestKey
-    {
-        constexpr const char *COLOR = "color";
-        constexpr const char *STATUS = "status";
-    }
-
-    UpdateLedDeviceRequest::UpdateLedDeviceRequest(const char *color, const bool status, ModelBaseRequest &&base) : ModelBaseRequest(std::move(base)), color(color), status(status) {}
-
     std::unique_ptr<json::parse::Result> UpdateLedDeviceRequest::fromJson(const gson::Entry &json)
     {
-        using namespace UpdateLedDeviceRequestKey;
-        static const std::map<const char *, json::parse::Field, StrCompare> keys = {
-            {COLOR, {json::ValueType::String8}},
-            {STATUS, {json::ValueType::Bool}}};
+        auto success = std::make_unique<json::parse::Success<UpdateLedDeviceRequest>>();
+        UpdateLedDeviceRequest &request = success->result;
 
-        auto parseBasePtr = ModelBaseRequest::fromJson(json);
-        if (!parseBasePtr->isOk())
+        auto error = json::parse::parse(json, {JSON_FIELD(request, command),
+                                               JSON_FIELD(request, id),
+                                               JSON_FIELD(request, color),
+                                               JSON_FIELD(request, status)});
+        if (error)
         {
-            return parseBasePtr;
+            return error;
         }
-        auto *successParseBasePtr = static_cast<json::parse::Success<ModelBaseRequest> *>(parseBasePtr.get());
-
-        auto parseUpdateLedDevicePtr = json::parse::parse(json, keys);
-        if (!parseUpdateLedDevicePtr->isOk())
-        {
-            return parseUpdateLedDevicePtr;
-        }
-        auto *successParseUpdateLedDevicePtr = static_cast<json::parse::Success<std::map<const char *, json::Value, StrCompare>> *>(parseUpdateLedDevicePtr.get());
-        std::map<const char *, json::Value, StrCompare> map = std::move(successParseUpdateLedDevicePtr->result);
-
-        const String8 &color = std::get<String8>(map[COLOR]);
-        const bool status = std::get<bool>(map[STATUS]);
-
-        return std::make_unique<json::parse::Success<UpdateLedDeviceRequest>>(std::move(UpdateLedDeviceRequest(color.c_str(), status, std::move(successParseBasePtr->result))));
+        return success;
     }
 
     /*===================================== GetInfoLedDevice ==========================================================*/

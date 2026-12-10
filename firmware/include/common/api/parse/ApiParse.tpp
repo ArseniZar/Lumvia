@@ -13,18 +13,17 @@ namespace api
 
         if (parser.hasError())
         {
-            String256 buf;
-            buf.add(F("Invalid JSON at position "));
-            buf.add(parser.errorIndex());
-            buf.add(F(": "));
-            buf.add(parser.readError());
-            return std::make_unique<ErrorRequest>(std::make_unique<json::parse::Error>(buf));
+            auto error = std::make_unique<json::parse::Error>(F("Invalid JSON at position "));
+            error->message.add(parser.errorIndex());
+            error->message.add(F(": "));
+            error->message.add(parser.readError());
+            return std::make_unique<ErrorRequest>(std::move(error));
         }
 
         const gson::Entry json = parser.getByIndex(0);
         if (!json.valid())
         {
-            return std::make_unique<ErrorRequest>(std::make_unique<json::parse::Error>(String256(F("Request body is empty"))));
+            return std::make_unique<ErrorRequest>(std::make_unique<json::parse::Error>(F("Request body is empty")));
         }
 
         std::unique_ptr<json::parse::Result> parsed = T::fromJson(json);

@@ -5,12 +5,13 @@
 #include <Arduino.h>
 #include <StringN.h>
 #include <GSON.h>
+#include <type_traits>
 #include <variant>
 
 namespace api::json
 {
     using JsonType = gson::Type;
-    
+
     enum class ValueType : uint8_t
     {
         Bool,
@@ -26,9 +27,13 @@ namespace api::json
     };
 
     using Value = std::variant<std::monostate, bool, int, float, uint32_t, uint8_t, uint16_t, String8, StringN<18>, String32, String64>;
-    
-    const __FlashStringHelper* readType(ValueType t);
-    const __FlashStringHelper* readJsonType(JsonType t);
+
+    template <typename T>
+    constexpr ValueType valueTypeOf();
+
+    const __FlashStringHelper *readType(ValueType t);
+    const __FlashStringHelper *readJsonType(JsonType t);
 }
 
+#include "common/api/json/types/JsonTypes.tpp"
 #endif // JSON_TYPES_H

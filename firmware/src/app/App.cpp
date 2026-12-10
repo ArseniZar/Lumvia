@@ -1,4 +1,5 @@
 #include "App.h"
+#include "utils/OptionalUtils.h"
 
 App::App() : mode(AppMode::WORK),
              logger(Logger::init()),

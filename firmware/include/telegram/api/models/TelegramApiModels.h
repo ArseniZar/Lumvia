@@ -15,7 +15,6 @@ namespace api::telegram
     public:
         StringN<8> color;
         bool status;
-        UpdateLedDeviceRequest(const char *color, const bool status, ModelBaseRequest &&base);
         static std::unique_ptr<json::parse::Result> fromJson(const gson::Entry &json);
     };
 

@@ -4,12 +4,14 @@
 
 #include <Arduino.h>
 #include <FastBot2.h>
+#include <map>
 
 #include "Logger.h"
 #include "TelegramApiModels.h"
 #include "ApiParse.h"
 #include "ApiSerialization.h"
-#include "utils/helpers.h"
+#include "utils/StrCompare.h"
+#include "utils/TypeTraits.h"
 #include "MacAddress.h"
 #include "TelegramBotConfigModels.h"
 

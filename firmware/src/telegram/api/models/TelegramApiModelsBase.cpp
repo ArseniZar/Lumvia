@@ -10,27 +10,18 @@ namespace api::telegram
 
     /* ================================================ ModelBaseRequest ================================================*/
 
-    ModelBaseRequest::ModelBaseRequest(const char *command, const char *id) : command(command), id(id) {}
-    
     std::unique_ptr<json::parse::Result> ModelBaseRequest::fromJson(const gson::Entry &json)
     {
-        using namespace ModelsBaseRequestResponceKey;
-        static const std::map<const char *, json::parse::Field, StrCompare> keys = {
-            {COMMAND, {json::ValueType::String32}},
-            {ID, {json::ValueType::String18}}};
+        auto success = std::make_unique<json::parse::Success<ModelBaseRequest>>();
+        ModelBaseRequest &request = success->result;
 
-        auto parseBasePtr = json::parse::parse(json, keys);
-        if (!parseBasePtr->isOk())
+        auto error = json::parse::parse(json, {JSON_FIELD(request, command),
+                                               JSON_FIELD(request, id)});
+        if (error)
         {
-            return parseBasePtr;
+            return error;
         }
-        auto *successParseBasePtr = static_cast<json::parse::Success<std::map<const char *, json::Value, StrCompare>> *>(parseBasePtr.get());
-        std::map<const char *, json::Value, StrCompare> parseMap = std::move(successParseBasePtr->result);
-
-        const String32 &command = std::get<String32>(parseMap[COMMAND]);
-        const StringN<18> &id = std::get<StringN<18>>(parseMap[ID]);
-
-        return std::make_unique<json::parse::Success<ModelBaseRequest>>(std::move(ModelBaseRequest(command.c_str(), id.c_str())));
+        return success;
     }
 
     /* ================================================ ModelBaseResponse ===============================================*/

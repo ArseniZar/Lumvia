@@ -21,7 +21,7 @@ namespace api::json::parse
     struct Success final : public Result
     {
         T result;
-        Success() = delete;
+        Success() = default;
         Success(const T &result) : result(result) {}
         Success(T &&result) : result(std::move(result)) {}
         bool isOk() const override { return true; }
@@ -34,6 +34,7 @@ namespace api::json::parse
         String256 message;
         Error() = delete;
         Error(const char *msg) : message(msg) {}
+        Error(const __FlashStringHelper *msg) : message(msg) {}
         bool isOk() const override { return false; }
     };
 }

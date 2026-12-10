@@ -7,13 +7,14 @@
 #include <GyverHTTP.h>
 #include <ESP8266mDNS.h>
 #include <ESP8266WiFi.h>
+#include <map>
 
 #include "Logger.h"
 #include "index.h"
 #include "WebServerApiModels.h"
 #include "ApiParse.h"
 #include "ApiSerialization.h"
-#include "utils/helpers.h"
+#include "utils/TypeTraits.h"
 #include "WebServerConfigModels.h"
 #include "webserver/HTTPMethod.h"
 

@@ -43,7 +43,6 @@ namespace api::webserver
     public:
         String32 ssid;
         String32 password;
-        ConnectWifiNetworkRequest(const char *ssid, const char *password, ModelBaseRequest &&base);
         static std::unique_ptr<json::parse::Result> fromJson(const gson::Entry &json);
     };
 
@@ -72,8 +71,6 @@ namespace api::webserver
         std::optional<String32> apPassword;
         std::optional<String32> mdnsName;
         std::optional<uint32_t> wifiConnectionTimeoutMs;
-        UpdateNetworkConfigRequest(std::optional<String32> &&apSsid, std::optional<String32> &&apPassword,
-                                   std::optional<String32> &&mdnsName, std::optional<uint32_t> &&wifiConnectionTimeoutMs, ModelBaseRequest &&base);
         static std::unique_ptr<json::parse::Result> fromJson(const gson::Entry &json);
     };
 
@@ -83,7 +80,6 @@ namespace api::webserver
     public:
         std::optional<uint16_t> countLed;
         std::optional<String32> deviceName;
-        UpdateDeviceLedConfigRequest(std::optional<uint16_t> &&countLed, std::optional<String32> &&deviceName, ModelBaseRequest &&base);
         static std::unique_ptr<json::parse::Result> fromJson(const gson::Entry &json);
     };
 
@@ -94,7 +90,6 @@ namespace api::webserver
         std::optional<String64> token;
         std::optional<uint8_t> limitMessage;
         std::optional<uint16_t> periodUpdate;
-        UpdateTelegramBotConfigRequest(std::optional<String64> &&token, std::optional<uint8_t> &&limitMessage, std::optional<uint16_t> &&periodUpdate, ModelBaseRequest &&base);
         static std::unique_ptr<json::parse::Result> fromJson(const gson::Entry &json);
     };
 
@@ -107,8 +102,6 @@ namespace api::webserver
         std::optional<uint32_t> applyConfigTimeoutMs;
         std::optional<uint32_t> saveConfigTimeoutMs;
         std::optional<uint32_t> holdButtonTimeoutMs;
-        UpdateAppConfigRequest(std::optional<uint32_t> &&webServerInactivityPeriodMs, std::optional<uint32_t> &&wifiReconnectPeriodMs,
-                               std::optional<uint32_t> &&applyConfigTimeoutMs, std::optional<uint32_t> &&saveConfigTimeoutMs, std::optional<uint32_t> &&holdButtonTimeoutMs, ModelBaseRequest &&base);
         static std::unique_ptr<json::parse::Result> fromJson(const gson::Entry &json);
     };
 

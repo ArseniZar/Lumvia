@@ -14,7 +14,7 @@ namespace api::json::converter
         case ValueType::U_Int16:
             return actualType == JsonType::Int;
         case ValueType::Float:
-            return actualType == JsonType::Float;
+            return actualType == JsonType::Float || actualType == JsonType::Int;
         case ValueType::Bool:
             return actualType == JsonType::Bool;
         case ValueType::String8:
@@ -22,25 +22,41 @@ namespace api::json::converter
         case ValueType::String32:
         case ValueType::String64:
             return actualType == JsonType::String;
-        default:
-            return false;
+        }
+        return false;
+    }
+
+    namespace
+    {
+        template <typename T, typename V>
+        bool write(void *target, bool optional, V value)
+        {
+            if (optional)
+            {
+                static_cast<std::optional<T> *>(target)->emplace(value);
+            }
+            else
+            {
+                *static_cast<T *>(target) = value;
+            }
+            return true;
         }
     }
 
-    Value convert(const char *rawValue, ValueType expectedType)
+    bool convert(const char *rawValue, ValueType expectedType, void *target, bool optional)
     {
         const Text data(rawValue);
 
         if (!data.valid())
         {
-            return std::monostate{};
+            return false;
         }
 
         switch (expectedType)
         {
         case ValueType::Int:
         {
-            return static_cast<int>(data.toInt());
+            return write<int>(target, optional, static_cast<int>(data.toInt()));
         }
 
         case ValueType::U_Int8:
@@ -48,9 +64,9 @@ namespace api::json::converter
             const int parsed = data.toInt();
             if (parsed < 0 || parsed > std::numeric_limits<uint8_t>::max())
             {
-                return std::monostate{};
+                return false;
             }
-            return static_cast<uint8_t>(parsed);
+            return write<uint8_t>(target, optional, static_cast<uint8_t>(parsed));
         }
 
         case ValueType::U_Int16:
@@ -58,9 +74,9 @@ namespace api::json::converter
             const int parsed = data.toInt();
             if (parsed < 0 || parsed > std::numeric_limits<uint16_t>::max())
             {
-                return std::monostate{};
+                return false;
             }
-            return static_cast<uint16_t>(parsed);
+            return write<uint16_t>(target, optional, static_cast<uint16_t>(parsed));
         }
 
         case ValueType::U_Int32:
@@ -68,9 +84,9 @@ namespace api::json::converter
             const int64_t parsed = data.toInt64();
             if (parsed < 0 || parsed > std::numeric_limits<uint32_t>::max())
             {
-                return std::monostate{};
+                return false;
             }
-            return static_cast<uint32_t>(parsed);
+            return write<uint32_t>(target, optional, static_cast<uint32_t>(parsed));
         }
 
         case ValueType::Float:
@@ -78,27 +94,25 @@ namespace api::json::converter
             const float parsed = data.toFloat();
             if (std::isnan(parsed))
             {
-                return std::monostate{};
+                return false;
             }
-            return parsed;
+            return write<float>(target, optional, parsed);
         }
 
         case ValueType::Bool:
         {
-            return data.toBool();
+            return write<bool>(target, optional, data.toBool());
         }
 
         case ValueType::String8:
-            return String8(data.c_str());
+            return write<String8>(target, optional, data.c_str());
         case ValueType::String18:
-            return StringN<18>(data.c_str());
+            return write<StringN<18>>(target, optional, data.c_str());
         case ValueType::String32:
-            return String32(data.c_str());
+            return write<String32>(target, optional, data.c_str());
         case ValueType::String64:
-            return String64(data.c_str());
-
-        default:
-            return std::monostate{};
+            return write<String64>(target, optional, data.c_str());
         }
+        return false;
     }
 }

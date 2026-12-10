@@ -75,40 +75,18 @@ namespace api::webserver
     }
 
     /*===================================== ConnectWifiNetwork ==========================================================*/
-    namespace ConnectWifiNetworkRequestKey
-    {
-        constexpr const char *SSID = "ssid";
-        constexpr const char *PASSWORD = "password";
-    }
-
-    ConnectWifiNetworkRequest::ConnectWifiNetworkRequest(const char *ssid, const char *password, ModelBaseRequest &&base) : ModelBaseRequest(std::move(base)), ssid(ssid), password(password) {}
-
     std::unique_ptr<json::parse::Result> ConnectWifiNetworkRequest::fromJson(const gson::Entry &json)
     {
-        using namespace ConnectWifiNetworkRequestKey;
-        static const std::map<const char *, json::parse::Field, StrCompare> keys = {
-            {SSID, {json::ValueType::String32}},
-            {PASSWORD, {json::ValueType::String32}}};
+        auto success = std::make_unique<json::parse::Success<ConnectWifiNetworkRequest>>();
+        ConnectWifiNetworkRequest &request = success->result;
 
-        auto parseBasePtr = ModelBaseRequest::fromJson(json);
-        if (!parseBasePtr->isOk())
+        auto error = json::parse::parse(json, {JSON_FIELD(request, ssid),
+                                               JSON_FIELD(request, password)});
+        if (error)
         {
-            return parseBasePtr;
+            return error;
         }
-        auto *successParseBasePtr = static_cast<json::parse::Success<ModelBaseRequest> *>(parseBasePtr.get());
-
-        auto parseConnectNetworkPtr = json::parse::parse(json, keys);
-        if (!parseConnectNetworkPtr->isOk())
-        {
-            return parseConnectNetworkPtr;
-        }
-        auto *successParseConnectNetworkPtr = static_cast<json::parse::Success<std::map<const char *, json::Value, StrCompare>> *>(parseConnectNetworkPtr.get());
-        std::map<const char *, json::Value, StrCompare> parseMap = std::move(successParseConnectNetworkPtr->result);
-
-        const String32 &ssid = std::get<String32>(parseMap[SSID]);
-        const String32 &password = std::get<String32>(parseMap[PASSWORD]);
-
-        return std::make_unique<json::parse::Success<ConnectWifiNetworkRequest>>(std::move(ConnectWifiNetworkRequest(ssid.c_str(), password.c_str(), std::move(successParseBasePtr->result))));
+        return success;
     }
 
     /*--------------------------------------------------------------------------------------------------------------*/
@@ -150,198 +128,69 @@ namespace api::webserver
     }
 
     /*===================================== UpdateNetworkConfig ==========================================================*/
-    namespace UpdateNetworkConfigRequestKey
-    {
-        constexpr const char *AP_SSID = "apSsid";
-        constexpr const char *AP_PASSWORD = "apPassword";
-        constexpr const char *MDNS_NAME = "mdnsName";
-        constexpr const char *WIFI_CONNECTION_TIMEOUT_MS = "wifiConnectionTimeoutMs";
-    }
-
-
-    UpdateNetworkConfigRequest::UpdateNetworkConfigRequest(std::optional<String32> &&apSsid, std::optional<String32> &&apPassword,
-                                                           std::optional<String32> &&mdnsName, std::optional<uint32_t> &&wifiConnectionTimeoutMs,
-                                                           ModelBaseRequest &&base)
-        : ModelBaseRequest(std::move(base)), apSsid(std::move(apSsid)),
-          apPassword(std::move(apPassword)), mdnsName(std::move(mdnsName)),
-          wifiConnectionTimeoutMs(std::move(wifiConnectionTimeoutMs)) {}
-
     std::unique_ptr<json::parse::Result> UpdateNetworkConfigRequest::fromJson(const gson::Entry &json)
     {
-        using namespace UpdateNetworkConfigRequestKey;
-        static const std::map<const char *, json::parse::Field, StrCompare> keys = {
-            {AP_SSID, {json::ValueType::String32, false}},
-            {AP_PASSWORD, {json::ValueType::String32, false}},
-            {MDNS_NAME, {json::ValueType::String32, false}},
-            {WIFI_CONNECTION_TIMEOUT_MS, {json::ValueType::U_Int32, false}}};
+        auto success = std::make_unique<json::parse::Success<UpdateNetworkConfigRequest>>();
+        UpdateNetworkConfigRequest &request = success->result;
 
-        auto parseBasePtr = ModelBaseRequest::fromJson(json);
-        if (!parseBasePtr->isOk())
+        auto error = json::parse::parse(json, {JSON_FIELD(request, apSsid),
+                                               JSON_FIELD(request, apPassword),
+                                               JSON_FIELD(request, mdnsName),
+                                               JSON_FIELD(request, wifiConnectionTimeoutMs)});
+        if (error)
         {
-            return parseBasePtr;
+            return error;
         }
-        auto *successParseBasePtr = static_cast<json::parse::Success<ModelBaseRequest> *>(parseBasePtr.get());
-
-        auto parseNetworkConfigPtr = json::parse::parse(json, keys);
-        if (!parseNetworkConfigPtr->isOk())
-        {
-            return parseNetworkConfigPtr;
-        }
-        auto *successParseNetworkConfigPtr = static_cast<json::parse::Success<std::map<const char *, json::Value, StrCompare>> *>(parseNetworkConfigPtr.get());
-        std::map<const char *, json::Value, StrCompare> parseMap = std::move(successParseNetworkConfigPtr->result);
-
-        std::optional<String32> apSsid = json::converter::toOptional<String32>(parseMap[AP_SSID]);
-        std::optional<String32> apPassword = json::converter::toOptional<String32>(parseMap[AP_PASSWORD]);
-        std::optional<String32> mdnsName = json::converter::toOptional<String32>(parseMap[MDNS_NAME]);
-        std::optional<uint32_t> wifiConnectionTimeoutMs = json::converter::toOptional<uint32_t>(parseMap[WIFI_CONNECTION_TIMEOUT_MS]);
-
-        return std::make_unique<json::parse::Success<UpdateNetworkConfigRequest>>(
-            UpdateNetworkConfigRequest(
-                std::move(apSsid), std::move(apPassword),
-                std::move(mdnsName), std::move(wifiConnectionTimeoutMs),
-                std::move(successParseBasePtr->result)));
+        return success;
     }
 
     /*===================================== UpdateDeviceLedConfig ==========================================================*/
-    namespace UpdateDeviceLedConfigRequestKey
-    {
-        constexpr const char *COUNT_LED = "countLed";
-        constexpr const char *DEVICE_NAME = "deviceName";
-    }
-
-
-    UpdateDeviceLedConfigRequest::UpdateDeviceLedConfigRequest(std::optional<uint16_t> &&countLed, std::optional<String32> &&deviceName, ModelBaseRequest &&base)
-        : ModelBaseRequest(std::move(base)), countLed(std::move(countLed)), deviceName(std::move(deviceName)) {}
-
     std::unique_ptr<json::parse::Result> UpdateDeviceLedConfigRequest::fromJson(const gson::Entry &json)
     {
-        using namespace UpdateDeviceLedConfigRequestKey;
-        static const std::map<const char *, json::parse::Field, StrCompare> keys = {
-            {COUNT_LED, {json::ValueType::U_Int16, false}},
-            {DEVICE_NAME, {json::ValueType::String32, false}}};
+        auto success = std::make_unique<json::parse::Success<UpdateDeviceLedConfigRequest>>();
+        UpdateDeviceLedConfigRequest &request = success->result;
 
-        auto parseBasePtr = ModelBaseRequest::fromJson(json);
-        if (!parseBasePtr->isOk())
+        auto error = json::parse::parse(json, {JSON_FIELD(request, countLed),
+                                               JSON_FIELD(request, deviceName)});
+        if (error)
         {
-            return parseBasePtr;
+            return error;
         }
-        auto *successParseBasePtr = static_cast<json::parse::Success<ModelBaseRequest> *>(parseBasePtr.get());
-
-        auto parseDeviceLedConfigPtr = json::parse::parse(json, keys);
-        if (!parseDeviceLedConfigPtr->isOk())
-        {
-            return parseDeviceLedConfigPtr;
-        }
-        auto *successParseDeviceLedConfigPtr = static_cast<json::parse::Success<std::map<const char *, json::Value, StrCompare>> *>(parseDeviceLedConfigPtr.get());
-        std::map<const char *, json::Value, StrCompare> parseMap = std::move(successParseDeviceLedConfigPtr->result);
-
-        std::optional<uint16_t> countLed = json::converter::toOptional<uint16_t>(parseMap[COUNT_LED]);
-        std::optional<String32> deviceName = json::converter::toOptional<String32>(parseMap[DEVICE_NAME]);
-
-        return std::make_unique<json::parse::Success<UpdateDeviceLedConfigRequest>>(
-            UpdateDeviceLedConfigRequest(
-                std::move(countLed), std::move(deviceName),
-                std::move(successParseBasePtr->result)));
+        return success;
     }
 
     /*===================================== UpdateTelegramBotConfig ==========================================================*/
-    namespace UpdateTelegramBotConfigRequestKey
-    {
-        constexpr const char *TOKEN = "token";
-        constexpr const char *LIMIT_MESSAGE = "limitMessage";
-        constexpr const char *PERIOD_UPDATE = "periodUpdate";
-    }
-
-
-    UpdateTelegramBotConfigRequest::UpdateTelegramBotConfigRequest(std::optional<String64> &&token, std::optional<uint8_t> &&limitMessage, std::optional<uint16_t> &&periodUpdate, ModelBaseRequest &&base)
-        : ModelBaseRequest(std::move(base)), token(std::move(token)), limitMessage(std::move(limitMessage)), periodUpdate(std::move(periodUpdate)) {}
-
     std::unique_ptr<json::parse::Result> UpdateTelegramBotConfigRequest::fromJson(const gson::Entry &json)
     {
-        using namespace UpdateTelegramBotConfigRequestKey;
-        static const std::map<const char *, json::parse::Field, StrCompare> keys = {
-            {TOKEN, {json::ValueType::String64, false}},
-            {LIMIT_MESSAGE, {json::ValueType::U_Int8, false}},
-            {PERIOD_UPDATE, {json::ValueType::U_Int16, false}}};
+        auto success = std::make_unique<json::parse::Success<UpdateTelegramBotConfigRequest>>();
+        UpdateTelegramBotConfigRequest &request = success->result;
 
-        auto parseBasePtr = ModelBaseRequest::fromJson(json);
-        if (!parseBasePtr->isOk())
+        auto error = json::parse::parse(json, {JSON_FIELD(request, token),
+                                               JSON_FIELD(request, limitMessage),
+                                               JSON_FIELD(request, periodUpdate)});
+        if (error)
         {
-            return parseBasePtr;
+            return error;
         }
-        auto *successParseBasePtr = static_cast<json::parse::Success<ModelBaseRequest> *>(parseBasePtr.get());
-
-        auto parseTelegramBotConfigPtr = json::parse::parse(json, keys);
-        if (!parseTelegramBotConfigPtr->isOk())
-        {
-            return parseTelegramBotConfigPtr;
-        }
-        auto *successParseTelegramBotConfigPtr = static_cast<json::parse::Success<std::map<const char *, json::Value, StrCompare>> *>(parseTelegramBotConfigPtr.get());
-        std::map<const char *, json::Value, StrCompare> parseMap = std::move(successParseTelegramBotConfigPtr->result);
-
-        std::optional<String64> token = json::converter::toOptional<String64>(parseMap[TOKEN]);
-        std::optional<uint8_t> limitMessage = json::converter::toOptional<uint8_t>(parseMap[LIMIT_MESSAGE]);
-        std::optional<uint16_t> periodUpdate = json::converter::toOptional<uint16_t>(parseMap[PERIOD_UPDATE]);
-
-        return std::make_unique<json::parse::Success<UpdateTelegramBotConfigRequest>>(
-            UpdateTelegramBotConfigRequest(
-                std::move(token), std::move(limitMessage), std::move(periodUpdate),
-                std::move(successParseBasePtr->result)));
+        return success;
     }
 
     /*===================================== UpdateAppConfig ==========================================================*/
-    namespace UpdateAppConfigRequestKey
-    {
-        constexpr const char *WEBSERVER_INACTIVITY_PERIOD_MS = "webServerInactivityPeriodMs";
-        constexpr const char *WIFI_RECONNECT_PERIOD_MS = "wifiReconnectPeriodMs";
-        constexpr const char *APPLY_CONFIG_TIMEOUT_MS = "applyConfigTimeoutMs";
-        constexpr const char *SAVE_CONFIG_TIMEOUT_MS = "saveConfigTimeoutMs";
-        constexpr const char *HOLD_BUTTON_TIMEOUT_MS = "holdButtonTimeoutMs";
-    }
-
-
-    UpdateAppConfigRequest::UpdateAppConfigRequest(std::optional<uint32_t> &&webServerInactivityPeriodMs, std::optional<uint32_t> &&wifiReconnectPeriodMs,
-                                                   std::optional<uint32_t> &&applyConfigTimeoutMs, std::optional<uint32_t> &&saveConfigTimeoutMs, std::optional<uint32_t> &&holdButtonTimeoutMs,
-                                                   ModelBaseRequest &&base)
-        : ModelBaseRequest(std::move(base)), webServerInactivityPeriodMs(std::move(webServerInactivityPeriodMs)), wifiReconnectPeriodMs(std::move(wifiReconnectPeriodMs)),
-          applyConfigTimeoutMs(std::move(applyConfigTimeoutMs)), saveConfigTimeoutMs(std::move(saveConfigTimeoutMs)), holdButtonTimeoutMs(std::move(holdButtonTimeoutMs)) {}    
-
     std::unique_ptr<json::parse::Result> UpdateAppConfigRequest::fromJson(const gson::Entry &json)
     {
-        using namespace UpdateAppConfigRequestKey;
-        static const std::map<const char *, json::parse::Field, StrCompare> keys = {
-            {WEBSERVER_INACTIVITY_PERIOD_MS, {json::ValueType::U_Int32, false}},
-            {WIFI_RECONNECT_PERIOD_MS, {json::ValueType::U_Int32, false}},
-            {APPLY_CONFIG_TIMEOUT_MS, {json::ValueType::U_Int32, false}},
-            {SAVE_CONFIG_TIMEOUT_MS, {json::ValueType::U_Int32, false}},
-            {HOLD_BUTTON_TIMEOUT_MS, {json::ValueType::U_Int32, false}}};
-        
-        auto parseBasePtr = ModelBaseRequest::fromJson(json);
-        if (!parseBasePtr->isOk())
+        auto success = std::make_unique<json::parse::Success<UpdateAppConfigRequest>>();
+        UpdateAppConfigRequest &request = success->result;
+
+        auto error = json::parse::parse(json, {JSON_FIELD(request, webServerInactivityPeriodMs),
+                                               JSON_FIELD(request, wifiReconnectPeriodMs),
+                                               JSON_FIELD(request, applyConfigTimeoutMs),
+                                               JSON_FIELD(request, saveConfigTimeoutMs),
+                                               JSON_FIELD(request, holdButtonTimeoutMs)});
+        if (error)
         {
-            return parseBasePtr;
+            return error;
         }
-        auto *successParseBasePtr = static_cast<json::parse::Success<ModelBaseRequest> *>(parseBasePtr.get());    
-
-        auto parseAppConfigPtr = json::parse::parse(json, keys);
-        if (!parseAppConfigPtr->isOk())
-        {
-            return parseAppConfigPtr;
-        }
-        auto *successParseAppConfigPtr = static_cast<json::parse::Success<std::map<const char *, json::Value, StrCompare>> *>(parseAppConfigPtr.get());
-        std::map<const char *, json::Value, StrCompare> parseMap = std::move(successParseAppConfigPtr->result);
-
-        std::optional<uint32_t> webServerInactivityPeriodMs = json::converter::toOptional<uint32_t>(parseMap[WEBSERVER_INACTIVITY_PERIOD_MS]);
-        std::optional<uint32_t> wifiReconnectPeriodMs = json::converter::toOptional<uint32_t>(parseMap[WIFI_RECONNECT_PERIOD_MS]);
-        std::optional<uint32_t> applyConfigTimeoutMs = json::converter::toOptional<uint32_t>(parseMap[APPLY_CONFIG_TIMEOUT_MS]);
-        std::optional<uint32_t> saveConfigTimeoutMs = json::converter::toOptional<uint32_t>(parseMap[SAVE_CONFIG_TIMEOUT_MS]);
-        std::optional<uint32_t> holdButtonTimeoutMs = json::converter::toOptional<uint32_t>(parseMap[HOLD_BUTTON_TIMEOUT_MS]);
-
-        return std::make_unique<json::parse::Success<UpdateAppConfigRequest>>(
-            UpdateAppConfigRequest(
-                std::move(webServerInactivityPeriodMs), std::move(wifiReconnectPeriodMs),
-                std::move(applyConfigTimeoutMs), std::move(saveConfigTimeoutMs), std::move(holdButtonTimeoutMs),
-                std::move(successParseBasePtr->result)));
+        return success;
     }
 
     /*===================================== GetNetworkConfig ==========================================================*/

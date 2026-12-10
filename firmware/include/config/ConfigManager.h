@@ -6,7 +6,7 @@
 
 #include "Logger.h"
 #include "Storage.h"
-#include "utils/helpers.h"
+#include "utils/TypeTraits.h"
 
 template <typename Config, typename RuntimeConfig>
 struct ConfigPair
