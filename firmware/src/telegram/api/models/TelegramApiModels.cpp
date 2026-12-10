@@ -34,8 +34,10 @@ namespace api::telegram
         using namespace GetInfoLedDeviceResponseKey;
         gson::Str j;
         j += ModelBaseResponse::toJson();
-        j[INFO] = json::serialization::serialization({JSON_FIELD(*this, name),
-                                                      JSON_FIELD(*this, mdnsName)});
+        j[INFO]('{');
+        j += json::serialization::serialization({JSON_FIELD(*this, name),
+                                                 JSON_FIELD(*this, mdnsName)});
+        j('}');
         return j;
     }
 
@@ -53,8 +55,10 @@ namespace api::telegram
         using namespace GetStateLedDeviceResponseKey;
         gson::Str j;
         j += ModelBaseResponse::toJson();
-        j[STATE] = json::serialization::serialization({JSON_FIELD(*this, color),
-                                                       JSON_FIELD(*this, status)});
+        j[STATE]('{');
+        j += json::serialization::serialization({JSON_FIELD(*this, color),
+                                                 JSON_FIELD(*this, status)});
+        j('}');
         return j;
     }
 

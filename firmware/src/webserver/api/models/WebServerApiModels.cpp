@@ -16,7 +16,9 @@ namespace api::webserver
         using namespace ScanWifiNetworkStartedResponceKey;
         gson::Str j;
         j += ModelBaseResponse::toJson();
-        j[SCAN] = json::serialization::serialization({{STARTED, {status}}});
+        j[SCAN]('{');
+        j += json::serialization::serialization({{STARTED, {status}}});
+        j('}');
         return j;
     }
 
@@ -34,7 +36,9 @@ namespace api::webserver
         using namespace GetScanStatusResponseKey;
         gson::Str j;
         j += ModelBaseResponse::toJson();
-        j[STATUS] = json::serialization::serialization({{CODE, {static_cast<int>(status)}}});
+        j[STATUS]('{');
+        j += json::serialization::serialization({{CODE, {static_cast<int>(status)}}});
+        j('}');
         return j;
     }
 
@@ -54,6 +58,7 @@ namespace api::webserver
 
         for (size_t i = 0; i < networks.size(); i++)
         {
+            j('{');
             j += json::serialization::serialization({JSON_FIELD(networks[i], ssid),
                                                      JSON_FIELD(networks[i], password),
                                                      JSON_FIELD(networks[i], rssi),
@@ -61,6 +66,7 @@ namespace api::webserver
                                                      JSON_FIELD(networks[i], channel),
                                                      JSON_FIELD(networks[i], bssid),
                                                      JSON_FIELD(networks[i], hidden)});
+            j('}');
         }
         j(']');
         return j;
@@ -97,7 +103,9 @@ namespace api::webserver
         using namespace ConnectWifiNetworkStartedResponceKey;
         gson::Str j;
         j += ModelBaseResponse::toJson();
-        j[CONNECT] = json::serialization::serialization({{STARTED, {status}}});
+        j[CONNECT]('{');
+        j += json::serialization::serialization({{STARTED, {status}}});
+        j('}');
         return j;
     }
 
@@ -115,7 +123,9 @@ namespace api::webserver
         using namespace GetStatusWifiResponceKey;
         gson::Str j;
         j += ModelBaseResponse::toJson();
-        j[STATUS] = json::serialization::serialization({{CODE, {static_cast<int>(status)}}});
+        j[STATUS]('{');
+        j += json::serialization::serialization({{CODE, {static_cast<int>(status)}}});
+        j('}');
         return j;
     }
 
@@ -205,12 +215,14 @@ namespace api::webserver
         using namespace GetNetworkConfigResponseKey;
         gson::Str j;
         j += ModelBaseResponse::toJson();
-        j[CONFIG] = json::serialization::serialization({JSON_FIELD(*this, ssid),
-                                                        JSON_FIELD(*this, password),
-                                                        JSON_FIELD(*this, apSsid),
-                                                        JSON_FIELD(*this, apPassword),
-                                                        JSON_FIELD(*this, mdnsName),
-                                                        JSON_FIELD(*this, wifiConnectionTimeoutMs)});
+        j[CONFIG]('{');
+        j += json::serialization::serialization({JSON_FIELD(*this, ssid),
+                                                 JSON_FIELD(*this, password),
+                                                 JSON_FIELD(*this, apSsid),
+                                                 JSON_FIELD(*this, apPassword),
+                                                 JSON_FIELD(*this, mdnsName),
+                                                 JSON_FIELD(*this, wifiConnectionTimeoutMs)});
+        j('}');
         return j;
     }
 
@@ -229,9 +241,11 @@ namespace api::webserver
         using namespace GetDeviceLedConfigResponseKey;
         gson::Str j;
         j += ModelBaseResponse::toJson();
-        j[CONFIG] = json::serialization::serialization({JSON_FIELD(*this, pin),
-                                                        JSON_FIELD(*this, countLed),
-                                                        JSON_FIELD(*this, deviceName)});
+        j[CONFIG]('{');
+        j += json::serialization::serialization({JSON_FIELD(*this, pin),
+                                                 JSON_FIELD(*this, countLed),
+                                                 JSON_FIELD(*this, deviceName)});
+        j('}');
         return j;
     }
 
@@ -250,9 +264,11 @@ namespace api::webserver
         using namespace GetTelegramBotConfigResponseKey;
         gson::Str j;
         j += ModelBaseResponse::toJson();
-        j[CONFIG] = json::serialization::serialization({JSON_FIELD(*this, token),
-                                                        JSON_FIELD(*this, limitMessage),
-                                                        JSON_FIELD(*this, periodUpdate)});
+        j[CONFIG]('{');
+        j += json::serialization::serialization({JSON_FIELD(*this, token),
+                                                 JSON_FIELD(*this, limitMessage),
+                                                 JSON_FIELD(*this, periodUpdate)});
+        j('}');
         return j;
     }
     /*===================================== GetAppConfig ==========================================================*/
@@ -276,12 +292,14 @@ namespace api::webserver
         using namespace GetAppConfigResponseKey;
         gson::Str j;
         j += ModelBaseResponse::toJson();
-        j[CONFIG] = json::serialization::serialization({JSON_FIELD(*this, webServerInactivityPeriodMs),
-                                                        JSON_FIELD(*this, wifiReconnectPeriodMs),
-                                                        JSON_FIELD(*this, applyConfigTimeoutMs),
-                                                        JSON_FIELD(*this, saveConfigTimeoutMs),
-                                                        JSON_FIELD(*this, holdButtonTimeoutMs),
-                                                        JSON_FIELD(*this, buttonPin)});
+        j[CONFIG]('{');
+        j += json::serialization::serialization({JSON_FIELD(*this, webServerInactivityPeriodMs),
+                                                 JSON_FIELD(*this, wifiReconnectPeriodMs),
+                                                 JSON_FIELD(*this, applyConfigTimeoutMs),
+                                                 JSON_FIELD(*this, saveConfigTimeoutMs),
+                                                 JSON_FIELD(*this, holdButtonTimeoutMs),
+                                                 JSON_FIELD(*this, buttonPin)});
+        j('}');
         return j;
     }
 

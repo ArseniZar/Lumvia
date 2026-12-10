@@ -14,7 +14,6 @@ namespace api::json::serialization
     gson::Str serialization(const std::initializer_list<std::pair<const char *, Field>> &pairs)
     {
         gson::Str j;
-        j('{');
         for (const auto &[key, field] : pairs)
         {
             switch (field.type)
@@ -51,7 +50,6 @@ namespace api::json::serialization
                 break;
             }
         }
-        j('}');
         return j;
     }
 }
