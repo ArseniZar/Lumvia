@@ -5,7 +5,7 @@
 #include <Arduino.h>
 #include <GSON.h>
 #include <memory>
-#include "ApiRequest.h"
+#include "common/api/models/ApiRequest.h"
 
 namespace api
 {

@@ -4,7 +4,7 @@
 
 #include <Arduino.h>
 #include <StringN.h>
-#include "JsonSerializationBase.h"
+#include "JsonSerialization.h"
 
 namespace api
 {

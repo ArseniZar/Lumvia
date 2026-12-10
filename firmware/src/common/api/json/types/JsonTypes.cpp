@@ -1,4 +1,4 @@
-#include "JsonTypes.h"
+#include "common/api/json/types/JsonTypes.h"
 
 namespace api::json
 {

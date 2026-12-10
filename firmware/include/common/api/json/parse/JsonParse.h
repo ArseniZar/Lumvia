@@ -1,15 +1,15 @@
 #pragma once
-#ifndef JSON_PARSE_BASE_H
-#define JSON_PARSE_BASE_H
+#ifndef JSON_PARSE_H
+#define JSON_PARSE_H
 
 #include <Arduino.h>
 #include <StringN.h>
 #include <GSON.h>
 #include <memory>
 #include <map>
-#include "JsonResult.h"
-#include "JsonConverter.h"
-#include "JsonTypes.h"
+#include "common/api/json/parse/JsonParseResult.h"
+#include "common/api/json/parse/JsonConverter.h"
+#include "common/api/json/types/JsonTypes.h"
 #include "utils/helpers.h"
 
 namespace api::json::parse
@@ -26,4 +26,4 @@ namespace api::json::parse
     std::unique_ptr<Result> parse(const gson::Entry &json, const std::map<const char *, Field, StrCompare> &expectedKeys);
 }
 
-#endif // JSON_PARSE_BASE_H
+#endif // JSON_PARSE_H

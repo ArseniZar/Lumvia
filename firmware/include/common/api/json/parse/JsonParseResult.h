@@ -1,6 +1,6 @@
 #pragma once
-#ifndef JSON_RESULT_H
-#define JSON_RESULT_H
+#ifndef JSON_PARSE_RESULT_H
+#define JSON_PARSE_RESULT_H
 
 #include <Arduino.h>
 #include <StringN.h>
@@ -38,4 +38,4 @@ namespace api::json::parse
     };
 }
 
-#endif // JSON_RESULT_H
+#endif // JSON_PARSE_RESULT_H

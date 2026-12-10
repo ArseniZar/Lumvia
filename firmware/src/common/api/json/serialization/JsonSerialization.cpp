@@ -1,4 +1,4 @@
-#include "JsonSerializationBase.h"
+#include "JsonSerialization.h"
 
 namespace api::json::serialization
 {

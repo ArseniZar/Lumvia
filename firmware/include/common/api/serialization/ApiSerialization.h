@@ -4,7 +4,7 @@
 
 #include <Arduino.h>
 #include <GSON.h>
-#include "ApiResponse.h"
+#include "common/api/models/ApiResponse.h"
 
 namespace api
 {

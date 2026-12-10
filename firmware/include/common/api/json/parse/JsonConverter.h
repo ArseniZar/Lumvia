@@ -3,7 +3,7 @@
 #define JSON_CONVERTER_H
 
 #include <GSON.h>
-#include "JsonTypes.h"
+#include "common/api/json/types/JsonTypes.h"
 #include <optional>
 #include <limits>
 #include <type_traits>
@@ -17,5 +17,5 @@ namespace api::json::converter
 	std::optional<T> toOptional(const Value &value);
 }
 
-#include "JsonConverter.tpp"
+#include "common/api/json/parse/JsonConverter.tpp"
 #endif // JSON_CONVERTER_H
