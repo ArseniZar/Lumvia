@@ -10,7 +10,6 @@ namespace api::telegram
         constexpr const char *STATUS = "status";
     }
 
-    UpdateLedDeviceRequest::UpdateLedDeviceRequest(const char *color, const bool status, const ModelBaseRequest &base) : ModelBaseRequest(base), color(color), status(status) {}
     UpdateLedDeviceRequest::UpdateLedDeviceRequest(const char *color, const bool status, ModelBaseRequest &&base) : ModelBaseRequest(std::move(base)), color(color), status(status) {}
 
     std::unique_ptr<json::parse::Result> UpdateLedDeviceRequest::fromJson(const gson::Entry &json)
@@ -50,7 +49,6 @@ namespace api::telegram
         constexpr const char *INFO = "info";
     }
 
-    GetInfoLedDeviceResponse::GetInfoLedDeviceResponse(const char *name, const char *mdnsName, const ModelBaseResponse &base) : ModelBaseResponse(base), name(name), mdnsName(mdnsName) {}
     GetInfoLedDeviceResponse::GetInfoLedDeviceResponse(const char *name, const char *mdnsName, ModelBaseResponse &&base) : ModelBaseResponse(std::move(base)), name(name), mdnsName(mdnsName) {}
 
     gson::Str GetInfoLedDeviceResponse::toJson() const
@@ -72,7 +70,6 @@ namespace api::telegram
         constexpr const char *STATE = "state";
     }
 
-    GetStateLedDeviceResponse::GetStateLedDeviceResponse(const char *color, const bool status, const ModelBaseResponse &base) : ModelBaseResponse(base), color(color), status(status) {}
     GetStateLedDeviceResponse::GetStateLedDeviceResponse(const char *color, const bool status, ModelBaseResponse &&base) : ModelBaseResponse(std::move(base)), color(color), status(status) {}
 
     gson::Str GetStateLedDeviceResponse::toJson() const

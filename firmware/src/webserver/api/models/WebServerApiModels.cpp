@@ -9,7 +9,6 @@ namespace api::webserver
         constexpr const char *STARTED = "started";
     }
 
-    ScanWifiNetworkStartedResponse::ScanWifiNetworkStartedResponse(const bool status, const ModelBaseResponse &base) : ModelBaseResponse(base), status(status) {};
     ScanWifiNetworkStartedResponse::ScanWifiNetworkStartedResponse(bool status, ModelBaseResponse &&base) : ModelBaseResponse(std::move(base)), status(status) {};
 
     gson::Str ScanWifiNetworkStartedResponse::toJson() const
@@ -28,7 +27,6 @@ namespace api::webserver
         constexpr const char *CODE = "code";
     }
 
-    GetScanStatusResponse::GetScanStatusResponse(const ScanState &status, const ModelBaseResponse &base) : ModelBaseResponse(base), status(status) {};
     GetScanStatusResponse::GetScanStatusResponse(ScanState &&status, ModelBaseResponse &&base) : ModelBaseResponse(std::move(base)), status(std::move(status)) {};
 
     gson::Str GetScanStatusResponse::toJson() const
@@ -53,7 +51,6 @@ namespace api::webserver
         constexpr const char *NETWORKS = "networks";
     }
 
-    ScanWifiNetworkResponse::ScanWifiNetworkResponse(const std::vector<WifiNetwork> &networks, const ModelBaseResponse &base) : ModelBaseResponse(base), networks(networks) {};
     ScanWifiNetworkResponse::ScanWifiNetworkResponse(std::vector<WifiNetwork> &&networks, ModelBaseResponse &&base) : ModelBaseResponse(std::move(base)), networks(std::move(networks)) {};
 
     gson::Str ScanWifiNetworkResponse::toJson() const
@@ -84,7 +81,6 @@ namespace api::webserver
         constexpr const char *PASSWORD = "password";
     }
 
-    ConnectWifiNetworkRequest::ConnectWifiNetworkRequest(const char *ssid, const char *password, const ModelBaseRequest &base) : ModelBaseRequest(base), ssid(ssid), password(password) {}
     ConnectWifiNetworkRequest::ConnectWifiNetworkRequest(const char *ssid, const char *password, ModelBaseRequest &&base) : ModelBaseRequest(std::move(base)), ssid(ssid), password(password) {}
 
     std::unique_ptr<json::parse::Result> ConnectWifiNetworkRequest::fromJson(const gson::Entry &json)
@@ -124,7 +120,6 @@ namespace api::webserver
 
     }
 
-    ConnectWifiNetworkStartedResponse::ConnectWifiNetworkStartedResponse(const bool status, const ModelBaseResponse &base) : ModelBaseResponse(base), status(status) {}
     ConnectWifiNetworkStartedResponse::ConnectWifiNetworkStartedResponse(bool status, ModelBaseResponse &&base) : ModelBaseResponse(std::move(base)), status(status) {}
 
     gson::Str ConnectWifiNetworkStartedResponse::toJson() const
@@ -143,7 +138,6 @@ namespace api::webserver
         constexpr const char *CODE = "code";
     }
 
-    GetWifiStatusResponse::GetWifiStatusResponse(const ConnState &status, const ModelBaseResponse &base) : ModelBaseResponse(base), status(status) {};
     GetWifiStatusResponse::GetWifiStatusResponse(ConnState &&status, ModelBaseResponse &&base) : ModelBaseResponse(std::move(base)), status(std::move(status)) {};
 
     gson::Str GetWifiStatusResponse::toJson() const
@@ -164,12 +158,6 @@ namespace api::webserver
         constexpr const char *WIFI_CONNECTION_TIMEOUT_MS = "wifiConnectionTimeoutMs";
     }
 
-    UpdateNetworkConfigRequest::UpdateNetworkConfigRequest(const std::optional<String32> apSsid, const std::optional<String32> apPassword,
-                                                           const std::optional<String32> mdnsName, const std::optional<uint32_t> wifiConnectionTimeoutMs,
-                                                           const ModelBaseRequest &base)
-        : ModelBaseRequest(base), apSsid(apSsid),
-          apPassword(apPassword), mdnsName(mdnsName),
-          wifiConnectionTimeoutMs(wifiConnectionTimeoutMs) {}
 
     UpdateNetworkConfigRequest::UpdateNetworkConfigRequest(std::optional<String32> &&apSsid, std::optional<String32> &&apPassword,
                                                            std::optional<String32> &&mdnsName, std::optional<uint32_t> &&wifiConnectionTimeoutMs,
@@ -221,8 +209,6 @@ namespace api::webserver
         constexpr const char *DEVICE_NAME = "deviceName";
     }
 
-    UpdateDeviceLedConfigRequest::UpdateDeviceLedConfigRequest(const std::optional<uint16_t> countLed, const std::optional<String32> deviceName, const ModelBaseRequest &base)
-        : ModelBaseRequest(base), countLed(countLed), deviceName(deviceName) {}
 
     UpdateDeviceLedConfigRequest::UpdateDeviceLedConfigRequest(std::optional<uint16_t> &&countLed, std::optional<String32> &&deviceName, ModelBaseRequest &&base)
         : ModelBaseRequest(std::move(base)), countLed(std::move(countLed)), deviceName(std::move(deviceName)) {}
@@ -266,8 +252,6 @@ namespace api::webserver
         constexpr const char *PERIOD_UPDATE = "periodUpdate";
     }
 
-    UpdateTelegramBotConfigRequest::UpdateTelegramBotConfigRequest(const std::optional<String64> token, const std::optional<uint8_t> limitMessage, const std::optional<uint16_t> periodUpdate, const ModelBaseRequest &base)
-        : ModelBaseRequest(base), token(token), limitMessage(limitMessage), periodUpdate(periodUpdate) {}
 
     UpdateTelegramBotConfigRequest::UpdateTelegramBotConfigRequest(std::optional<String64> &&token, std::optional<uint8_t> &&limitMessage, std::optional<uint16_t> &&periodUpdate, ModelBaseRequest &&base)
         : ModelBaseRequest(std::move(base)), token(std::move(token)), limitMessage(std::move(limitMessage)), periodUpdate(std::move(periodUpdate)) {}
@@ -315,11 +299,6 @@ namespace api::webserver
         constexpr const char *HOLD_BUTTON_TIMEOUT_MS = "holdButtonTimeoutMs";
     }
 
-    UpdateAppConfigRequest::UpdateAppConfigRequest(const std::optional<uint32_t> webServerInactivityPeriodMs, const std::optional<uint32_t> wifiReconnectPeriodMs,
-                                                   const std::optional<uint32_t> applyConfigTimeoutMs, const std::optional<uint32_t> saveConfigTimeoutMs, const std::optional<uint32_t> holdButtonTimeoutMs,
-                                                   const ModelBaseRequest &base)
-        : ModelBaseRequest(base), webServerInactivityPeriodMs(webServerInactivityPeriodMs), wifiReconnectPeriodMs(wifiReconnectPeriodMs),
-          applyConfigTimeoutMs(applyConfigTimeoutMs), saveConfigTimeoutMs(saveConfigTimeoutMs), holdButtonTimeoutMs(holdButtonTimeoutMs) {}
 
     UpdateAppConfigRequest::UpdateAppConfigRequest(std::optional<uint32_t> &&webServerInactivityPeriodMs, std::optional<uint32_t> &&wifiReconnectPeriodMs,
                                                    std::optional<uint32_t> &&applyConfigTimeoutMs, std::optional<uint32_t> &&saveConfigTimeoutMs, std::optional<uint32_t> &&holdButtonTimeoutMs,
@@ -385,13 +364,6 @@ namespace api::webserver
           apSsid(apSsid), apPassword(apPassword),
           mdnsName(mdnsName), wifiConnectionTimeoutMs(wifiConnectionTimeoutMs) {}
 
-    GetNetworkConfigResponse::GetNetworkConfigResponse(String32 &&ssid, String32 &&password,
-                                                       String32 &&apSsid, String32 &&apPassword,
-                                                       String32 &&mdnsName, uint32_t wifiConnectionTimeoutMs,
-                                                       ModelBaseResponse &&base)
-        : ModelBaseResponse(std::move(base)), ssid(std::move(ssid)), password(std::move(password)),
-          apSsid(std::move(apSsid)), apPassword(std::move(apPassword)),
-          mdnsName(std::move(mdnsName)), wifiConnectionTimeoutMs(wifiConnectionTimeoutMs) {}
 
     gson::Str GetNetworkConfigResponse::toJson() const
     {
@@ -419,8 +391,6 @@ namespace api::webserver
     GetDeviceLedConfigResponse::GetDeviceLedConfigResponse(const uint8_t pin, const uint16_t countLed, const String32 &deviceName, const ModelBaseResponse &base)
         : ModelBaseResponse(base), pin(pin), countLed(countLed), deviceName(deviceName) {}
 
-    GetDeviceLedConfigResponse::GetDeviceLedConfigResponse(uint8_t pin, uint16_t countLed, String32 &&deviceName, ModelBaseResponse &&base)
-        : ModelBaseResponse(std::move(base)), pin(pin), countLed(countLed), deviceName(std::move(deviceName)) {}
 
     gson::Str GetDeviceLedConfigResponse::toJson() const
     {
@@ -445,8 +415,6 @@ namespace api::webserver
     GetTelegramBotConfigResponse::GetTelegramBotConfigResponse(const String64 &token, const uint8_t limitMessage, const uint16_t periodUpdate, const ModelBaseResponse &base)
         : ModelBaseResponse(base), token(token), limitMessage(limitMessage), periodUpdate(periodUpdate) {}
 
-    GetTelegramBotConfigResponse::GetTelegramBotConfigResponse(String64 &&token, uint8_t limitMessage, uint16_t periodUpdate, ModelBaseResponse &&base)
-        : ModelBaseResponse(std::move(base)), token(std::move(token)), limitMessage(limitMessage), periodUpdate(periodUpdate) {}
 
     gson::Str GetTelegramBotConfigResponse::toJson() const
     {
@@ -470,14 +438,6 @@ namespace api::webserver
         constexpr const char *BUTTON_PIN = "buttonPin";
     }
 
-    GetAppConfigResponse::GetAppConfigResponse(const uint32_t webServerInactivityPeriodMs, const uint32_t wifiReconnectPeriodMs,
-                                               const uint32_t applyConfigTimeoutMs, const uint32_t saveConfigTimeoutMs,
-                                               const uint32_t holdButtonTimeoutMs, const uint8_t buttonPin,
-                                               const ModelBaseResponse &base)
-        : ModelBaseResponse(base), webServerInactivityPeriodMs(webServerInactivityPeriodMs),
-          wifiReconnectPeriodMs(wifiReconnectPeriodMs), applyConfigTimeoutMs(applyConfigTimeoutMs),
-          saveConfigTimeoutMs(saveConfigTimeoutMs), holdButtonTimeoutMs(holdButtonTimeoutMs),
-          buttonPin(buttonPin) {}
 
     GetAppConfigResponse::GetAppConfigResponse(uint32_t webServerInactivityPeriodMs, uint32_t wifiReconnectPeriodMs,
                                                uint32_t applyConfigTimeoutMs, uint32_t saveConfigTimeoutMs,

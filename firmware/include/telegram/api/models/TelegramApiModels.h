@@ -15,8 +15,6 @@ namespace api::telegram
     public:
         StringN<8> color;
         bool status;
-        UpdateLedDeviceRequest() = delete;
-        UpdateLedDeviceRequest(const char *color, const bool status, const ModelBaseRequest &base);
         UpdateLedDeviceRequest(const char *color, const bool status, ModelBaseRequest &&base);
         static std::unique_ptr<json::parse::Result> fromJson(const gson::Entry &json);
     };
@@ -28,8 +26,6 @@ namespace api::telegram
     public:
         String32 name;
         String32 mdnsName;
-        GetInfoLedDeviceResponse() = delete;
-        GetInfoLedDeviceResponse(const char *name, const char *mdnsName, const ModelBaseResponse &base);
         GetInfoLedDeviceResponse(const char *name, const char *mdnsName,  ModelBaseResponse &&base);
         gson::Str toJson() const;
     };
@@ -41,8 +37,6 @@ namespace api::telegram
     public:
         StringN<8> color;
         bool status;
-        GetStateLedDeviceResponse() = delete;
-        GetStateLedDeviceResponse(const char *color, const bool status, const ModelBaseResponse &base);
         GetStateLedDeviceResponse(const char *color, const bool status,  ModelBaseResponse &&base);
         gson::Str toJson() const;
     };

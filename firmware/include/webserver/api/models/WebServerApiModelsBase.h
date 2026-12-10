@@ -14,9 +14,6 @@ namespace api::webserver
     class ModelBaseRequest
     {
     public:
-        ModelBaseRequest();
-        ModelBaseRequest(ModelBaseRequest &&base);
-        ModelBaseRequest(const ModelBaseRequest &base);
         static std::unique_ptr<json::parse::Result> fromJson(const gson::Entry &json);
     };
 
@@ -25,11 +22,6 @@ namespace api::webserver
     class ModelBaseResponse
     {
     public:
-        ModelBaseResponse();
-        ModelBaseResponse(ModelBaseResponse &&base);
-        ModelBaseResponse(ModelBaseRequest &&base);
-        ModelBaseResponse(const ModelBaseResponse &base);
-        ModelBaseResponse(const ModelBaseRequest &base);
         gson::Str toJson() const;
     };
 }

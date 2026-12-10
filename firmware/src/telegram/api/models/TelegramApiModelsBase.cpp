@@ -10,8 +10,6 @@ namespace api::telegram
 
     /* ================================================ ModelBaseRequest ================================================*/
 
-    ModelBaseRequest::ModelBaseRequest(const ModelBaseRequest &base) : command(base.command), id(base.id) {}
-    ModelBaseRequest::ModelBaseRequest(ModelBaseRequest &&base) : command(std::move(base.command)), id(base.id) {}
     ModelBaseRequest::ModelBaseRequest(const char *command, const char *id) : command(command), id(id) {}
     
     std::unique_ptr<json::parse::Result> ModelBaseRequest::fromJson(const gson::Entry &json)
@@ -37,10 +35,6 @@ namespace api::telegram
 
     /* ================================================ ModelBaseResponse ===============================================*/
 
-    ModelBaseResponse::ModelBaseResponse(ModelBaseResponse &&base) : command(std::move(base.command)), id(base.id) {}
-    ModelBaseResponse::ModelBaseResponse(ModelBaseRequest &&base) : command(std::move(base.command)), id(base.id) {}
-    ModelBaseResponse::ModelBaseResponse(const ModelBaseResponse &base) : command(base.command), id(base.id) {}
-    ModelBaseResponse::ModelBaseResponse(const ModelBaseRequest &base) : command(base.command), id(base.id) {}
     ModelBaseResponse::ModelBaseResponse(const char *command, const char *id) : command(command), id(id) {}
 
     gson::Str ModelBaseResponse::toJson() const
