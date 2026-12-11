@@ -17,9 +17,7 @@ export const WL = {
 
 const SCAN_FAILED = -2;
 
-type Envelope<T> =
-  | { ok: true; result: T }
-  | { ok: false; error_code: number; message: string };
+type ErrorBody = { message?: string };
 
 async function request<T>(method: "GET" | "POST", path: string, data?: object): Promise<T> {
   const res = await fetch(`${__API_URL__}/api/v1${path}`, {
@@ -29,11 +27,11 @@ async function request<T>(method: "GET" | "POST", path: string, data?: object): 
   }).catch(() => {
     throw new Error("Can't reach the device.");
   });
-  const json = (await res.json().catch(() => {
-    throw new Error(`Unexpected response from the device (HTTP ${res.status}).`);
-  })) as Envelope<T>;
-  if (!json.ok) throw new Error(json.message || `HTTP ${res.status}`);
-  return json.result;
+  if (res.status === 204) return undefined as T;
+  const json: unknown = await res.json().catch(() => null);
+  if (!res.ok) throw new Error((json as ErrorBody | null)?.message || `HTTP ${res.status}`);
+  if (json === null) throw new Error(`Unexpected response from the device (HTTP ${res.status}).`);
+  return json as T;
 }
 
 export const api = {
