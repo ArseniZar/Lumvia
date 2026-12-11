@@ -29,7 +29,7 @@ export function ConnectStatus({ state, onBack }: { state: ConnectState; onBack: 
           {phase === "connecting" ? "Connecting…" : phase === "connected" ? "Connected" : "Couldn't connect"}
         </h2>
         <p class="text-sm text-muted-foreground">
-          {phase === "connecting" && <>Joining <b class="break-all text-foreground">{ssid}</b>. This may take up to 30 seconds.</>}
+          {phase === "connecting" && <>Connecting to <b class="break-all text-foreground">{ssid}</b>. This may take up to 30 seconds.</>}
           {phase === "connected" && <>The controller is now on <b class="break-all text-foreground">{ssid}</b>. You can close this page.</>}
           {phase === "failed" && state.reason}
         </p>
