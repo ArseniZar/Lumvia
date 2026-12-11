@@ -26,6 +26,8 @@ export const mockApi: typeof api = {
   startScan: () => ((scanDoneAt = Date.now() + 2500), delay(true)),
   getScan: () => delay(Date.now() < scanDoneAt ? null : NETWORKS),
   connect: (_ssid, password) => ((connectDoneAt = Date.now() + 3000), (lastPassword = password), delay(true)),
+  heartbeat: () => delay(undefined),
+  finish: () => delay(undefined),
   getStatus: () =>
     delay(Date.now() < connectDoneAt ? DISCONNECTED : lastPassword === "wrongpass" ? WRONG_PASSWORD : CONNECTED),
 };

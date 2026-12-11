@@ -19,9 +19,10 @@ const SCAN_FAILED = -2;
 
 type ErrorBody = { message?: string };
 
-async function request<T>(method: "GET" | "POST", path: string, data?: object): Promise<T> {
+async function request<T>(method: "GET" | "POST", path: string, data?: object, signal?: AbortSignal): Promise<T> {
   const res = await fetch(`${__API_URL__}/api/v1${path}`, {
     method,
+    signal,
     headers: data ? { "Content-Type": "application/json" } : undefined,
     body: data && JSON.stringify(data),
   }).catch(() => {
@@ -50,7 +51,9 @@ export const api = {
       (r) => r.connect.started,
     ),
 
-  getStatus: () => request<{ status: { code: number } }>("GET", "/network/connect").then((r) => r.status.code),
+  heartbeat: (signal?: AbortSignal) => request<void>("POST", "/session/heartbeat", undefined, signal),
+  finish: () => request<void>("POST", "/session/finish"),
+  getStatus:() => request<{ status: { code: number } }>("GET", "/network/connect").then((r) => r.status.code),
 };
 
 if (import.meta.env.MODE === "mock") {
