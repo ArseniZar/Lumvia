@@ -1,0 +1,692 @@
+openapi: 3.0.0
+info:
+  title: "Lumvia: configApp → firmware (HTTP)"
+  description: |
+    OpenAPI specification for the built-in ESP8266 web server.
+    This file mirrors the current /api/v1 firmware routes.
+
+    The main client is configApp (the setup UI served by the device itself,
+    in the captive portal or on the local network), but any HTTP client
+    can use the API.
+
+    ## Request body
+    The JSON object is sent as is, without a wrapper:
+    `{"ssid": "HomeWiFi", "password": "12345678"}`.
+
+    Parsing rules (common to all endpoints with a request body):
+      * the body must be a non-empty JSON object;
+      * at least one known field must be present;
+      * unknown fields are ignored;
+      * field values must be strings, numbers or booleans (no nested objects or arrays);
+      * types are strict: integers must be JSON integers, strings must be JSON strings;
+      * integers are range-checked (see `minimum` / `maximum`);
+      * strings longer than `maxLength` are silently truncated;
+      * a field must not appear twice.
+
+    Any violation returns `400` with an `ErrorResponse`.
+
+    Body size: the request must have `Content-Length` (chunked bodies get `411`);
+    a body larger than 1024 bytes (`WEBSERVER_MAX_BODY_SIZE`) gets `413` and is not parsed;
+    if the device has no free memory to read the body, it returns `503`.
+
+    ## Response body
+    The HTTP status code is the result; the body has no wrapper.
+    Success: the response object as is, e.g. `{"config": {...}}`.
+    Error: `{"message": "..."}`.
+    Endpoints without a response body return `204 No Content`.
+
+    ## Unknown routes
+    Normally `404` with an `ErrorResponse`. While the captive portal is active,
+    unknown routes are redirected with `302` to the UI; only requests for
+    `.ico`, `.png`, `.map`, `.dat`, `.da` files get `404`.
+
+    ## CORS
+    CORS is enabled. `OPTIONS` requests to any route return `204`.
+  version: 1.0.0
+
+tags:
+  - name: UI
+    description: Web interface endpoints.
+  - name: Network
+    description: Wi-Fi scan and connection endpoints.
+  - name: Network Config
+    description: Network configuration endpoints.
+  - name: Device LED Config
+    description: Device LED configuration endpoints.
+  - name: Telegram Bot Config
+    description: Telegram bot configuration endpoints.
+  - name: App Config
+    description: App-level configuration endpoints.
+  - name: Config Storage
+    description: Configuration persistence endpoint.
+
+servers:
+  - url: http://192.168.4.1/
+    description: ESP8266 access point
+  - url: http://{host}/
+    description: ESP8266 local network
+    variables:
+      host:
+        default: smarthome.local
+paths:
+  "/":
+    get:
+      summary: Get web UI
+      description: Returns the HTML page with the configuration UI.
+      responses:
+        "200":
+          description: HTML index page
+          content:
+            text/html:
+              schema:
+                type: string
+      tags: [UI]
+
+  "/api/v1/network/scan":
+    post:
+      summary: Start Wi-Fi scan
+      description: Starts scanning for available Wi-Fi networks. The request body is ignored.
+      responses:
+        "200":
+          description: Scan started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanWifiNetworkStartedResponse"
+      tags: [Network]
+    get:
+      summary: Get Wi-Fi scan state or results
+      description: Returns the current scan state while the scan is running or has failed, or the discovered networks once the scan is completed.
+      responses:
+        "200":
+          description: Scan status or results
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/GetScanStatusResponse"
+                  - $ref: "#/components/schemas/ScanWifiNetworkResponse"
+      tags: [Network]
+
+  "/api/v1/network/connect":
+    post:
+      summary: Start connection to Wi-Fi network
+      description: Accepts the target SSID and password in the request body and initiates a connection attempt.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConnectWifiNetworkRequestData"
+      responses:
+        "200":
+          description: Connection attempt started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConnectWifiNetworkStartedResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+      tags: [Network]
+    get:
+      summary: Get Wi-Fi connection status
+      description: Returns the current Wi-Fi connection state.
+      responses:
+        "200":
+          description: Wi-Fi connection status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GetWifiStatusResponse"
+      tags: [Network]
+
+  "/api/v1/config/network":
+    get:
+      summary: Get network configuration
+      description: Returns the current network configuration.
+      responses:
+        "200":
+          description: Network configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GetNetworkConfigResponse"
+      tags: [Network Config]
+    patch:
+      summary: Update network configuration
+      description: Updates one or more network configuration fields. Omitted fields remain unchanged. Changes are applied after a short delay (`applyConfigTimeoutMs`) and are not persisted until `POST /api/v1/config`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateNetworkConfigData"
+      responses:
+        "204":
+          description: Configuration updated
+        "400":
+          $ref: "#/components/responses/BadRequest"
+      tags: [Network Config]
+    delete:
+      summary: Reset network configuration
+      description: Restores network configuration to defaults.
+      responses:
+        "204":
+          description: Configuration reset
+      tags: [Network Config]
+
+  "/api/v1/config/deviceled":
+    get:
+      summary: Get device LED configuration
+      description: Returns the current LED device configuration.
+      responses:
+        "200":
+          description: Device LED configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GetDeviceLedConfigResponse"
+      tags: [Device LED Config]
+    patch:
+      summary: Update device LED configuration
+      description: Updates one or more LED device configuration fields. Omitted fields remain unchanged. Changes are applied after a short delay (`applyConfigTimeoutMs`) and are not persisted until `POST /api/v1/config`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateDeviceLedConfigData"
+      responses:
+        "204":
+          description: Configuration updated
+        "400":
+          $ref: "#/components/responses/BadRequest"
+      tags: [Device LED Config]
+    delete:
+      summary: Reset device LED configuration
+      description: Restores LED device configuration to defaults.
+      responses:
+        "204":
+          description: Configuration reset
+      tags: [Device LED Config]
+
+  "/api/v1/config/telegrambot":
+    get:
+      summary: Get Telegram bot configuration
+      description: Returns the current Telegram bot configuration.
+      responses:
+        "200":
+          description: Telegram bot configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GetTelegramBotConfigResponse"
+      tags: [Telegram Bot Config]
+    patch:
+      summary: Update Telegram bot configuration
+      description: Updates one or more Telegram bot configuration fields. Omitted fields remain unchanged. Changes are applied after a short delay (`applyConfigTimeoutMs`) and are not persisted until `POST /api/v1/config`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateTelegramBotConfigData"
+      responses:
+        "204":
+          description: Configuration updated
+        "400":
+          $ref: "#/components/responses/BadRequest"
+      tags: [Telegram Bot Config]
+    delete:
+      summary: Reset Telegram bot configuration
+      description: Restores Telegram bot configuration to defaults.
+      responses:
+        "204":
+          description: Configuration reset
+      tags: [Telegram Bot Config]
+
+  "/api/v1/config/app":
+    get:
+      summary: Get app configuration
+      description: Returns the current application-level configuration.
+      responses:
+        "200":
+          description: App configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GetAppConfigResponse"
+      tags: [App Config]
+    patch:
+      summary: Update app configuration
+      description: Updates one or more app configuration fields. Omitted fields remain unchanged. Changes are applied after a short delay (`applyConfigTimeoutMs`) and are not persisted until `POST /api/v1/config`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateAppConfigData"
+      responses:
+        "204":
+          description: Configuration updated
+        "400":
+          $ref: "#/components/responses/BadRequest"
+      tags: [App Config]
+    delete:
+      summary: Reset app configuration
+      description: Restores app configuration to defaults.
+      responses:
+        "204":
+          description: Configuration reset
+      tags: [App Config]
+
+  "/api/v1/config":
+    post:
+      summary: Save configuration
+      description: Persists the current configuration to storage after a short delay (`saveConfigTimeoutMs`). The request body is ignored.
+      responses:
+        "204":
+          description: Configuration save scheduled
+      tags: [Config Storage]
+
+components:
+  responses:
+    BadRequest:
+      description: |
+        Invalid request body. Possible messages:
+          * `Request body is empty`
+          * `Request body is incomplete`
+          * `Invalid JSON at position <n>: <reason>`
+          * `Request body must be object, got <type>`
+          * `Request body must not be empty`
+          * `Request body must contain at least one known field`
+          * `Field '<name>' must be string, number or boolean, got <type>`
+          * `Duplicate field '<name>'`
+          * `Field '<name>' must be <type>, got <type>`
+          * `Field '<name>' has invalid value '<value>', expected <type>`
+          * `Missing required field '<name>'` / `Missing required fields '<a>', '<b>'`
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+  schemas:
+    ErrorResponse:
+      type: object
+      description: API error response. The error code is the HTTP status code.
+      properties:
+        message:
+          type: string
+          description: Human-readable error description in English, one sentence without a trailing period. Field names and values are quoted with single quotes.
+          example: "Field 'ssid' must be string, got integer"
+      required: [message]
+
+    # ========================= Common entities =========================
+    WifiNetwork:
+      type: object
+      description: Wi-Fi network model used by the scan API.
+      properties:
+        ssid:
+          type: string
+          maxLength: 32
+          example: "HomeWiFi"
+        password:
+          type: string
+          maxLength: 32
+          example: ""
+        rssi:
+          type: integer
+          description: Signal strength in dBm.
+          example: -40
+        encryptionType:
+          type: integer
+          description: Encryption type (enum value from the Wi-Fi library).
+          example: 7
+        channel:
+          type: integer
+          example: 6
+        bssid:
+          type: string
+          maxLength: 32
+          example: "00:11:22:33:44:55"
+        hidden:
+          type: boolean
+          example: false
+      required: [ssid, password, rssi, encryptionType, channel, bssid, hidden]
+
+    # ========================= Request bodies =========================
+    ConnectWifiNetworkRequestData:
+      type: object
+      description: Payload for POST /api/v1/network/connect.
+      properties:
+        ssid:
+          type: string
+          maxLength: 32
+          example: "HomeWiFi"
+        password:
+          type: string
+          maxLength: 32
+          example: "12345678"
+      required: [ssid, password]
+
+    # ========================= Network config =========================
+    UpdateNetworkConfigData:
+      type: object
+      description: Payload for PATCH /api/v1/config/network. All fields are optional, at least one is required.
+      minProperties: 1
+      properties:
+        apSsid:
+          type: string
+          maxLength: 32
+          example: "MyAccessPoint"
+        apPassword:
+          type: string
+          maxLength: 32
+          example: "ap-password"
+        mdnsName:
+          type: string
+          maxLength: 32
+          example: "lumvia"
+        wifiConnectionTimeoutMs:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 4294967295
+          example: 60000
+
+    # ========================= Device LED config =========================
+    UpdateDeviceLedConfigData:
+      type: object
+      description: Payload for PATCH /api/v1/config/deviceled. All fields are optional, at least one is required.
+      minProperties: 1
+      properties:
+        countLed:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 65535
+          example: 8
+        deviceName:
+          type: string
+          maxLength: 32
+          example: "Lumvia"
+
+    # ========================= Telegram bot config =========================
+    UpdateTelegramBotConfigData:
+      type: object
+      description: Payload for PATCH /api/v1/config/telegrambot. All fields are optional, at least one is required.
+      minProperties: 1
+      properties:
+        token:
+          type: string
+          maxLength: 64
+          example: "1234567890:ABCDEF"
+        limitMessage:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 255
+          description: Maximum number of updates fetched per poll.
+          example: 10
+        periodUpdate:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 65535
+          description: Long polling timeout in milliseconds.
+          example: 20000
+
+    # ========================= App config =========================
+    UpdateAppConfigData:
+      type: object
+      description: Payload for PATCH /api/v1/config/app. All fields are optional, at least one is required.
+      minProperties: 1
+      properties:
+        webServerInactivityPeriodMs:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 4294967295
+          example: 300000
+        wifiReconnectPeriodMs:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 4294967295
+          example: 10000
+        applyConfigTimeoutMs:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 4294967295
+          example: 5000
+        saveConfigTimeoutMs:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 4294967295
+          example: 10000
+        holdButtonTimeoutMs:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 4294967295
+          example: 1500
+
+    # ========================= Response payloads =========================
+    ScanWifiNetworkStartedResponse:
+      type: object
+      description: Response body for POST /api/v1/network/scan.
+      properties:
+        scan:
+          type: object
+          properties:
+            started:
+              type: boolean
+              description: Indicates whether the scan was started successfully.
+              example: true
+          required: [started]
+      required: [scan]
+
+    GetScanStatusResponse:
+      type: object
+      description: Response body for GET /api/v1/network/scan while the scan is running or has failed.
+      properties:
+        status:
+          type: object
+          properties:
+            code:
+              type: integer
+              description: |
+                Scan status code (enum ScanState):
+                  * -2 = FAILED
+                  * -1 = RUNNING
+                  * 0 = COMPLETED (not returned here: a completed scan returns the network list instead)
+              enum: [-2, -1, 0]
+              example: -1
+          required: [code]
+      required: [status]
+
+    ScanWifiNetworkResponse:
+      type: object
+      description: Response body for GET /api/v1/network/scan when the scan is complete.
+      properties:
+        networks:
+          type: array
+          items:
+            $ref: "#/components/schemas/WifiNetwork"
+      required: [networks]
+
+    ConnectWifiNetworkStartedResponse:
+      type: object
+      description: Response body for POST /api/v1/network/connect.
+      properties:
+        connect:
+          type: object
+          properties:
+            started:
+              type: boolean
+              description: Indicates whether the connection attempt was initiated.
+              example: true
+          required: [started]
+      required: [connect]
+
+    GetWifiStatusResponse:
+      type: object
+      description: Response body for GET /api/v1/network/connect.
+      properties:
+        status:
+          type: object
+          properties:
+            code:
+              type: integer
+              description: |
+                Connection state code (enum ConnState):
+                  * 255 = WL_NO_SHIELD
+                  * 0 = WL_IDLE_STATUS
+                  * 1 = WL_NO_SSID_AVAIL
+                  * 2 = WL_SCAN_COMPLETED
+                  * 3 = WL_CONNECTED
+                  * 4 = WL_CONNECT_FAILED
+                  * 5 = WL_CONNECTION_LOST
+                  * 6 = WL_WRONG_PASSWORD
+                  * 7 = WL_DISCONNECTED
+              enum: [255, 0, 1, 2, 3, 4, 5, 6, 7]
+              example: 3
+          required: [code]
+      required: [status]
+
+    GetNetworkConfigResponse:
+      type: object
+      description: Response body for GET /api/v1/config/network.
+      properties:
+        config:
+          type: object
+          properties:
+            ssid:
+              type: string
+              maxLength: 32
+              example: "HomeWiFi"
+            password:
+              type: string
+              maxLength: 32
+              example: "12345678"
+            apSsid:
+              type: string
+              maxLength: 32
+              example: "MyAccessPoint"
+            apPassword:
+              type: string
+              maxLength: 32
+              example: "ap-password"
+            mdnsName:
+              type: string
+              maxLength: 32
+              example: "lumvia"
+            wifiConnectionTimeoutMs:
+              type: integer
+              format: int64
+              minimum: 0
+              maximum: 4294967295
+              example: 60000
+          required: [ssid, password, apSsid, apPassword, mdnsName, wifiConnectionTimeoutMs]
+      required: [config]
+
+    GetDeviceLedConfigResponse:
+      type: object
+      description: Response body for GET /api/v1/config/deviceled.
+      properties:
+        config:
+          type: object
+          properties:
+            pin:
+              type: integer
+              format: int32
+              minimum: 0
+              maximum: 255
+              example: 2
+            countLed:
+              type: integer
+              format: int32
+              minimum: 0
+              maximum: 65535
+              example: 8
+            deviceName:
+              type: string
+              maxLength: 32
+              example: "Lumvia"
+          required: [pin, countLed, deviceName]
+      required: [config]
+
+    GetTelegramBotConfigResponse:
+      type: object
+      description: Response body for GET /api/v1/config/telegrambot.
+      properties:
+        config:
+          type: object
+          properties:
+            token:
+              type: string
+              maxLength: 64
+              example: "1234567890:ABCDEF"
+            limitMessage:
+              type: integer
+              format: int32
+              minimum: 0
+              maximum: 255
+              example: 10
+            periodUpdate:
+              type: integer
+              format: int32
+              minimum: 0
+              maximum: 65535
+              description: Long polling timeout in milliseconds.
+              example: 20000
+          required: [token, limitMessage, periodUpdate]
+      required: [config]
+
+    GetAppConfigResponse:
+      type: object
+      description: Response body for GET /api/v1/config/app.
+      properties:
+        config:
+          type: object
+          properties:
+            webServerInactivityPeriodMs:
+              type: integer
+              format: int64
+              minimum: 0
+              maximum: 4294967295
+              example: 300000
+            wifiReconnectPeriodMs:
+              type: integer
+              format: int64
+              minimum: 0
+              maximum: 4294967295
+              example: 10000
+            applyConfigTimeoutMs:
+              type: integer
+              format: int64
+              minimum: 0
+              maximum: 4294967295
+              example: 5000
+            saveConfigTimeoutMs:
+              type: integer
+              format: int64
+              minimum: 0
+              maximum: 4294967295
+              example: 10000
+            holdButtonTimeoutMs:
+              type: integer
+              format: int64
+              minimum: 0
+              maximum: 4294967295
+              example: 1500
+            buttonPin:
+              type: integer
+              format: int32
+              minimum: 0
+              maximum: 255
+              example: 0
+          required: [webServerInactivityPeriodMs, wifiReconnectPeriodMs, applyConfigTimeoutMs, saveConfigTimeoutMs, holdButtonTimeoutMs, buttonPin]
+      required: [config]

@@ -25,7 +25,7 @@ async function request<T>(method: "GET" | "POST", path: string, data?: object): 
   const res = await fetch(`${__API_URL__}/api/v1${path}`, {
     method,
     headers: data ? { "Content-Type": "application/json" } : undefined,
-    body: data && JSON.stringify({ data }),
+    body: data && JSON.stringify(data),
   }).catch(() => {
     throw new Error("Can't reach the device.");
   });

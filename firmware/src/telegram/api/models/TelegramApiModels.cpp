@@ -1,0 +1,66 @@
+#include "TelegramApiModels.h"
+
+namespace api::telegram
+{
+    /*===================================== UpdateLedDevice =======================================================*/
+
+    std::unique_ptr<json::parse::Result> UpdateLedDeviceRequest::fromJson(const gson::Entry &json)
+    {
+        auto success = std::make_unique<json::parse::Success<UpdateLedDeviceRequest>>();
+        UpdateLedDeviceRequest &request = success->result;
+
+        auto error = json::parse::parse(json, {JSON_FIELD(request, command),
+                                               JSON_FIELD(request, id),
+                                               JSON_FIELD(request, color),
+                                               JSON_FIELD(request, status)});
+        if (error)
+        {
+            return error;
+        }
+        return success;
+    }
+
+    /*===================================== GetInfoLedDevice ==========================================================*/
+
+    namespace GetInfoLedDeviceResponseKey
+    {
+        constexpr const char *INFO = "info";
+    }
+
+    GetInfoLedDeviceResponse::GetInfoLedDeviceResponse(const char *name, const char *mdnsName, ModelBaseResponse &&base) : ModelBaseResponse(std::move(base)), name(name), mdnsName(mdnsName) {}
+
+    gson::Str GetInfoLedDeviceResponse::toJson() const
+    {
+        using namespace GetInfoLedDeviceResponseKey;
+        gson::Str j;
+        j += ModelBaseResponse::toJson();
+        j[INFO]('{');
+        j += json::serialization::serialization({JSON_FIELD(*this, name),
+                                                 JSON_FIELD(*this, mdnsName)});
+        j('}');
+        return j;
+    }
+
+    /*===================================== GetStateLedDevice ==========================================================*/
+
+    namespace GetStateLedDeviceResponseKey
+    {
+        constexpr const char *STATE = "state";
+    }
+
+    GetStateLedDeviceResponse::GetStateLedDeviceResponse(const char *color, const bool status, ModelBaseResponse &&base) : ModelBaseResponse(std::move(base)), color(color), status(status) {}
+
+    gson::Str GetStateLedDeviceResponse::toJson() const
+    {
+        using namespace GetStateLedDeviceResponseKey;
+        gson::Str j;
+        j += ModelBaseResponse::toJson();
+        j[STATE]('{');
+        j += json::serialization::serialization({JSON_FIELD(*this, color),
+                                                 JSON_FIELD(*this, status)});
+        j('}');
+        return j;
+    }
+
+    /*========================================= other ==========================================================*/
+}

@@ -1,0 +1,167 @@
+asyncapi: 3.0.0
+info:
+  title: "Lumvia: mainApp ⇄ firmware (Telegram)"
+  version: 1.0.0
+  description: |
+    mainApp sends commands to devices through a Telegram chat; devices reply in the same chat.
+    Each message text is a JSON object.
+
+    Routing: a device handles a command only if `id` is its MAC address
+    or `FF:FF:FF:FF:FF:FF` (all devices). Other messages are ignored without a reply,
+    as are messages that are not a JSON object with string fields `command` and `id`.
+    `FF:FF:FF:FF:FF:FF` is meant for `scan` (device discovery); other commands also work with it.
+
+    JSON parsing rules are the same as in the HTTP API
+    (`../configapp-firmware/openapi.yaml`).
+
+servers:
+  telegram:
+    host: api.telegram.org
+    protocol: https
+    description: Telegram Bot API. The device uses long polling (`getUpdates`) and `sendMessage`.
+
+channels:
+  chat:
+    address: null
+    description: Telegram chat or channel where the device bot is a member.
+    messages:
+      scan:
+        $ref: "#/components/messages/scan"
+      state:
+        $ref: "#/components/messages/state"
+      update:
+        $ref: "#/components/messages/update"
+      scanReply:
+        $ref: "#/components/messages/scanReply"
+      stateReply:
+        $ref: "#/components/messages/stateReply"
+      error:
+        $ref: "#/components/messages/error"
+
+operations:
+  receiveCommand:
+    action: receive
+    channel:
+      $ref: "#/channels/chat"
+    summary: Device receives a command.
+    messages:
+      - $ref: "#/channels/chat/messages/scan"
+      - $ref: "#/channels/chat/messages/state"
+      - $ref: "#/channels/chat/messages/update"
+
+  sendReply:
+    action: send
+    channel:
+      $ref: "#/channels/chat"
+    summary: Device replies to a command. `update` has no reply on success.
+    messages:
+      - $ref: "#/channels/chat/messages/scanReply"
+      - $ref: "#/channels/chat/messages/stateReply"
+      - $ref: "#/channels/chat/messages/error"
+
+components:
+  messages:
+    # ========================= Commands =========================
+    scan:
+      summary: Get device name and mDNS name.
+      payload:
+        type: object
+        required: [command, id]
+        properties:
+          command: { const: scan }
+          id: { $ref: "#/components/schemas/mac" }
+      examples:
+        - payload: { command: scan, id: "FF:FF:FF:FF:FF:FF" }
+
+    state:
+      summary: Get LED color and power state.
+      payload:
+        type: object
+        required: [command, id]
+        properties:
+          command: { const: state }
+          id: { $ref: "#/components/schemas/mac" }
+      examples:
+        - payload: { command: state, id: "AA:BB:CC:DD:EE:FF" }
+
+    update:
+      summary: Set LED color and power state.
+      payload:
+        type: object
+        required: [command, id, color, status]
+        properties:
+          command: { const: update }
+          id: { $ref: "#/components/schemas/mac" }
+          color:
+            type: string
+            pattern: "^#?[0-9a-fA-F]{6}$"
+            description: RGB hex color, `#` is optional.
+          status:
+            type: boolean
+            description: "`true` = on, `false` = off."
+      examples:
+        - payload: { command: update, id: "AA:BB:CC:DD:EE:FF", color: "#ff0000", status: true }
+
+    # ========================= Replies =========================
+    # Every reply is a flat object: `ok`, `code`, `command`, `id`, then the reply data.
+    # `id` is the MAC of the replying device, also when the command was sent to all devices.
+    scanReply:
+      summary: Reply to `scan`.
+      payload:
+        type: object
+        required: [ok, code, command, id, info]
+        properties:
+          ok: { const: true }
+          code: { const: 200 }
+          command: { const: scan }
+          id: { $ref: "#/components/schemas/mac" }
+          info:
+            type: object
+            required: [name, mdnsName]
+            properties:
+              name: { type: string }
+              mdnsName: { type: string }
+      examples:
+        - payload: { ok: true, code: 200, command: scan, id: "AA:BB:CC:DD:EE:FF", info: { name: Led, mdnsName: lumvia } }
+
+    stateReply:
+      summary: Reply to `state`.
+      payload:
+        type: object
+        required: [ok, code, command, id, state]
+        properties:
+          ok: { const: true }
+          code: { const: 200 }
+          command: { const: state }
+          id: { $ref: "#/components/schemas/mac" }
+          state:
+            type: object
+            required: [color, status]
+            properties:
+              color: { type: string, pattern: "^#[0-9a-f]{6}$" }
+              status: { type: boolean }
+      examples:
+        - payload: { ok: true, code: 200, command: state, id: "AA:BB:CC:DD:EE:FF", state: { color: "#ff0000", status: true } }
+
+    error:
+      summary: "Error: `400` the command fields are invalid, `404` unknown command."
+      description: |
+        `command` is the command from the request. Error messages are the same as in the HTTP API
+        (`../configapp-firmware/openapi.yaml`, `BadRequest`).
+      payload:
+        type: object
+        required: [ok, code, command, id, message]
+        properties:
+          ok: { const: false }
+          code: { type: integer, enum: [400, 404] }
+          command: { type: string }
+          id: { $ref: "#/components/schemas/mac" }
+          message: { type: string }
+      examples:
+        - payload: { ok: false, code: 404, command: reboot, id: "AA:BB:CC:DD:EE:FF", message: "Unknown command 'reboot'" }
+        - payload: { ok: false, code: 400, command: update, id: "AA:BB:CC:DD:EE:FF", message: "Missing required field 'status'" }
+
+  schemas:
+    mac:
+      type: string
+      description: MAC address, e.g. `AA:BB:CC:DD:EE:FF`. In commands `FF:FF:FF:FF:FF:FF` means all devices.
