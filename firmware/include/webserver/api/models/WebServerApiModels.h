@@ -97,11 +97,11 @@ namespace api::webserver
     class UpdateAppConfigRequest final : public ModelBaseRequest
     {
     public:
-        std::optional<uint32_t> webServerInactivityPeriodMs;
         std::optional<uint32_t> wifiReconnectPeriodMs;
         std::optional<uint32_t> applyConfigTimeoutMs;
         std::optional<uint32_t> saveConfigTimeoutMs;
-        std::optional<uint32_t> holdButtonTimeoutMs;
+        std::optional<uint32_t> configInactivityTimeoutMs;
+        std::optional<uint32_t> configFirstVisitTimeoutMs;
         static std::unique_ptr<json::parse::Result> fromJson(const gson::Entry &json);
     };
 
@@ -146,14 +146,14 @@ namespace api::webserver
     class GetAppConfigResponse final : public ModelBaseResponse
     {
     public:
-        uint32_t webServerInactivityPeriodMs;
         uint32_t wifiReconnectPeriodMs;
         uint32_t applyConfigTimeoutMs;
         uint32_t saveConfigTimeoutMs;
-        uint32_t holdButtonTimeoutMs;
+        uint32_t configInactivityTimeoutMs;
+        uint32_t configFirstVisitTimeoutMs;
         uint8_t buttonPin;
-        GetAppConfigResponse(uint32_t webServerInactivityPeriodMs, uint32_t wifiReconnectPeriodMs,
-                             uint32_t applyConfigTimeoutMs, uint32_t saveConfigTimeoutMs, uint32_t holdButtonTimeoutMs, uint8_t buttonPin, ModelBaseResponse &&base);
+        GetAppConfigResponse(uint32_t wifiReconnectPeriodMs, uint32_t applyConfigTimeoutMs, uint32_t saveConfigTimeoutMs,
+                             uint32_t configInactivityTimeoutMs, uint32_t configFirstVisitTimeoutMs, uint8_t buttonPin, ModelBaseResponse &&base);
         gson::Str toJson() const;
     };
 

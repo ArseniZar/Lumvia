@@ -10,11 +10,8 @@ WebServer::WebServer(Logger &logger, int port)
     : logger(logger),
       server(port),
       serverRunning(false),
-      lastUserRequestTime(0),
-      lastSystemRequestTime(0),
-      lastCaptiveRequestTime(0),
+      lastHeartbeatTime(0),
       captivePortal(false),
-      redirectUri(F("")),
       handlers()
 {
     MDNS.addService(F("http"), F("tcp"), port);
@@ -25,6 +22,12 @@ void WebServer::begin()
     handlers[{"/", HTTPMethod::GET}] = [this](ghttp::ServerBase::Request &request)
     {
         this->handleRoot();
+    };
+
+    // configApp calls this periodically while the page is visible to the user
+    handlers[{"/api/v1/heartbeat", HTTPMethod::POST}] = [this](ghttp::ServerBase::Request &request)
+    {
+        this->handleHeartbeat();
     };
 
     server.useCors(true);
@@ -42,29 +45,20 @@ void WebServer::begin()
         });
 
         if (parseMethod(request.method()) == HTTPMethod::OPTIONS) {
-            ghttp::ServerBase::Headers headers(200);
+            ghttp::ServerBase::Headers headers(204);
             headers.add(F("Access-Control-Allow-Headers"), F("Content-Type"));
             server.beginResponse(headers);
-            server.send(204);
+            server.send(Text(""));
             return;
         }
 
         auto it = handlers.find({request.path().c_str(), parseMethod(request.method())});
 
         if (it != handlers.end()) {
-            const auto type = it->first.getType();
-            
-            if (type == EndpointType::User) {
-                this->lastUserRequestTime = millis();
-            } else if (type == EndpointType::System) {
-                this->lastSystemRequestTime = millis();
-            }
-
             it->second(request);
-        } 
-        else 
-        {   
-            this->lastCaptiveRequestTime = millis();
+        }
+        else
+        {
             this->handleNotFound(request);
         } });
 }
@@ -74,7 +68,6 @@ void WebServer::start()
     logger.log(LOG_INFO, F("(WebServer::start) Starting Web Server..."));
     server.begin();
     serverRunning = true;
-    lastUserRequestTime = millis();
 
     logger.log(LOG_INFO, F("(WebServer::start) Web Server started successfully"));
 }
@@ -82,7 +75,13 @@ void WebServer::start()
 void WebServer::handleRoot()
 {
     logger.log(LOG_DEBUG, F("(WebServer::handleRoot) Handling root page request"));
-    server.sendFile_P(index_html, "text/html", true); 
+    server.sendFile_P(index_html, "text/html", true);
+}
+
+void WebServer::handleHeartbeat()
+{
+    lastHeartbeatTime = millis();
+    server.send(204);
 }
 
 void WebServer::handleNotFound(const ghttp::ServerBase::Request &request)
@@ -104,15 +103,19 @@ void WebServer::handleNotFound(const ghttp::ServerBase::Request &request)
             return;
         }
 
+        WiFiClient *client = static_cast<WiFiClient *>(server.client());
+        const IPAddress localIp = client->localIP();
+        char location[32];
+        snprintf_P(location, sizeof(location), PSTR("http://%u.%u.%u.%u:%u/"), localIp[0], localIp[1], localIp[2], localIp[3], client->localPort());
+
         logger.log(LOG_WARN, [&]() -> String128
-                   {String128 buf; buf.add(F("(WebServer::handleNotFound) Captive redirect, path: '")); buf.add(path.c_str()); buf.add('\''); return buf; });
+                   {String128 buf; buf.add(F("(WebServer::handleNotFound) Captive redirect, path: '")); buf.add(path.c_str()); buf.add(F("', location: '")); buf.add(location); buf.add('\''); return buf; });
 
         ghttp::ServerBase::Headers headers(302);
-        headers.add(F("Location"), Text(redirectUri));
+        headers.add(F("Location"), Text(location));
         headers.add(F("Connection"), F("close"));
-        headers.add(F("Cache-Control"), F("public, max-age=60")); //TODO проверить, нужно ли кешировать редирект
         server.beginResponse(headers);
-        server.send(302);
+        server.send(Text(""));
         return;
     }
 
@@ -143,18 +146,13 @@ bool WebServer::isRunning() const
     return serverRunning;
 }
 
-void WebServer::startCaptivePortal(const char *apIpAddress)
+void WebServer::startCaptivePortal()
 {
     logger.log(LOG_DEBUG, F("(WebServer::startCaptivePortal) Starting Captive Portal..."));
 
     captivePortal = true;
-    redirectUri.clear();
-    redirectUri.add(F("http://"));
-    redirectUri.add(apIpAddress);
-    redirectUri.add(F("/"));
 
-    logger.log(LOG_INFO, [&]() -> String128
-               { String128 buf; buf = F("(WebServer::startCaptivePortal) Captive Portal started successfully, redirectUri: '"); buf.add(redirectUri); buf.add('\''); return buf; });
+    logger.log(LOG_INFO, F("(WebServer::startCaptivePortal) Captive Portal started successfully"));
 }
 
 void WebServer::stopCaptivePortal()
@@ -176,17 +174,7 @@ void WebServer::applyConfig(const WebServerConfig &config)
     logger.log(LOG_DEBUG, F("(WebServer::applyConfig) Unchanged: all"));
 }
 
-uint32_t WebServer::getLastUserRequestTime() const
+uint32_t WebServer::getLastHeartbeatTime() const
 {
-    return lastUserRequestTime;
-}
-
-uint32_t WebServer::getLastSystemRequestTime() const
-{
-    return lastSystemRequestTime;
-}
-
-uint32_t WebServer::getLastCaptiveRequestTime() const
-{
-    return lastCaptiveRequestTime;
+    return lastHeartbeatTime;
 }

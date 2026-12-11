@@ -47,6 +47,8 @@ info:
 tags:
   - name: UI
     description: Web interface endpoints.
+  - name: Session
+    description: Config page presence tracking.
   - name: Network
     description: Wi-Fi scan and connection endpoints.
   - name: Network Config
@@ -81,6 +83,20 @@ paths:
               schema:
                 type: string
       tags: [UI]
+
+  "/api/v1/heartbeat":
+    post:
+      summary: Report that the config page is open
+      description: |
+        configApp calls this periodically while the page is visible to the user.
+        In CONFIG mode the device keeps the access point up while heartbeats arrive
+        and leaves CONFIG `configInactivityTimeoutMs` after the last one (if Wi-Fi is connected).
+        If no heartbeat arrives after entering CONFIG, the device waits `configFirstVisitTimeoutMs`.
+        Other endpoints do not count as page activity. The request body is ignored.
+      responses:
+        "204":
+          description: Heartbeat accepted
+      tags: [Session]
 
   "/api/v1/network/scan":
     post:
@@ -442,12 +458,6 @@ components:
       description: Payload for PATCH /api/v1/config/app. All fields are optional, at least one is required.
       minProperties: 1
       properties:
-        webServerInactivityPeriodMs:
-          type: integer
-          format: int64
-          minimum: 0
-          maximum: 4294967295
-          example: 300000
         wifiReconnectPeriodMs:
           type: integer
           format: int64
@@ -466,12 +476,20 @@ components:
           minimum: 0
           maximum: 4294967295
           example: 10000
-        holdButtonTimeoutMs:
+        configInactivityTimeoutMs:
           type: integer
           format: int64
           minimum: 0
           maximum: 4294967295
-          example: 1500
+          description: How long CONFIG mode waits after the config page stopped sending heartbeats (ms).
+          example: 15000
+        configFirstVisitTimeoutMs:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 4294967295
+          description: How long CONFIG mode waits for the first visit of the config page (ms).
+          example: 30000
 
     # ========================= Response payloads =========================
     ScanWifiNetworkStartedResponse:
@@ -652,12 +670,6 @@ components:
         config:
           type: object
           properties:
-            webServerInactivityPeriodMs:
-              type: integer
-              format: int64
-              minimum: 0
-              maximum: 4294967295
-              example: 300000
             wifiReconnectPeriodMs:
               type: integer
               format: int64
@@ -676,17 +688,25 @@ components:
               minimum: 0
               maximum: 4294967295
               example: 10000
-            holdButtonTimeoutMs:
+            configInactivityTimeoutMs:
               type: integer
               format: int64
               minimum: 0
               maximum: 4294967295
-              example: 1500
+              description: How long CONFIG mode waits after the config page stopped sending heartbeats (ms).
+              example: 15000
+            configFirstVisitTimeoutMs:
+              type: integer
+              format: int64
+              minimum: 0
+              maximum: 4294967295
+              description: How long CONFIG mode waits for the first visit of the config page (ms).
+              example: 30000
             buttonPin:
               type: integer
               format: int32
               minimum: 0
               maximum: 255
               example: 0
-          required: [webServerInactivityPeriodMs, wifiReconnectPeriodMs, applyConfigTimeoutMs, saveConfigTimeoutMs, holdButtonTimeoutMs, buttonPin]
+          required: [wifiReconnectPeriodMs, applyConfigTimeoutMs, saveConfigTimeoutMs, configInactivityTimeoutMs, configFirstVisitTimeoutMs, buttonPin]
       required: [config]

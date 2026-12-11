@@ -45,15 +45,16 @@ const WebServerConfig& DEFAULT_WEBSERVER_CONFIG = WebServerConfig::defaultConfig
 
 
 // Base Application System configuration:
-// webServerInactivityPeriodMs - Portal inactivity timeout before shut down (ms)
 // wifiReconnectPeriodMs       - Delay between Wi-Fi reconnection attempts (ms)
 // applyConfigTimeoutMs        - Debounce delay before applying config changes (ms)
 // saveConfigTimeoutMs         - Debounce delay before saving config to non-volatile storage (ms)
+// configInactivityTimeoutMs   - How long CONFIG waits after the config page stopped sending heartbeats (ms)
+// configFirstVisitTimeoutMs   - How long CONFIG waits for the first visit of the config page (ms)
 const AppConfig& DEFAULT_APP_CONFIG = AppConfig::defaultConfig(
-    120000UL, // Web Server Inactivity Period (ms)
     30000UL, // Wi-Fi Reconnect Period (ms)
     4000UL,   // Apply Config Timeout (ms)
     2000UL,    // Save Config Timeout (ms)
-    20000UL,   // Hold Button Timeout (ms),
+    15000UL,   // Config Inactivity Timeout (ms)
+    30000UL,   // Config First Visit Timeout (ms)
     4        // Button Pin (GPIO)
 );

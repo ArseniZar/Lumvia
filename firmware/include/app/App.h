@@ -7,6 +7,7 @@
 #include <uButton.h>
 
 #include "AppMode.h"
+#include "StateManager.h"
 #include "Logger.h"
 #include "ConfigManager.h"
 #include "MacAddress.h"
@@ -15,10 +16,7 @@
 #include "TelegramBot.h"
 #include "WebServer.h"
 #include "AppConfigModels.h"
-
-#ifndef WEBSERVER_INACTIVITY_PERIOD_MS
-#define WEBSERVER_INACTIVITY_PERIOD_MS 180000
-#endif
+#include "utils/OptionalUtils.h"
 
 #ifndef WIFI_RECONNECT_PERIOD_MS
 #define WIFI_RECONNECT_PERIOD_MS 120000
@@ -32,14 +30,13 @@
 #define SAVE_CONFIG_TIMEOUT_MS 2000
 #endif
 
-#ifndef HOLD_BUTTON_TIMEOUT_MS
-#define HOLD_BUTTON_TIMEOUT_MS 30000
+#ifndef CONFIG_INACTIVITY_TIMEOUT_MS
+#define CONFIG_INACTIVITY_TIMEOUT_MS 15000
 #endif
 
-#ifndef LOGGER_DEBUG_MODE
-#define LOGGER_DEBUG_MODE 1
+#ifndef CONFIG_FIRST_VISIT_TIMEOUT_MS
+#define CONFIG_FIRST_VISIT_TIMEOUT_MS 30000
 #endif
-
 
 class App
 {
@@ -50,9 +47,7 @@ public:
     void update();
 
 private:
-    App();    
-    AppMode mode;
-    void startMode(AppMode newMode);
+    App();
 
     using DeviceLedConfigPair = ConfigPair<DeviceLedConfig, DeviceLedRuntimeConfig>;
     using NetworkConfigPair = ConfigPair<NetworkConfig, NetworkRuntimeConfig>;
@@ -68,16 +63,22 @@ private:
     TelegramBot &bot;
     DeviceLed<NeoBrgFeature, NeoEsp8266Dma800KbpsMethod> device;
 
-    uint32_t webServerInactivityPeriodMs;
+    StateManager<AppMode> modes;
+
     GTimer<millis> wifiReconnectTimer;
     GTimer<millis> applyConfigTimer;
     GTimer<millis> saveConfigTimer;
-    GTimer<millis> buttonHoldTimer;
+    uint32_t configInactivityTimeoutMs;
+    uint32_t configFirstVisitTimeoutMs;
 
     uButton button; 
 
     void applyConfig(const AppConfig &config);
     void registerCommands();
     void registerEndpoints();
+    void registerModes();
+
+    bool isWifiConnected();
+    bool isUserActive();
 };
 #endif // APP_H

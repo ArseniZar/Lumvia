@@ -183,11 +183,11 @@ namespace api::webserver
         auto success = std::make_unique<json::parse::Success<UpdateAppConfigRequest>>();
         UpdateAppConfigRequest &request = success->result;
 
-        auto error = json::parse::parse(json, {JSON_FIELD(request, webServerInactivityPeriodMs),
-                                               JSON_FIELD(request, wifiReconnectPeriodMs),
+        auto error = json::parse::parse(json, {JSON_FIELD(request, wifiReconnectPeriodMs),
                                                JSON_FIELD(request, applyConfigTimeoutMs),
                                                JSON_FIELD(request, saveConfigTimeoutMs),
-                                               JSON_FIELD(request, holdButtonTimeoutMs)});
+                                               JSON_FIELD(request, configInactivityTimeoutMs),
+                                               JSON_FIELD(request, configFirstVisitTimeoutMs)});
         if (error)
         {
             return error;
@@ -278,13 +278,13 @@ namespace api::webserver
     }
 
 
-    GetAppConfigResponse::GetAppConfigResponse(uint32_t webServerInactivityPeriodMs, uint32_t wifiReconnectPeriodMs,
-                                               uint32_t applyConfigTimeoutMs, uint32_t saveConfigTimeoutMs,
-                                               uint32_t holdButtonTimeoutMs, uint8_t buttonPin,
+    GetAppConfigResponse::GetAppConfigResponse(uint32_t wifiReconnectPeriodMs, uint32_t applyConfigTimeoutMs,
+                                               uint32_t saveConfigTimeoutMs, uint32_t configInactivityTimeoutMs,
+                                               uint32_t configFirstVisitTimeoutMs, uint8_t buttonPin,
                                                ModelBaseResponse &&base)
-        : ModelBaseResponse(std::move(base)), webServerInactivityPeriodMs(webServerInactivityPeriodMs),
-          wifiReconnectPeriodMs(wifiReconnectPeriodMs), applyConfigTimeoutMs(applyConfigTimeoutMs),
-          saveConfigTimeoutMs(saveConfigTimeoutMs), holdButtonTimeoutMs(holdButtonTimeoutMs),
+        : ModelBaseResponse(std::move(base)), wifiReconnectPeriodMs(wifiReconnectPeriodMs),
+          applyConfigTimeoutMs(applyConfigTimeoutMs), saveConfigTimeoutMs(saveConfigTimeoutMs),
+          configInactivityTimeoutMs(configInactivityTimeoutMs), configFirstVisitTimeoutMs(configFirstVisitTimeoutMs),
           buttonPin(buttonPin) {}
 
     gson::Str GetAppConfigResponse::toJson() const
@@ -293,11 +293,11 @@ namespace api::webserver
         gson::Str j;
         j += ModelBaseResponse::toJson();
         j[CONFIG]('{');
-        j += json::serialization::serialization({JSON_FIELD(*this, webServerInactivityPeriodMs),
-                                                 JSON_FIELD(*this, wifiReconnectPeriodMs),
+        j += json::serialization::serialization({JSON_FIELD(*this, wifiReconnectPeriodMs),
                                                  JSON_FIELD(*this, applyConfigTimeoutMs),
                                                  JSON_FIELD(*this, saveConfigTimeoutMs),
-                                                 JSON_FIELD(*this, holdButtonTimeoutMs),
+                                                 JSON_FIELD(*this, configInactivityTimeoutMs),
+                                                 JSON_FIELD(*this, configFirstVisitTimeoutMs),
                                                  JSON_FIELD(*this, buttonPin)});
         j('}');
         return j;

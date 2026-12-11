@@ -1,8 +1,6 @@
 #include "App.h"
-#include "utils/OptionalUtils.h"
 
-App::App() : mode(AppMode::WORK),
-             logger(Logger::init()),
+App::App() : logger(Logger::init()),
              config(ConfigManager<DeviceLedConfigPair, NetworkConfigPair, TelegramBotConfigPair, WebServerConfigPair, AppConfigPair>::init(logger)),
              network(NetworkManager::init(logger)),
              server(WebServer::init(logger, config.getConfig<WebServerConfig>().port)),
@@ -10,11 +8,13 @@ App::App() : mode(AppMode::WORK),
              bot(TelegramBot::init(logger, mac)),
              device(logger, mac, config.getConfig<DeviceLedConfig>().pin, config.getConfig<DeviceLedConfig>().countLed),
 
-             webServerInactivityPeriodMs(WEBSERVER_INACTIVITY_PERIOD_MS),
+             modes(logger),
+
              wifiReconnectTimer(WIFI_RECONNECT_PERIOD_MS, false, GTMode::Interval),
              applyConfigTimer(APPLY_CONFIG_TIMEOUT_MS, false, GTMode::Overflow),
              saveConfigTimer(SAVE_CONFIG_TIMEOUT_MS, false, GTMode::Timeout),
-             buttonHoldTimer(HOLD_BUTTON_TIMEOUT_MS, false, GTMode::Timeout),
+             configInactivityTimeoutMs(CONFIG_INACTIVITY_TIMEOUT_MS),
+             configFirstVisitTimeoutMs(CONFIG_FIRST_VISIT_TIMEOUT_MS),
 
              button(config.getConfig<AppConfig>().buttonPin, INPUT_PULLUP)
 
@@ -46,6 +46,8 @@ void App::begin()
     registerCommands();
     bot.begin();
 
+    registerModes();
+
     this->applyConfig(config.getConfig<AppConfig>());
 }
 
@@ -53,34 +55,7 @@ void App::start()
 {
     network.startMDNS();
     server.start();
-}
-
-void App::startMode(AppMode newMode)
-{
-    if (mode == newMode)
-        return;
-
-    switch (newMode)
-    {
-    case AppMode::WORK:
-    {
-        mode = AppMode::WORK;
-        server.stopCaptivePortal();
-        network.stopDNS();
-        network.stopAP();
-        wifiReconnectTimer.stop();
-        return;
-    }
-    case AppMode::CONFIG:
-    {
-        mode = AppMode::CONFIG;
-        network.startAP();
-        network.startDNS();
-        server.startCaptivePortal(network.getAPIpAddress().toString().c_str());
-        wifiReconnectTimer.start();
-        return;
-    }
-    }
+    modes.start(AppMode::WORK);
 }
 
 void App::update()
@@ -89,58 +64,7 @@ void App::update()
     server.tick();
     button.tick();
 
-    const bool isWifiConnected = (network.getStatusWifi() == ConnState::WL_CONNECTED);
-    const bool isServerInactive = ((millis() - server.getLastSystemRequestTime()) > webServerInactivityPeriodMs);
-
-    if (mode == AppMode::WORK)
-    {
-        if (button.hold())
-        {
-            buttonHoldTimer.start();
-            startMode(AppMode::CONFIG);
-        }
-        else if (!isWifiConnected)
-        {
-            startMode(AppMode::CONFIG);
-        }
-    }
-    else if (mode == AppMode::CONFIG)
-    {
-        const bool buttonHoldTimerCheck = (!buttonHoldTimer.running() || buttonHoldTimer.tick());
-        const bool applyConfigTimerCheck = (!applyConfigTimer.running() || applyConfigTimer.tick());
-
-        if (isWifiConnected && isServerInactive && buttonHoldTimerCheck && applyConfigTimerCheck)
-        {
-            startMode(AppMode::WORK);
-        }
-    }
-
-    if (this->mode == AppMode::WORK)
-    {
-        bot.tick();
-    }
-    else if (mode == AppMode::CONFIG)
-    {
-        if (!isWifiConnected && isServerInactive && wifiReconnectTimer.tick())
-        {
-            const auto &networkConfig = config.getConfig<NetworkConfig>();
-            network.attemptConnectionAsync(networkConfig.ssid, networkConfig.password);
-        }
-
-        if (isWifiConnected)
-        {
-            auto networkConfig = config.getConfig<NetworkConfig>();
-            const bool ssidChanged = (strcmp(network.getSsid(), networkConfig.ssid.c_str()) != 0);
-            const bool passChanged = (strcmp(network.getPass(), networkConfig.password.c_str()) != 0);
-
-            if (ssidChanged || passChanged)
-            {
-                networkConfig.ssid = network.getSsid();
-                networkConfig.password = network.getPass();
-                config.updateConfig(networkConfig);
-            }
-        }
-    }
+    modes.tick();
 
     if (applyConfigTimer.tick())
     {
@@ -158,18 +82,81 @@ void App::update()
     }
 }
 
+void App::registerModes()
+{
+    modes.onEnter(AppMode::CONFIG, [this]()
+                  {
+                      logger.log(LOG_INFO, F("(App::registerModes) Entering CONFIG mode"));
+                      network.startAP();
+                      network.startDNS();
+                      server.startCaptivePortal();
+                      wifiReconnectTimer.start();
+                  });
+
+    modes.onTick(AppMode::CONFIG, [this]()
+                 {
+                     const bool wifiConnected = isWifiConnected();
+
+                     if (!wifiConnected && !isUserActive() && wifiReconnectTimer.tick())
+                     {
+                         const auto &networkConfig = config.getConfig<NetworkConfig>();
+                         network.attemptConnectionAsync(networkConfig.ssid, networkConfig.password);
+                     }
+
+                     if (wifiConnected)
+                     {
+                         auto networkConfig = config.getConfig<NetworkConfig>();
+                         const bool ssidChanged = (strcmp(network.getSsid(), networkConfig.ssid.c_str()) != 0);
+                         const bool passChanged = (strcmp(network.getPass(), networkConfig.password.c_str()) != 0);
+
+                         if (ssidChanged || passChanged)
+                         {
+                             networkConfig.ssid = network.getSsid();
+                             networkConfig.password = network.getPass();
+                             config.updateConfig(networkConfig);
+                         }
+                     }
+                 });
+
+    modes.onExit(AppMode::CONFIG, [this]()
+                 {
+                     logger.log(LOG_INFO, F("(App::registerModes) Leaving CONFIG mode"));
+                     server.stopCaptivePortal();
+                     network.stopDNS();
+                     network.stopAP();
+                     wifiReconnectTimer.stop();
+                 });
+
+    modes.onTick(AppMode::WORK, [this]()
+                 { bot.tick(); });
+
+    modes.addTransition(AppMode::WORK, AppMode::CONFIG, [this]()
+                        { return button.hold() || !isWifiConnected(); });
+
+    modes.addTransition(AppMode::CONFIG, AppMode::WORK, [this]()
+                        {
+                            const bool applyConfigTimerCheck = (!applyConfigTimer.running() || applyConfigTimer.tick());
+                            return isWifiConnected() && !isUserActive() && applyConfigTimerCheck; });
+}
+
+bool App::isWifiConnected()
+{
+    return network.getStatusWifi() == ConnState::WL_CONNECTED;
+}
+
+bool App::isUserActive()
+{
+    const uint32_t sinceEntered = modes.getTimeInState();
+    const uint32_t sinceHeartbeat = millis() - server.getLastHeartbeatTime();
+
+    if (sinceHeartbeat <= sinceEntered)
+        return sinceHeartbeat < configInactivityTimeoutMs;
+
+    return sinceEntered < configFirstVisitTimeoutMs;
+}
+
 void App::applyConfig(const AppConfig &config)
 {
-    if (webServerInactivityPeriodMs != config.webServerInactivityPeriodMs)
-    {
-        webServerInactivityPeriodMs = config.webServerInactivityPeriodMs;
-        logger.log(LOG_DEBUG, F("(App::applyConfig) Updated: webServerInactivityPeriodMs"));
-    }
-    else
-    {
-        logger.log(LOG_DEBUG, F("(App::applyConfig) Unchanged: webServerInactivityPeriodMs"));
-    }
-
     if (wifiReconnectTimer.getTime() != config.wifiReconnectPeriodMs)
     {
         wifiReconnectTimer.setTime(config.wifiReconnectPeriodMs);
@@ -203,15 +190,24 @@ void App::applyConfig(const AppConfig &config)
         logger.log(LOG_DEBUG, F("(App::applyConfig) Unchanged: saveConfigTimeoutMs"));
     }
 
-    if (buttonHoldTimer.getTime() != config.holdButtonTimeoutMs)
+    if (configInactivityTimeoutMs != config.configInactivityTimeoutMs)
     {
-        buttonHoldTimer.setTime(config.holdButtonTimeoutMs);
-
-        logger.log(LOG_DEBUG, F("(App::applyConfig) Updated: holdButtonTimeoutMs"));
+        configInactivityTimeoutMs = config.configInactivityTimeoutMs;
+        logger.log(LOG_DEBUG, F("(App::applyConfig) Updated: configInactivityTimeoutMs"));
     }
     else
     {
-        logger.log(LOG_DEBUG, F("(App::applyConfig) Unchanged: holdButtonTimeoutMs"));
+        logger.log(LOG_DEBUG, F("(App::applyConfig) Unchanged: configInactivityTimeoutMs"));
+    }
+
+    if (configFirstVisitTimeoutMs != config.configFirstVisitTimeoutMs)
+    {
+        configFirstVisitTimeoutMs = config.configFirstVisitTimeoutMs;
+        logger.log(LOG_DEBUG, F("(App::applyConfig) Updated: configFirstVisitTimeoutMs"));
+    }
+    else
+    {
+        logger.log(LOG_DEBUG, F("(App::applyConfig) Unchanged: configFirstVisitTimeoutMs"));
     }
 }
 
@@ -259,7 +255,7 @@ void App::registerEndpoints()
     server.registerEndpoint<void, api::SuccessResponse<ScanWifiNetworkStartedResponse>>(
         "/api/v1/network/scan",
         HTTPMethod::POST,
-        EndpointType::System,
+        EndpointType::Config,
         [this]() -> api::SuccessResponse<ScanWifiNetworkStartedResponse>
         {
             return api::SuccessResponse<ScanWifiNetworkStartedResponse>(
@@ -270,7 +266,7 @@ void App::registerEndpoints()
     server.registerEndpoint<void, std::variant<api::SuccessResponse<ScanWifiNetworkResponse>, api::SuccessResponse<GetScanStatusResponse>>>(
         "/api/v1/network/scan",
         HTTPMethod::GET,
-        EndpointType::System,
+        EndpointType::Config,
         [this]() -> std::variant<api::SuccessResponse<ScanWifiNetworkResponse>, api::SuccessResponse<GetScanStatusResponse>>
         {
             ScanState scanStatus = network.getStatusScan();
@@ -293,7 +289,7 @@ void App::registerEndpoints()
     server.registerEndpoint<ConnectWifiNetworkRequest, api::SuccessResponse<ConnectWifiNetworkStartedResponse>>(
         "/api/v1/network/connect",
         HTTPMethod::POST,
-        EndpointType::System,
+        EndpointType::Config,
         [this](ConnectWifiNetworkRequest &request) -> api::SuccessResponse<ConnectWifiNetworkStartedResponse>
         {
             return api::SuccessResponse<ConnectWifiNetworkStartedResponse>(
@@ -306,7 +302,7 @@ void App::registerEndpoints()
     server.registerEndpoint<void, api::SuccessResponse<GetWifiStatusResponse>>(
         "/api/v1/network/connect",
         HTTPMethod::GET,
-        EndpointType::System,
+        EndpointType::Config,
         [this]() -> api::SuccessResponse<GetWifiStatusResponse>
         {
             return api::SuccessResponse<GetWifiStatusResponse>(
@@ -317,7 +313,7 @@ void App::registerEndpoints()
     server.registerEndpoint<UpdateNetworkConfigRequest, void>(
         "/api/v1/config/network",
         HTTPMethod::PATCH,
-        EndpointType::System,
+        EndpointType::Config,
         [this](UpdateNetworkConfigRequest &request) -> void
         {
             NetworkConfig networkConfig = config.getConfig<NetworkConfig>();
@@ -333,7 +329,7 @@ void App::registerEndpoints()
     server.registerEndpoint<void, api::SuccessResponse<GetNetworkConfigResponse>>(
         "/api/v1/config/network",
         HTTPMethod::GET,
-        EndpointType::System,
+        EndpointType::Config,
         [this]() -> api::SuccessResponse<GetNetworkConfigResponse>
         {
             const auto &networkConfig = config.getConfig<NetworkConfig>();
@@ -352,7 +348,7 @@ void App::registerEndpoints()
     server.registerEndpoint<void, void>(
         "/api/v1/config/network",
         HTTPMethod::DELETE,
-        EndpointType::System,
+        EndpointType::Config,
         [this]()
         {
             config.resetConfig<NetworkConfig>();
@@ -362,7 +358,7 @@ void App::registerEndpoints()
     server.registerEndpoint<UpdateDeviceLedConfigRequest, void>(
         "/api/v1/config/deviceled",
         HTTPMethod::PATCH,
-        EndpointType::System,
+        EndpointType::Config,
         [this](UpdateDeviceLedConfigRequest &request) -> void
         {
             DeviceLedConfig deviceLedConfig = config.getConfig<DeviceLedConfig>();
@@ -376,7 +372,7 @@ void App::registerEndpoints()
     server.registerEndpoint<void, api::SuccessResponse<GetDeviceLedConfigResponse>>(
         "/api/v1/config/deviceled",
         HTTPMethod::GET,
-        EndpointType::System,
+        EndpointType::Config,
         [this]() -> api::SuccessResponse<GetDeviceLedConfigResponse>
         {
             const auto &deviceLedConfig = config.getConfig<DeviceLedConfig>();
@@ -392,7 +388,7 @@ void App::registerEndpoints()
     server.registerEndpoint<void, void>(
         "/api/v1/config/deviceled",
         HTTPMethod::DELETE,
-        EndpointType::System,
+        EndpointType::Config,
         [this]()
         {
             config.resetConfig<DeviceLedConfig>();
@@ -402,7 +398,7 @@ void App::registerEndpoints()
     server.registerEndpoint<UpdateTelegramBotConfigRequest, void>(
         "/api/v1/config/telegrambot",
         HTTPMethod::PATCH,
-        EndpointType::System,
+        EndpointType::Config,
         [this](UpdateTelegramBotConfigRequest &request) -> void
         {
             TelegramBotConfig telegramBotConfig = config.getConfig<TelegramBotConfig>();
@@ -417,7 +413,7 @@ void App::registerEndpoints()
     server.registerEndpoint<void, api::SuccessResponse<GetTelegramBotConfigResponse>>(
         "/api/v1/config/telegrambot",
         HTTPMethod::GET,
-        EndpointType::System,
+        EndpointType::Config,
         [this]() -> api::SuccessResponse<GetTelegramBotConfigResponse>
         {
             const auto &telegramBotConfig = config.getConfig<TelegramBotConfig>();
@@ -433,7 +429,7 @@ void App::registerEndpoints()
     server.registerEndpoint<void, void>(
         "/api/v1/config/telegrambot",
         HTTPMethod::DELETE,
-        EndpointType::System,
+        EndpointType::Config,
         [this]()
         {
             config.resetConfig<TelegramBotConfig>();
@@ -443,15 +439,15 @@ void App::registerEndpoints()
     server.registerEndpoint<UpdateAppConfigRequest, void>(
         "/api/v1/config/app",
         HTTPMethod::PATCH,
-        EndpointType::System,
+        EndpointType::Config,
         [this](UpdateAppConfigRequest &request) -> void
         {
             AppConfig appConfig = config.getConfig<AppConfig>();
-            fromOptional(request.webServerInactivityPeriodMs, appConfig.webServerInactivityPeriodMs);
             fromOptional(request.wifiReconnectPeriodMs, appConfig.wifiReconnectPeriodMs);
             fromOptional(request.applyConfigTimeoutMs, appConfig.applyConfigTimeoutMs);
             fromOptional(request.saveConfigTimeoutMs, appConfig.saveConfigTimeoutMs);
-            fromOptional(request.holdButtonTimeoutMs, appConfig.holdButtonTimeoutMs);
+            fromOptional(request.configInactivityTimeoutMs, appConfig.configInactivityTimeoutMs);
+            fromOptional(request.configFirstVisitTimeoutMs, appConfig.configFirstVisitTimeoutMs);
 
             config.updateConfig(appConfig);
             applyConfigTimer.start();
@@ -460,18 +456,18 @@ void App::registerEndpoints()
     server.registerEndpoint<void, api::SuccessResponse<GetAppConfigResponse>>(
         "/api/v1/config/app",
         HTTPMethod::GET,
-        EndpointType::System,
+        EndpointType::Config,
         [this]() -> api::SuccessResponse<GetAppConfigResponse>
         {
             const auto &appConfig = config.getConfig<AppConfig>();
             return api::SuccessResponse<GetAppConfigResponse>(
                 200,
                 GetAppConfigResponse(
-                    appConfig.webServerInactivityPeriodMs,
                     appConfig.wifiReconnectPeriodMs,
                     appConfig.applyConfigTimeoutMs,
                     appConfig.saveConfigTimeoutMs,
-                    appConfig.holdButtonTimeoutMs,
+                    appConfig.configInactivityTimeoutMs,
+                    appConfig.configFirstVisitTimeoutMs,
                     appConfig.buttonPin,
                     ModelBaseResponse()));
         });
@@ -479,7 +475,7 @@ void App::registerEndpoints()
     server.registerEndpoint<void, void>(
         "/api/v1/config/app",
         HTTPMethod::DELETE,
-        EndpointType::System,
+        EndpointType::Config,
         [this]()
         {
             config.resetConfig<AppConfig>();
@@ -489,7 +485,7 @@ void App::registerEndpoints()
     server.registerEndpoint<void, void>(
         "/api/v1/config",
         HTTPMethod::POST,
-        EndpointType::System,
+        EndpointType::Config,
         [this]()
         {
             saveConfigTimer.start();

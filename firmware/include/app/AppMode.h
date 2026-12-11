@@ -7,7 +7,8 @@
 enum class AppMode : uint8_t
 {
     CONFIG,
-    WORK
+    WORK,
+    COUNT
 };
 
 #endif // APP_MODE
