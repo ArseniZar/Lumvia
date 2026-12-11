@@ -26,7 +26,8 @@ info:
     Any violation returns `400` with an `ErrorResponse`.
 
     Body size: the request must have `Content-Length` (chunked bodies get `411`);
-    a body larger than 1024 bytes (`WEBSERVER_MAX_BODY_SIZE`) gets `413` and is not parsed.
+    a body larger than 1024 bytes (`WEBSERVER_MAX_BODY_SIZE`) gets `413` and is not parsed;
+    if the device has no free memory to read the body, it returns `503`.
 
     ## Response body
     The HTTP status code is the result; the body has no wrapper.

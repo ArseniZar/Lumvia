@@ -11,7 +11,7 @@
 namespace api
 {
     template <typename T>
-    std::unique_ptr<Request> parseRequest(const char* message);
+    std::unique_ptr<Request> parseRequest(const Text &message);
 }
 
 #include "ApiParse.tpp"

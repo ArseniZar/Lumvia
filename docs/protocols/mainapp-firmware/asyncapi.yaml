@@ -9,6 +9,7 @@ info:
     Routing: a device handles a command only if `id` is its MAC address
     or `FF:FF:FF:FF:FF:FF` (all devices). Other messages are ignored without a reply,
     as are messages that are not a JSON object with string fields `command` and `id`.
+    `FF:FF:FF:FF:FF:FF` is meant for `scan` (device discovery); other commands also work with it.
 
     JSON parsing rules are the same as in the HTTP API
     (`../configapp-firmware/openapi.yaml`).

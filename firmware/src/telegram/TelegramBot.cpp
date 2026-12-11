@@ -20,7 +20,7 @@ void TelegramBot::begin()
 
 void TelegramBot::handleUpdateMsg(fb::Update &request)
 {
-    auto apiRequestBasePtr = api::parseRequest<api::telegram::ModelBaseRequest>(request.message().text().c_str());
+    auto apiRequestBasePtr = api::parseRequest<api::telegram::ModelBaseRequest>(request.message().text());
     if (apiRequestBasePtr->isOk())
     {
         auto *successApiRequestBasePtr = static_cast<api::SuccessRequest<api::telegram::ModelBaseRequest> *>(apiRequestBasePtr.get());

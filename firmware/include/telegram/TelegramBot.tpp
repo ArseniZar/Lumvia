@@ -11,7 +11,7 @@ void TelegramBot::registerCommand(const char *command, std::function<ModelRespon
     {
         logger.log(LOG_DEBUG, F("(TelegramBot::registerCommand) Received request with body"));
 
-        Text body = request.message().text();
+        const Text body = request.message().text();
         logger.log(LOG_DEBUG, [&]() -> String256
                    { String256 buf; buf.add(F("(TelegramBot::registerCommand) Raw request, body: '")); buf.add(body.c_str()); buf.add('\''); return buf; });
 
@@ -26,7 +26,7 @@ void TelegramBot::registerCommand(const char *command, std::function<ModelRespon
             return;
         }
 
-        auto apiRequestPtr = api::parseRequest<ModelRequest>(body.c_str());
+        auto apiRequestPtr = api::parseRequest<ModelRequest>(body);
         if (apiRequestPtr->isOk())
         {
             logger.log(LOG_DEBUG, F("(TelegramBot::registerCommand) Request parsed successfully"));

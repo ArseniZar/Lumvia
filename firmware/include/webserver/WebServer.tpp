@@ -83,7 +83,7 @@ void WebServer::registerEndpoint(const char *uri, HTTPMethod httpMethod, Endpoin
         logger.log(LOG_DEBUG, [&]() -> String256
                    { String256 buf; buf.add(F("(WebServer::registerEndpoint) Raw request, body: '")); buf.add(body.c_str()); buf.add('\''); return buf; });
 
-        auto apiRequestPtr = api::parseRequest<ModelRequest>(body.c_str());
+        auto apiRequestPtr = api::parseRequest<ModelRequest>(body);
         if (apiRequestPtr->isOk())
         {
             logger.log(LOG_DEBUG, F("(WebServer::registerEndpoint) Request parsed successfully"));
