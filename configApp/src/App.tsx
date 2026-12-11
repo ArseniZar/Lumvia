@@ -6,6 +6,7 @@ import { isSecured } from "@/lib/wifi";
 import { useScan } from "@/hooks/useScan";
 import { useConnect } from "@/hooks/useConnect";
 import { useHistoryStep } from "@/hooks/useHistoryStep";
+import { useHeartbeat } from "@/hooks/useHeartbeat";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { NetworkList } from "@/components/NetworkList";
@@ -18,6 +19,7 @@ export function App() {
   const { networks, error, scan } = useScan();
   const connection = useConnect();
   const [selected, setSelected] = useState<Selected | null>(null);
+  useHeartbeat();
 
   const step = useHistoryStep(() => {
     setSelected(null);
