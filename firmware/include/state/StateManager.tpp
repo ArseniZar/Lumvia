@@ -69,7 +69,6 @@ void StateManager<State>::addTransition(State from, State to, std::function<bool
         return;
     }
 
-    // A pair can be registered only once, so the array can never overflow
     for (size_t i = 0; i < transitionCount; ++i)
     {
         if (transitions[i].from == from && transitions[i].to == to)
@@ -114,7 +113,6 @@ void StateManager<State>::tick()
     if (current == State::COUNT)
         return;
 
-    // Transitions are checked in registration order, the first one that fires wins
     for (size_t i = 0; i < transitionCount; ++i)
     {
         const Transition &transition = transitions[i];

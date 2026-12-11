@@ -151,7 +151,6 @@ bool App::isUserActive()
     const uint32_t sinceHeartbeat = millis() - server.getLastHeartbeatTime();
     const uint32_t sinceFinish = millis() - server.getLastFinishTime();
 
-    // Finished in this session and the page has not been reopened since
     if (sinceFinish <= sinceEntered && sinceFinish <= sinceHeartbeat)
         return false;
 
