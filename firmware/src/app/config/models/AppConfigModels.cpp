@@ -3,39 +3,39 @@
 AppConfig *AppConfig::defaultInstance = nullptr;
 
 AppConfig::AppConfig(const AppConfig &def)
-    : webServerInactivityPeriodMs(def.webServerInactivityPeriodMs),
-      wifiReconnectPeriodMs(def.wifiReconnectPeriodMs),
+    : wifiReconnectPeriodMs(def.wifiReconnectPeriodMs),
       applyConfigTimeoutMs(def.applyConfigTimeoutMs),
       saveConfigTimeoutMs(def.saveConfigTimeoutMs),
-      holdButtonTimeoutMs(def.holdButtonTimeoutMs),
+      configInactivityTimeoutMs(def.configInactivityTimeoutMs),
+      configFirstVisitTimeoutMs(def.configFirstVisitTimeoutMs),
       buttonPin(def.buttonPin)
 {
 }
 
 AppConfig::AppConfig(
-    uint32_t webServerInactivityPeriodMs,
     uint32_t wifiReconnectPeriodMs,
     uint32_t applyConfigTimeoutMs,
     uint32_t saveConfigTimeoutMs,
-    uint32_t holdButtonTimeoutMs,
-    uint8_t buttonPin) : webServerInactivityPeriodMs(webServerInactivityPeriodMs),
-                         wifiReconnectPeriodMs(wifiReconnectPeriodMs),
+    uint32_t configInactivityTimeoutMs,
+    uint32_t configFirstVisitTimeoutMs,
+    uint8_t buttonPin) : wifiReconnectPeriodMs(wifiReconnectPeriodMs),
                          applyConfigTimeoutMs(applyConfigTimeoutMs),
                          saveConfigTimeoutMs(saveConfigTimeoutMs),
-                         holdButtonTimeoutMs(holdButtonTimeoutMs),
+                         configInactivityTimeoutMs(configInactivityTimeoutMs),
+                         configFirstVisitTimeoutMs(configFirstVisitTimeoutMs),
                          buttonPin(buttonPin) {}
 
 const AppConfig &AppConfig::defaultConfig(
-    uint32_t webServerInactivityPeriodMs,
     uint32_t wifiReconnectPeriodMs,
     uint32_t applyConfigTimeoutMs,
     uint32_t saveConfigTimeoutMs,
-    uint32_t holdButtonTimeoutMs,
+    uint32_t configInactivityTimeoutMs,
+    uint32_t configFirstVisitTimeoutMs,
     uint8_t buttonPin)
 {
     if (!defaultInstance)
     {
-        defaultInstance = new AppConfig(webServerInactivityPeriodMs, wifiReconnectPeriodMs, applyConfigTimeoutMs, saveConfigTimeoutMs, holdButtonTimeoutMs, buttonPin);
+        defaultInstance = new AppConfig(wifiReconnectPeriodMs, applyConfigTimeoutMs, saveConfigTimeoutMs, configInactivityTimeoutMs, configFirstVisitTimeoutMs, buttonPin);
     }
     return *defaultInstance;
 }
@@ -47,45 +47,45 @@ const AppConfig &AppConfig::fromDefault()
 
 void AppConfig::operator=(const AppRuntimeConfig &config)
 {
-    webServerInactivityPeriodMs = config.webServerInactivityPeriodMs;
     wifiReconnectPeriodMs = config.wifiReconnectPeriodMs;
     applyConfigTimeoutMs = config.applyConfigTimeoutMs;
     saveConfigTimeoutMs = config.saveConfigTimeoutMs;
-    holdButtonTimeoutMs = config.holdButtonTimeoutMs;
+    configInactivityTimeoutMs = config.configInactivityTimeoutMs;
+    configFirstVisitTimeoutMs = config.configFirstVisitTimeoutMs;
 }
 
 void AppConfig::operator=(const AppConfig &config)
 {
-    webServerInactivityPeriodMs = config.webServerInactivityPeriodMs;
     wifiReconnectPeriodMs = config.wifiReconnectPeriodMs;
     applyConfigTimeoutMs = config.applyConfigTimeoutMs;
     saveConfigTimeoutMs = config.saveConfigTimeoutMs;
-    holdButtonTimeoutMs = config.holdButtonTimeoutMs;
+    configInactivityTimeoutMs = config.configInactivityTimeoutMs;
+    configFirstVisitTimeoutMs = config.configFirstVisitTimeoutMs;
 }
 
 bool AppConfig::operator==(const AppRuntimeConfig &config) const
 {
-    return webServerInactivityPeriodMs == config.webServerInactivityPeriodMs &&
-           wifiReconnectPeriodMs == config.wifiReconnectPeriodMs &&
+    return wifiReconnectPeriodMs == config.wifiReconnectPeriodMs &&
            applyConfigTimeoutMs == config.applyConfigTimeoutMs &&
            saveConfigTimeoutMs == config.saveConfigTimeoutMs &&
-           holdButtonTimeoutMs == config.holdButtonTimeoutMs;
+           configInactivityTimeoutMs == config.configInactivityTimeoutMs &&
+           configFirstVisitTimeoutMs == config.configFirstVisitTimeoutMs;
 } 
 
 AppRuntimeConfig::AppRuntimeConfig(const AppConfig &config)
-    : webServerInactivityPeriodMs(config.webServerInactivityPeriodMs),
-      wifiReconnectPeriodMs(config.wifiReconnectPeriodMs),
+    : wifiReconnectPeriodMs(config.wifiReconnectPeriodMs),
       applyConfigTimeoutMs(config.applyConfigTimeoutMs),
       saveConfigTimeoutMs(config.saveConfigTimeoutMs),
-      holdButtonTimeoutMs(config.holdButtonTimeoutMs)
+      configInactivityTimeoutMs(config.configInactivityTimeoutMs),
+      configFirstVisitTimeoutMs(config.configFirstVisitTimeoutMs)
 {
 }
 
 void AppRuntimeConfig::operator=(const AppConfig &config)
 {
-    webServerInactivityPeriodMs = config.webServerInactivityPeriodMs;
     wifiReconnectPeriodMs = config.wifiReconnectPeriodMs;
     applyConfigTimeoutMs = config.applyConfigTimeoutMs;
     saveConfigTimeoutMs = config.saveConfigTimeoutMs;
-    holdButtonTimeoutMs = config.holdButtonTimeoutMs;
+    configInactivityTimeoutMs = config.configInactivityTimeoutMs;
+    configFirstVisitTimeoutMs = config.configFirstVisitTimeoutMs;
 }

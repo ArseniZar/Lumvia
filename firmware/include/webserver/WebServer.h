@@ -26,7 +26,7 @@ static_assert(WEBSERVER_MAX_BODY_SIZE > 0, "WEBSERVER_MAX_BODY_SIZE must be posi
 
 enum class EndpointType : uint8_t
 {
-    System,
+    Config,
     User
 };
 
@@ -70,14 +70,13 @@ public:
     ~WebServer() = default;
 
     bool isRunning() const;
-    void startCaptivePortal(const char *apIpAddress);
+    void startCaptivePortal();
     void stopCaptivePortal();
     bool isCaptivePortalRunning() const;
     void applyConfig(const WebServerConfig &config);
 
-    uint32_t getLastUserRequestTime() const;
-    uint32_t getLastSystemRequestTime() const;
-    uint32_t getLastCaptiveRequestTime() const;
+    uint32_t getLastHeartbeatTime() const;
+    uint32_t getLastFinishTime() const;
 
     template <typename ModelRequest, typename ModelResponse = void>
     void registerEndpoint(const char *uri, HTTPMethod httpMethod, EndpointType type, std::function<ModelResponse(ModelRequest &)> handler);
@@ -93,12 +92,10 @@ private:
 
     bool serverRunning;
 
-    uint32_t lastUserRequestTime;
-    uint32_t lastSystemRequestTime;
-    uint32_t lastCaptiveRequestTime;
+    uint32_t lastHeartbeatTime;
+    uint32_t lastFinishTime;
 
     bool captivePortal;
-    String32 redirectUri;
 
     std::map<Endpoint, std::function<void(ghttp::ServerBase::Request &)>> handlers;
 
@@ -106,6 +103,8 @@ private:
     WebServer(Logger &logger, int port);
 
     void handleRoot();
+    void handleHeartbeat();
+    void handleFinish();
     void handleNotFound(const ghttp::ServerBase::Request &request);
 };
 
