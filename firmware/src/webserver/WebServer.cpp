@@ -11,10 +11,12 @@ WebServer::WebServer(Logger &logger, int port)
       server(port),
       serverRunning(false),
       lastHeartbeatTime(0),
+      lastFinishTime(0),
       captivePortal(false),
       handlers()
 {
-    MDNS.addService(F("http"), F("tcp"), port);
+    // TEMP: mDNS disabled while investigating the WDT reset after CONFIG -> WORK
+    // MDNS.addService(F("http"), F("tcp"), port);
 }
 
 void WebServer::begin()
@@ -25,11 +27,17 @@ void WebServer::begin()
     };
 
     // configApp calls this periodically while the page is visible to the user
-    handlers[{"/api/v1/heartbeat", HTTPMethod::POST}] = [this](ghttp::ServerBase::Request &request)
+    handlers[{"/api/v1/session/heartbeat", HTTPMethod::POST}] = [this](ghttp::ServerBase::Request &request)
     {
         this->handleHeartbeat();
     };
 
+    // configApp calls this when the user is done with configuration
+    handlers[{"/api/v1/session/finish", HTTPMethod::POST}] = [this](ghttp::ServerBase::Request &request)
+    {
+        this->handleFinish();
+    };
+ 
     server.useCors(true);
 
     server.onRequest([this](ghttp::ServerBase::Request request)
@@ -81,6 +89,13 @@ void WebServer::handleRoot()
 void WebServer::handleHeartbeat()
 {
     lastHeartbeatTime = millis();
+    server.send(204);
+}
+
+void WebServer::handleFinish()
+{
+    logger.log(LOG_INFO, F("(WebServer::handleFinish) Config session finished by user"));
+    lastFinishTime = millis();
     server.send(204);
 }
 
@@ -177,4 +192,9 @@ void WebServer::applyConfig(const WebServerConfig &config)
 uint32_t WebServer::getLastHeartbeatTime() const
 {
     return lastHeartbeatTime;
+}
+
+uint32_t WebServer::getLastFinishTime() const
+{
+    return lastFinishTime;
 }

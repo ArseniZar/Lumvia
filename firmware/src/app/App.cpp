@@ -53,7 +53,8 @@ void App::begin()
 
 void App::start()
 {
-    network.startMDNS();
+    // TEMP: mDNS disabled while investigating the WDT reset after CONFIG -> WORK
+    // network.startMDNS();
     server.start();
     modes.start(AppMode::WORK);
 }
@@ -148,6 +149,11 @@ bool App::isUserActive()
 {
     const uint32_t sinceEntered = modes.getTimeInState();
     const uint32_t sinceHeartbeat = millis() - server.getLastHeartbeatTime();
+    const uint32_t sinceFinish = millis() - server.getLastFinishTime();
+
+    // Finished in this session and the page has not been reopened since
+    if (sinceFinish <= sinceEntered && sinceFinish <= sinceHeartbeat)
+        return false;
 
     if (sinceHeartbeat <= sinceEntered)
         return sinceHeartbeat < configInactivityTimeoutMs;

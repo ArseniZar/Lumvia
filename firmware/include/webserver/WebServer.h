@@ -76,6 +76,7 @@ public:
     void applyConfig(const WebServerConfig &config);
 
     uint32_t getLastHeartbeatTime() const;
+    uint32_t getLastFinishTime() const;
 
     template <typename ModelRequest, typename ModelResponse = void>
     void registerEndpoint(const char *uri, HTTPMethod httpMethod, EndpointType type, std::function<ModelResponse(ModelRequest &)> handler);
@@ -92,6 +93,7 @@ private:
     bool serverRunning;
 
     uint32_t lastHeartbeatTime;
+    uint32_t lastFinishTime;
 
     bool captivePortal;
 
@@ -102,6 +104,7 @@ private:
 
     void handleRoot();
     void handleHeartbeat();
+    void handleFinish();
     void handleNotFound(const ghttp::ServerBase::Request &request);
 };
 
