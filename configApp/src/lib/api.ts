@@ -52,6 +52,7 @@ export const api = {
     ),
 
   heartbeat: (signal?: AbortSignal) => request<void>("POST", "/session/heartbeat", undefined, signal),
+  finish: () => request<void>("POST", "/session/finish"),
   getStatus:() => request<{ status: { code: number } }>("GET", "/network/connect").then((r) => r.status.code),
 };
 
