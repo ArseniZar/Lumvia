@@ -81,15 +81,18 @@ jobs:
         working-directory: mainApp
     steps:
       - uses: actions/checkout@v7.0.1
+      - uses: pnpm/action-setup@v6.1.1
+        with:
+          package_json_file: mainApp/package.json
       - uses: actions/setup-node@v7.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          cache-dependency-path: mainApp/package-lock.json
+          node-version-file: mainApp/.node-version
+          cache: pnpm
+          cache-dependency-path: mainApp/pnpm-lock.yaml
 
-      - run: npm ci --no-audit --no-fund
+      - run: pnpm install --frozen-lockfile
       - name: Type-check and build
-        run: npm run build
+        run: pnpm build
 
       - uses: actions/upload-artifact@v7.0.2
         with:
