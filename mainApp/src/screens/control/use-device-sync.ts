@@ -9,7 +9,7 @@ import { onUserPower, usePanelStore } from "@/store/panel-store";
 /** Ask the driven device for its state this often (the user: 10 s). */
 export const POLL_MS = 10_000;
 /** The manual sync button spins at most this long. */
-const SYNC_WAIT_MS = 10_000;
+const SYNC_WAIT_MS = 5_000;
 /** Send the color this long after the user stops changing it (the user: 1 s, to tune on real devices). */
 export const SEND_DELAY_MS = 500;
 /** No poll and remote colors are ignored for this long after the user touched the panel. */
@@ -18,8 +18,11 @@ const QUIET_MS = 3000;
 const knownColors: { current: Record<string, string> } = { current: {} };
 /** Devices of the current multi-device selection already switched off (see below). */
 let readied = new Set<string>();
-/** A device that hasn't answered `state` within this counts as a miss; two in a row → notice. */
-const REPLY_MS = 10_000;
+/** The one device last asked for `state` on showing Control / switching: coming back to Control
+ * with the same device asks nothing (the user: only the first show in a session, and switches). */
+let askedFor: string | null = null;
+/** A device that hasn't answered `state` within this gets a ⚠ beside its name. */
+const REPLY_MS = 5_000;
 
 type Options = {
   /** Devices the panel drives (selection, else the first device). */
@@ -169,8 +172,8 @@ export function useDeviceSync({ drivenIds, color, onRemoteColor }: Options) {
     const askState = (id: string) => {
       const roomId = roomOf(id);
       if (roomId === undefined) return;
-      // an earlier `state` still waiting keeps its time: the 10 s poll (= REPLY_MS) would otherwise
-      // restart the wait forever and a silent device would never get its ⚠
+      // an earlier `state` still waiting keeps its time: asking again (poll, sync, switch) would
+      // otherwise restart the wait and a silent device might never get its ⚠
       if (!asked.current[id]) asked.current[id] = { at: Date.now(), all: false };
       void send({ command: "state", id }, roomId);
     };
@@ -308,14 +311,18 @@ export function useDeviceSync({ drivenIds, color, onRemoteColor }: Options) {
     const api = syncApi.current;
     if (!api || drivenIds.length === 0) return;
     if (single) {
-      // every switch to a device asks it: something may have changed meanwhile (the user)
+      // the first show of Control in this session and every switch to another device ask it
+      // (the user); coming back to Control with the same device doesn't
       readied = new Set();
+      if (askedFor === drivenIds[0]) return;
+      askedFor = drivenIds[0];
       api.askState(drivenIds[0]);
       return;
     }
     // several: all off together, then they move as one (the user). Only devices new to the
     // selection: Multiple applies every tap at once, and coming back to Control with the same
     // devices must not switch them off again.
+    askedFor = null;
     const fresh = drivenIds.filter((id) => !readied.has(id));
     readied = new Set(drivenIds);
     if (fresh.length === 0) return;
