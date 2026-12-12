@@ -16,7 +16,6 @@ permissions:
   pull-requests: read
 
 env:
-  NODE_VERSION: 26.1.0
   PLATFORMIO_VERSION: 6.2.0
 
 jobs:
