@@ -1,14 +1,18 @@
-import { defineConfig } from 'vite'
-import vue from '@vitejs/plugin-vue'
-import tailwindcss from '@tailwindcss/vite'
-
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
-  base :'/Lumvia/',
-  plugins: [vue(),tailwindcss(),],
+  // GitHub Pages serves the repo at /Lumvia/
+  base: "/Lumvia/",
+  plugins: [react(), tailwindcss()],
+  resolve: {
+    alias: { "@": new URL("./src", import.meta.url).pathname },
+  },
   server: {
     host: true,
     port: 5173,
-    allowedHosts: ['b9b5f1acf1b2.ngrok-free.app']
-  }
-})
+    // tunnels (ngrok etc.) for testing inside Telegram
+    allowedHosts: true,
+  },
+});
