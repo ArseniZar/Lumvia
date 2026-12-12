@@ -1,4 +1,4 @@
-import { Navigate, Outlet } from "react-router";
+import { Navigate, Outlet, useLocation } from "react-router";
 import { useAppStore } from "@/store/app-store";
 
 /** Welcome is shown once. After Start it redirects to the app. */
@@ -16,8 +16,13 @@ export function RequireBot() {
   return <Outlet />;
 }
 
-/** Main screens: also need at least one room. The devices check comes later. */
+/** Main screens: also need at least one room. During the first setup (no devices added yet) the
+ *  app reopens on the device search, the step the user stopped at. */
 export function RequireRoom() {
   const hasRoom = useAppStore((s) => s.rooms.length > 0);
-  return hasRoom ? <Outlet /> : <Navigate to="/setup/room" replace />;
+  const searching = useAppStore((s) => !s.setupDone && s.devices.length === 0);
+  const { pathname } = useLocation();
+  if (!hasRoom) return <Navigate to="/setup/room" replace />;
+  if (searching && pathname !== "/setup/devices") return <Navigate to="/setup/devices" replace />;
+  return <Outlet />;
 }

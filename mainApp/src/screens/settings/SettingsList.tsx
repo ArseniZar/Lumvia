@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { ChevronRight, House, KeyRound, Lightbulb, Palette, Vibrate, TriangleAlert } from "lucide-react";
 import { useNavigate } from "react-router";
-import { HelpPopover } from "@/components/HelpPopover";
 import { ScreenHeader } from "@/components/ScreenHeader";
 import { Switch } from "@/components/Switch";
 import { cn } from "@/lib/utils";
@@ -18,7 +17,7 @@ import { VT } from "@/lib/nav-transition";
 export function SettingsList() {
   const navigate = useNavigate();
   return (
-    <div className="flex flex-1 flex-col gap-6 pt-6">
+    <div className="flex flex-1 flex-col gap-6 pt-6 [html.tg_&]:pt-0">
       <ScreenHeader title="Settings" />
       <div className="content-column flex flex-col gap-6">
         <SettingsNav onOpen={(page) => navigate(`/settings/${page}`, VT)} />
@@ -87,15 +86,6 @@ export function SettingsNav({ active, onOpen }: { active?: SettingsPageId; onOpe
             label="Vibration"
             checked={vibration}
             onChange={setVibration}
-            help={
-              <HelpPopover title="Where vibration works" compact>
-                <p>
-                  Works in Telegram and Android browsers.
-                  <br />
-                  Not in iPhone browsers.
-                </p>
-              </HelpPopover>
-            }
           />
         </Card>
       )}
@@ -157,22 +147,16 @@ function SwitchRow({
   label,
   checked,
   onChange,
-  help,
 }: {
   icon: ReactNode;
   label: string;
   checked: boolean;
   onChange: (on: boolean) => void;
-  /** (?) after the label; a button inside the label doesn't toggle the switch. */
-  help?: ReactNode;
 }) {
   return (
     <label className="flex h-13 cursor-pointer items-center gap-3 px-3 select-none">
       <IconTile>{icon}</IconTile>
-      <span className="flex min-w-0 flex-1 items-center gap-1">
-        <span className="truncate text-sm">{label}</span>
-        {help}
-      </span>
+      <span className="min-w-0 flex-1 truncate text-sm">{label}</span>
       <Switch checked={checked} onChange={onChange} aria-label={label} />
     </label>
   );

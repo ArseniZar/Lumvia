@@ -1,8 +1,9 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { LoaderCircle } from "lucide-react";
 import { useLocation, useNavigate } from "react-router";
 import { BackButton, FROM_SETTINGS, isFromSettings } from "@/components/BackButton";
 import { HelpPopover } from "@/components/HelpPopover";
+import { FIELD_FRAME, FIELD_INPUT, PasteButton } from "@/components/PasteButton";
 import { ScreenHeader } from "@/components/ScreenHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { BotApiError, getChat, getChatMember } from "@/lib/telegram/bot-api";
 import { parseChannelRef } from "@/lib/telegram/channel-ref";
 import { useAppStore } from "@/store/app-store";
+import { cn } from "@/lib/utils";
 import { VT } from "@/lib/nav-transition";
 
 export function AddRoomScreen() {
@@ -18,9 +20,16 @@ export function AddRoomScreen() {
   const fromSettings = isFromSettings(useLocation().state);
   const bot = useAppStore((s) => s.bot)!;
   const addRoom = useAppStore((s) => s.addRoom);
-  const [value, setValue] = useState("");
+  const removeRoom = useAppStore((s) => s.removeRoom);
+  const rooms = useAppStore((s) => s.rooms);
+  // First setup: back from the device search, the room chosen before is in the field, and choosing
+  // another one replaces it (no stray room from a wrong try). Last room removed later: empty field.
+  const firstSetup = useAppStore((s) => !s.setupDone) && !fromSettings;
+  const current = useAppStore((s) => s.rooms.find((r) => r.id === s.currentRoomId));
+  const [value, setValue] = useState(firstSetup && current ? (current.username ? `@${current.username}` : String(current.id)) : "");
   const [error, setError] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const change = (text: string) => {
     setValue(text);
@@ -45,7 +54,10 @@ export function AddRoomScreen() {
       }
 
       addRoom({ id: chat.id, title: chat.title, username: chat.username, inviteLink: chat.invite_link });
-      navigate("/setup/devices", { ...VT, replace: true, state: fromSettings ? FROM_SETTINGS : undefined });
+      if (firstSetup) for (const r of rooms) if (r.id !== chat.id) removeRoom(r.id);
+      // first setup: pushed, so Back returns here; from Settings: replaced, so Back goes to Settings
+      if (fromSettings) navigate("/setup/devices", { ...VT, replace: true, state: FROM_SETTINGS });
+      else navigate("/setup/devices", VT);
     } catch (err) {
       setError(describe(err));
     } finally {
@@ -55,7 +67,7 @@ export function AddRoomScreen() {
 
   return (
     <form onSubmit={submit} className="flex flex-1 flex-col justify-center gap-6">
-      {fromSettings && <BackButton />}
+      <BackButton />
       <ScreenHeader title="Add a room" />
 
       <div className="content-column flex flex-col gap-2">
@@ -68,18 +80,25 @@ export function AddRoomScreen() {
             </p>
           </HelpPopover>
         </div>
-        <Input
-          id="channel"
-          value={value}
-          onChange={(e) => change(e.target.value)}
-          placeholder="t.me/… or @channel"
-          autoComplete="off"
-          autoCapitalize="off"
-          spellCheck={false}
-          aria-invalid={!!error}
-          aria-describedby={error ? "channel-error" : undefined}
-          className="h-11"
-        />
+        {/* Paste while empty, like the token field */}
+        {/* with text the Paste button goes: the wrapper's padding keeps the input (and iOS's
+            selection, drawn to the input's own edge) inside the frame */}
+        <div className={cn(FIELD_FRAME, value && "pr-4")}>
+          <Input
+            ref={inputRef}
+            id="channel"
+            value={value}
+            onChange={(e) => change(e.target.value)}
+            placeholder="t.me/… or @channel"
+            autoComplete="off"
+            autoCapitalize="off"
+            spellCheck={false}
+            aria-invalid={!!error}
+            aria-describedby={error ? "channel-error" : undefined}
+            className={FIELD_INPUT}
+          />
+          {!value && <PasteButton onPaste={change} inputRef={inputRef} />}
+        </div>
         {error && (
           <p id="channel-error" className="text-sm text-destructive animate-in">
             {error}

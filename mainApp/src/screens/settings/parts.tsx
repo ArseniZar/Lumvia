@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Check, Ellipsis, ExternalLink, KeyRound, Pencil, Plus, Search, Trash2, TriangleAlert } from "lucide-react";
+import { Check, Ellipsis, ExternalLink, Eye, EyeOff, KeyRound, Pencil, Plus, Search, Trash2, TriangleAlert } from "lucide-react";
 import { useNavigate } from "react-router";
 import { FROM_SETTINGS } from "@/components/BackButton";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
@@ -36,6 +36,7 @@ export function RoomRow({ room, deviceCount }: { room: Room; deviceCount: number
   const [renameError, setRenameError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const removeRoom = useAppStore((s) => s.removeRoom);
+  const [removing, removeSmoothly] = useSmoothRemove();
   const findDevices = useFindDevices();
   const [menu, setMenu] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -76,7 +77,7 @@ export function RoomRow({ room, deviceCount }: { room: Room; deviceCount: number
   };
 
   return (
-    <Row>
+    <Row removing={removing}>
       <div className="flex min-w-0 flex-1 flex-col">
         {editing ? (
           <div className="relative h-5">
@@ -187,7 +188,7 @@ export function RoomRow({ room, deviceCount }: { room: Room; deviceCount: number
             ? `Its ${deviceCount === 1 ? "device" : `${deviceCount} devices`} will be removed from the app too. The channel stays.`
             : "The channel in Telegram stays."
         }
-        onConfirm={() => removeRoom(room.id)}
+        onConfirm={() => removeSmoothly(() => removeRoom(room.id))}
       />
     </Row>
   );
@@ -197,6 +198,7 @@ export function RoomRow({ room, deviceCount }: { room: Room; deviceCount: number
  * itself once the firmware supports it) / Remove. Same pattern as the room rows. */
 export function DeviceRow({ device }: { device: Device }) {
   const removeDevice = useAppStore((s) => s.removeDevice);
+  const [removing, removeSmoothly] = useSmoothRemove();
   const renameDevice = useAppStore((s) => s.renameDevice);
   const [menu, setMenu] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -216,7 +218,7 @@ export function DeviceRow({ device }: { device: Device }) {
   };
 
   return (
-    <Row>
+    <Row removing={removing}>
       <DeviceIcon className="mr-2" />
       <div className="flex min-w-0 flex-1 flex-col">
         {editing ? (
@@ -293,7 +295,7 @@ export function DeviceRow({ device }: { device: Device }) {
         onOpenChange={setConfirm}
         title={`Remove ${name}?`}
         description="You can find it again with a scan."
-        onConfirm={() => removeDevice(device.id, device.roomId)}
+        onConfirm={() => removeSmoothly(() => removeDevice(device.id, device.roomId))}
       />
     </Row>
   );
@@ -361,8 +363,36 @@ export function Card({ children }: { children: ReactNode }) {
   );
 }
 
-export function Row({ children }: { children: ReactNode }) {
-  return <div className="flex min-h-14 items-center gap-1 py-2 pr-2 pl-4">{children}</div>;
+/** `removing`: the row fades and folds up (its height to 0) before it leaves the list, so the rows
+ * under it slide up instead of jumping (the user: removal was abrupt). */
+export function Row({ children, removing = false }: { children: ReactNode; removing?: boolean }) {
+  return (
+    <div
+      style={{ transitionDuration: `${REMOVE_MS}ms` }}
+      className={cn(
+        "grid grid-rows-[1fr] transition-[grid-template-rows,opacity] ease-in-out motion-reduce:transition-none",
+        removing && "pointer-events-none grid-rows-[0fr] opacity-0",
+      )}
+    >
+      <div className="min-h-0 overflow-hidden">
+        <div className="flex min-h-14 items-center gap-1 py-2 pr-2 pl-4">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+const REMOVE_MS = 240;
+/** Waits for the confirm dialog to fade out (160 ms), folds the row up, then removes it. */
+const DIALOG_OUT_MS = 140;
+
+function useSmoothRemove(): [boolean, (remove: () => void) => void] {
+  const [removing, setRemoving] = useState(false);
+  const start = (remove: () => void) => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return remove();
+    setTimeout(() => setRemoving(true), DIALOG_OUT_MS);
+    setTimeout(remove, DIALOG_OUT_MS + REMOVE_MS);
+  };
+  return [removing, start];
 }
 
 export function MenuItem({
@@ -420,11 +450,27 @@ export function TokenRow() {
   const navigate = useNavigate();
   const token = useAppStore((s) => s.bot!.token);
   const [menu, setMenu] = useState(false);
+  // the eye shows the whole token (the user); it wraps instead of being cut off
+  const [shown, setShown] = useState(false);
   return (
     <Row>
-      <span className="min-w-0 flex-1 truncate font-mono text-sm tracking-wider" aria-label="Bot token, hidden">
-        {maskToken(token)}
+      <span
+        className={cn("min-w-0 flex-1 font-mono text-sm", shown ? "break-all" : "truncate tracking-wider")}
+        aria-label={shown ? "Bot token" : "Bot token, hidden"}
+      >
+        {shown ? token : maskToken(token)}
       </span>
+      <Button
+        variant="ghost"
+        size="icon"
+        className="shrink-0 text-muted-foreground"
+        onClick={() => setShown((v) => !v)}
+        aria-label={shown ? "Hide token" : "Show token"}
+        aria-pressed={shown}
+        title={shown ? "Hide token" : "Show token"}
+      >
+        {shown ? <EyeOff /> : <Eye />}
+      </Button>
       <CopyButton text={token} label="Copy token" />
       <Popover open={menu} onOpenChange={setMenu}>
         <PopoverTrigger asChild>

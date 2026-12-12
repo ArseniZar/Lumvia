@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { vibrate } from "@/lib/haptics";
 import { DeviceIcon } from "@/components/DeviceIcon";
 import { cn } from "@/lib/utils";
+import { isTelegram } from "@/lib/telegram/mini-app";
 import { usePanelStore } from "@/store/panel-store";
 import { deviceName, roomName, type Device, type Room } from "@/store/app-store";
 
@@ -108,19 +109,19 @@ export function DevicePicker(props: {
         aria-label="Close"
         tabIndex={-1}
         onClick={onClose}
-        className="absolute inset-0 bg-background/90 backdrop-blur-xl"
+        className="absolute inset-0 bg-background/90 backdrop-blur-xl lg:bg-background/97"
       />
       {/* Phones: full screen, taps between the tiles fall through to the blur.
           From sm: a centered window sized to its content, the blur around it closes. */}
       <div
         style={{ transitionDuration: `${PICKER_FADE_MS}ms` }}
         className={cn(
-          "pointer-events-none relative flex h-full w-full max-w-md flex-col gap-4 px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] transition-[translate,scale]",
+          "pointer-events-none relative flex h-full w-full max-w-md flex-col gap-4 px-4 pt-[max(1.5rem,var(--safe-top))] max-sm:[html.tg_&]:pt-[calc(var(--safe-top)+1rem)] pb-[max(1.5rem,env(safe-area-inset-bottom))] transition-[translate,scale]",
           "sm:pointer-events-auto sm:h-auto sm:max-h-[min(40rem,85dvh)] sm:max-w-xl sm:gap-6 sm:rounded-2xl sm:p-12 sm:ring-1 sm:ring-border ease-out motion-reduce:transition-none",
           !visible && "translate-y-3 scale-[0.98]",
         )}
       >
-        <div className="pointer-events-auto flex items-center gap-1 animate-in">
+        <div className="pointer-events-auto flex h-9 shrink-0 items-center gap-1 animate-in">
           {/* select-all sits on the left, so the switch and the close button never move */}
           <div className="flex flex-1 items-center gap-1">
             <p className="text-xs font-semibold tracking-[0.2em] text-muted-foreground uppercase">Devices</p>
@@ -139,9 +140,18 @@ export function DevicePicker(props: {
             )}
           </div>
           <ModeSwitch multiple={multiple} onChange={switchMode} />
-          <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close">
-            <X />
-          </Button>
+          {/* Telegram: its native Back closes the picker, so no X there (the user) */}
+          {!isTelegram && (
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={onClose}
+              aria-label="Close"
+              className="ml-2 rounded-full text-muted-foreground ring-1 ring-border hover:text-foreground"
+            >
+              <X />
+            </Button>
+          )}
         </div>
 
         {/* -mx-1 px-1: room for the tiles' rings, which the scroll box would clip. No scrollbar;

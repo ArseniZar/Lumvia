@@ -8,7 +8,7 @@ import { LG } from "@/lib/use-media-query";
 // - deeper (a pushed screen) slides in from the right, going back slides it out to the right
 // - same screen (e.g. the device picker's ?pick, the monitor's Settings pages): no animation
 
-export type NavDirection = "left" | "right" | "up" | "down" | "forward" | "back" | "none";
+export type NavDirection = "left" | "right" | "up" | "down" | "forward" | "back" | "fade" | "none";
 
 /** Order of the tabs, same as TabBar.TABS (kept here to avoid an import cycle). */
 const TAB_ORDER = ["/effects", "/", "/settings"];
@@ -22,6 +22,8 @@ function tabIndex(path: string, wide: boolean) {
 
 export function navDirection(from: string, to: string, pop: boolean): NavDirection {
   if (from === to) return "none";
+  // Welcome has faded itself out already (WelcomeScreen): the next screen only fades in
+  if (from === "/welcome") return "fade";
   const wide = matchMedia(LG).matches;
   const a = tabIndex(from, wide);
   const b = tabIndex(to, wide);
@@ -49,4 +51,16 @@ export const VT: { viewTransition?: true } = nativeTransitions ? { viewTransitio
 export function enterClass() {
   const dir = typeof document !== "undefined" ? document.documentElement.dataset.nav : undefined;
   return dir && dir !== "none" ? `screen-enter-${dir}` : "";
+}
+
+/** The next navigation shows no transition: the swipe-back gesture has already moved the screens
+ * (app/SwipeBack.tsx). Read once by the router's direction subscriber. */
+let skipNext = false;
+export function skipNextTransition() {
+  skipNext = true;
+}
+export function takeSkipTransition() {
+  const skip = skipNext;
+  skipNext = false;
+  return skip;
 }

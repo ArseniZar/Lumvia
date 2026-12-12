@@ -101,7 +101,7 @@ function Scan({ token, roomId, roomTitle }: { token: string; roomId: number; roo
 
   return (
     <div className="flex flex-1 flex-col justify-center gap-6">
-      {fromSettings && <BackButton />}
+      <BackButton />
       <ScreenHeader title="Find devices" subtitle={roomTitle} />
 
       {/* Fixed height (rows reserved up front), so the page doesn't jump while devices answer. */}

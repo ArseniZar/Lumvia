@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { useIsUnder } from "@/app/under-context";
 import { ALL_DEVICES, encodeCommand, parseReply, type Command } from "@/lib/protocol/device-messages";
 import { BotApiError, getUpdates, sendMessage } from "@/lib/telegram/bot-api";
 import { deviceName, roomName, useAppStore } from "@/store/app-store";
@@ -42,7 +43,10 @@ type Options = {
  *   device not answering, the bot not allowed to post.
  */
 export function useDeviceSync({ drivenIds, color, onRemoteColor }: Options) {
-  const token = useAppStore((s) => s.bot?.token);
+  // shown under the screen being swiped away (SwipeBack): a picture only, no polling or sending
+  const under = useIsUnder();
+  const savedToken = useAppStore((s) => s.bot?.token);
+  const token = under ? undefined : savedToken;
   const key = drivenIds.join();
   const single = drivenIds.length === 1;
 

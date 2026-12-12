@@ -9,3 +9,12 @@ export function vibrate(ms: number) {
   if (webApp?.isVersionAtLeast("6.1")) webApp.HapticFeedback.impactOccurred(ms >= 15 ? "medium" : "light");
   else navigator.vibrate?.(ms);
 }
+
+/** A crisp tap when the selection moves to another option (presets, the custom slot; the user).
+ * Telegram's "rigid" impact (the selection tick was too faint, the user); in a browser 15 ms
+ * (Android only). */
+export function vibrateSelection() {
+  if (!useAppStore.getState().vibration) return;
+  if (webApp?.isVersionAtLeast("6.1")) webApp.HapticFeedback.impactOccurred("rigid");
+  else navigator.vibrate?.(15);
+}

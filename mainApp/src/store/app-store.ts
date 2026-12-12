@@ -51,6 +51,9 @@ export const deviceName = (device: Device) => device.alias ?? device.name;
 type AppState = {
   /** The user pressed Start once. Kept even when the bot is removed. */
   welcomeSeen: boolean;
+  /** The first setup ended (devices were added once). Until then the app reopens on the step the
+   * user stopped at, and each step has Back to the previous one. */
+  setupDone: boolean;
   bot: Bot | null;
   rooms: Room[];
   currentRoomId: number | null;
@@ -114,6 +117,7 @@ export const useAppStore = create<AppState>()(
   persist(
     (set) => ({
       welcomeSeen: false,
+      setupDone: false,
       bot: null,
       rooms: [],
       currentRoomId: null,
@@ -135,7 +139,11 @@ export const useAppStore = create<AppState>()(
           const kept = s.devices.filter((d) => !found.some((f) => sameDevice(d, f)));
           // found again: the reported name is refreshed, an in-app name stays
           const withAlias = found.map((f) => ({ ...f, alias: s.devices.find((d) => sameDevice(d, f))?.alias }));
-          return { devices: [...kept, ...withAlias], selectedDeviceIds: [found[found.length - 1].id] };
+          return {
+            devices: [...kept, ...withAlias],
+            selectedDeviceIds: [found[found.length - 1].id],
+            setupDone: true,
+          };
         }),
       selectDevices: (ids) =>
         set((s) => {
@@ -183,6 +191,8 @@ export const useAppStore = create<AppState>()(
       merge: (saved, current) => {
         const s = { ...current, ...(saved as Partial<AppState>) };
         if (!s.pickMultiple && s.selectedDeviceIds.length > 1) s.selectedDeviceIds = s.selectedDeviceIds.slice(-1);
+        // saved before setupDone existed: devices mean the setup was finished
+        if (s.devices.length > 0) s.setupDone = true;
         return s;
       },
     },

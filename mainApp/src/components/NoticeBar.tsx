@@ -17,7 +17,7 @@ export function NoticeBar() {
     <div
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-0 top-[max(0.75rem,env(safe-area-inset-top))] z-20 flex flex-col items-center gap-2 px-4 lg:top-6"
+      className="pointer-events-none top-overlay fixed inset-x-0 z-20 flex flex-col items-center gap-2 px-4"
     >
       {list.map(([key, notice]) => (
         <NoticePill key={key} notice={notice} />

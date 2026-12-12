@@ -9,7 +9,8 @@ import { NotFoundScreen } from "@/screens/not-found/NotFoundScreen";
 import { AddDevicesScreen } from "@/screens/rooms/AddDevicesScreen";
 import { AddRoomScreen } from "@/screens/rooms/AddRoomScreen";
 import { SettingsScreen } from "@/screens/settings/SettingsScreen";
-import { navDirection } from "@/lib/nav-transition";
+import { navDirection, takeSkipTransition } from "@/lib/nav-transition";
+import { rememberPath } from "@/app/back";
 
 // Hash URLs (/Lumvia/#/settings): GitHub Pages has no SPA fallback, so a reload on a
 // path URL would 404. Hash URLs also work inside Telegram's webview.
@@ -52,16 +53,18 @@ export function createAppRouter() {
   // starts it: this subscriber is added before RouterProvider's, so it runs first.
   // Redirects at start (guards) happen before the user did anything: no animation for them.
   let lastPath = router.state.location.pathname;
+  rememberPath(lastPath);
   let interacted = false;
   for (const e of ["pointerdown", "keydown"])
     addEventListener(e, () => (interacted = true), { once: true, capture: true });
   router.subscribe((state) => {
     const path = state.location.pathname;
     if (path === lastPath && state.navigation.state !== "idle") return;
-    document.documentElement.dataset.nav = interacted
-      ? navDirection(lastPath, path, state.historyAction === "POP")
-      : "none";
+    document.documentElement.dataset.nav =
+      interacted && !takeSkipTransition() ? navDirection(lastPath, path, state.historyAction === "POP") : "none";
     lastPath = path;
   });
+  // after the navigation (history.state has the new index): remember which page each entry is
+  router.subscribe((state) => state.navigation.state === "idle" && rememberPath(state.location.pathname));
   return router;
 }

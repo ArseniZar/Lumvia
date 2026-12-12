@@ -24,8 +24,8 @@ export function PhonePage({ page }: { page: SettingsPageId }) {
 
 function Page({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="flex flex-1 flex-col gap-6 pt-6">
-      <BackButton fallback="/settings" />
+    <div className="flex flex-1 flex-col gap-6 pt-6 [html.tg_&]:pt-0">
+      <BackButton />
       <ScreenHeader title={title} wordmark={false} />
       <div className="content-column flex flex-col gap-4">{children}</div>
     </div>

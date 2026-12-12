@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { LG, useMediaQuery } from "@/lib/use-media-query";
 import { PHONE_WHEEL_W, PHONE_WHEEL_W_NO_PRESETS } from "@/lib/layout";
 import { cn } from "@/lib/utils";
+import { vibrateSelection } from "@/lib/haptics";
 import { hexToHsv, hsvToHex, textOn, type Hsv } from "@/lib/color";
 import { deviceName, roomName, useAppStore, useDrivenIds } from "@/store/app-store";
 import { useShallow } from "zustand/react/shallow";
@@ -180,6 +181,7 @@ export function ControlScreen() {
           presets={presets}
           selected={active === "custom" ? null : active}
           onPick={(i) => {
+            if (active !== i) vibrateSelection();
             setOn(true);
             setHsv(hexToHsv(presets[i], hsv));
             setActive(i);
@@ -197,6 +199,7 @@ export function ControlScreen() {
             textColor={textOn(custom)}
             selected={active === "custom"}
             onSelect={() => {
+              if (active !== "custom") vibrateSelection();
               setOn(true);
               setHsv(custom);
               setActive("custom");

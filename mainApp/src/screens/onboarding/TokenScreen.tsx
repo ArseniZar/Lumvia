@@ -1,8 +1,9 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { Eye, EyeOff, LoaderCircle } from "lucide-react";
 import { useLocation, useNavigate } from "react-router";
 import { BackButton, isFromSettings } from "@/components/BackButton";
 import { HelpPopover } from "@/components/HelpPopover";
+import { FIELD_FRAME, FIELD_INPUT, PasteButton } from "@/components/PasteButton";
 import { ScreenHeader } from "@/components/ScreenHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,10 +26,14 @@ export function TokenScreen() {
   // Changing: rooms the new bot can't post in (names), found on the first Save; a second Save
   // keeps the new token anyway. Cleared when the token is edited.
   const [cantPost, setCantPost] = useState<Room[] | null>(null);
-  const [token, setToken] = useState("");
+  // first setup, back from a later step: the saved token is in the field, to check or change
+  const saved = useAppStore((s) => s.bot?.token);
+  const [token, setToken] = useState(changing ? "" : (saved ?? ""));
   const [visible, setVisible] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
+
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const change = (value: string) => {
     setToken(value.trim());
@@ -47,7 +52,8 @@ export function TokenScreen() {
       const me = await getMe(token);
       if (!me.is_bot) throw new BotApiError(0, "This token doesn't belong to a bot.");
       let missing = cantPost ?? [];
-      if (changing && cantPost === null) {
+      // changing, or back in the first setup with a room already added: can the new bot post there?
+      if (rooms.length > 0 && cantPost === null) {
         missing = await roomsWithoutPosting(token, me.id, rooms);
         if (missing.length > 0) {
           setCantPost(missing);
@@ -56,9 +62,10 @@ export function TokenScreen() {
       }
       setBot({ token, id: me.id });
       // Settings warns about these rooms until the bot gets the right (re-checked there)
-      if (changing) updateRooms(Object.fromEntries(rooms.map((r) => [r.id, { noPost: missing.includes(r) || undefined }])));
+      if (rooms.length > 0) updateRooms(Object.fromEntries(rooms.map((r) => [r.id, { noPost: missing.includes(r) || undefined }])));
       if (changing) navigate(-1);
-      else navigate("/setup/room", { ...VT, replace: true });
+      // pushed, so Back returns here
+      else navigate("/setup/room", VT);
     } catch (err) {
       setError(err instanceof BotApiError ? err.message : "Something went wrong. Try again.");
     } finally {
@@ -68,7 +75,7 @@ export function TokenScreen() {
 
   return (
     <form onSubmit={submit} className="flex flex-1 flex-col justify-center gap-6">
-      {changing && <BackButton />}
+      <BackButton />
       <ScreenHeader title={changing ? "Change your bot" : "Connect your bot"} />
 
       <div className="content-column flex flex-col gap-2">
@@ -97,8 +104,9 @@ export function TokenScreen() {
         {/* The frame is drawn by this wrapper and the input ends before the eye button: iOS draws
             the text selection up to the input's own right edge (ignoring its padding), so an input
             running under the button let the selection spill past the field. */}
-        <div className="flex h-11 items-center rounded-xl border border-input transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 has-aria-invalid:border-destructive has-aria-invalid:ring-3 has-aria-invalid:ring-destructive/20 dark:bg-input/30 dark:has-aria-invalid:border-destructive/50 dark:has-aria-invalid:ring-destructive/40">
+        <div className={FIELD_FRAME}>
           <Input
+            ref={inputRef}
             id="token"
             type={visible ? "text" : "password"}
             value={token}
@@ -111,20 +119,26 @@ export function TokenScreen() {
             aria-describedby={error ? "token-error" : undefined}
             // iOS draws password dots big and touching in a monospace font: spaced sans dots while hidden
             className={cn(
-              "h-full min-w-0 flex-1 rounded-none border-0 bg-transparent pr-2 focus-visible:ring-0 aria-invalid:ring-0 dark:bg-transparent",
+              FIELD_INPUT,
               visible ? "font-mono" : "tracking-[0.2em] placeholder:tracking-normal",
             )}
           />
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="mr-1.5 shrink-0"
-            onClick={() => setVisible((v) => !v)}
-            aria-label={visible ? "Hide token" : "Show token"}
-          >
-            {visible ? <EyeOff /> : <Eye />}
-          </Button>
+          {/* empty field: Paste (holding the field for the system menu was too fiddly in Telegram,
+              the user); with text: show/hide. A sibling of the input, never over it (iOS gotcha). */}
+          {token ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="mr-1.5 shrink-0"
+              onClick={() => setVisible((v) => !v)}
+              aria-label={visible ? "Hide token" : "Show token"}
+            >
+              {visible ? <EyeOff /> : <Eye />}
+            </Button>
+          ) : (
+            <PasteButton onPaste={change} inputRef={inputRef} />
+          )}
         </div>
         {error && (
           <p id="token-error" className="text-sm text-destructive animate-in">
@@ -135,14 +149,14 @@ export function TokenScreen() {
           <div role="alert" className="flex flex-col gap-1 rounded-xl bg-destructive/10 px-4 py-3 text-sm animate-in">
             <p className="font-medium text-destructive">This bot can't post in:</p>
             <p className="text-foreground">{cantPost.map(roomName).join(", ")}</p>
-            <p className="text-muted-foreground">Make it an admin with the “Post messages” right there, or save anyway.</p>
+            <p className="text-muted-foreground">Make it an admin with the “Post messages” right there, or {changing ? "save" : "continue"} anyway.</p>
           </div>
         )}
       </div>
 
       <Button type="submit" size="cta" disabled={!token || checking}>
         {checking && <LoaderCircle className="animate-spin" />}
-        {checking ? "Checking…" : changing ? (cantPost ? "Save anyway" : "Save") : "Continue"}
+        {checking ? "Checking…" : cantPost ? (changing ? "Save anyway" : "Continue anyway") : changing ? "Save" : "Continue"}
       </Button>
     </form>
   );

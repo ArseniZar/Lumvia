@@ -10,6 +10,41 @@
 
 /* One width for everything under a screen header (fields, lists, status, main button), so nothing
    shifts from screen to screen: a narrow centered column on phones, the full column from sm. */
+/* --safe-top: where the page may start at the top. In a browser the notch (as before). Inside
+   Telegram also under its own Close / ⋯ buttons, which float over the page (the user: they covered
+   the picker's DEVICES / Multiple row and the help cards). telegram-web-app.js (Bot API 8.0) sets
+   --tg-safe-area-inset-top + --tg-content-safe-area-inset-top for that; on iOS the buttons row is
+   also kept clear by hand (html.tg-ios, mini-app.ts), in case a client doesn't report it. */
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+}
+html.tg {
+  --safe-top: calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px));
+}
+html.tg-ios {
+  --safe-top: max(
+    var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px),
+    env(safe-area-inset-top, 0px) + 2.5rem
+  );
+}
+
+/* While the swipe-back gesture may run (SwipeBack.tsx): no backdrop blur, it re-blurred the
+   moving screen on every frame (the tab bar), a visible lag. */
+html.swiping * {
+  backdrop-filter: none !important;
+}
+
+/* Top of overlays (help cards, notices). */
+@utility top-overlay {
+  top: max(0.75rem, env(safe-area-inset-top));
+  @variant lg {
+    top: 1.5rem;
+  }
+  html.tg & {
+    top: calc(var(--safe-top) + 0.5rem);
+  }
+}
+
 @utility content-column {
   width: 100%;
   max-width: 20rem;
@@ -154,8 +189,67 @@
   pointer-events: none;
 }
 
+/* Confirm dialog (radix sets data-state, not data-open: the shadcn data-open: classes did nothing,
+   so it popped in and out abruptly, the user). Radix keeps it mounted until the out animation ends. */
+@keyframes dialog-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes dialog-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem) scale(0.96);
+  }
+}
+@keyframes dialog-out {
+  to {
+    opacity: 0;
+    transform: translateY(0.25rem) scale(0.98);
+  }
+}
+/* Popovers (the ⋯ menus): same data-state fix, grow from the trigger's side (transform origin) */
+@keyframes popover-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+@keyframes popover-out {
+  to {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+.popover-content[data-state="open"] {
+  animation: popover-in 180ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+.popover-content[data-state="closed"] {
+  animation: popover-out 120ms ease-in both;
+}
+.dialog-overlay[data-state="open"] {
+  animation: dialog-fade-in 220ms ease-out both;
+}
+.dialog-overlay[data-state="closed"] {
+  animation: dialog-fade-out 160ms ease-in both;
+}
+.dialog-content[data-state="open"] {
+  animation: dialog-in 240ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+.dialog-content[data-state="closed"] {
+  animation: dialog-out 160ms ease-in both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-in,
+  .dialog-overlay,
+  .dialog-content,
+  .popover-content,
   .animate-pop,
   .beam::before {
     animation: none;
@@ -172,6 +266,13 @@ html {
   /* the header spotlight is wider than narrow phones: no sideways scroll */
   overflow-x: hidden;
   -webkit-text-size-adjust: 100%;
+}
+
+/* Inside Telegram (mini-app.ts): the page doesn't bounce when dragged. Browsers keep it
+   (pull-to-refresh). */
+html.tg,
+html.tg body {
+  overscroll-behavior: none;
 }
 
 body {
@@ -227,9 +328,20 @@ html[data-nav="up"]::view-transition-old(root) {
 html[data-nav="up"]::view-transition-new(root) {
   animation-name: vt-in-up;
 }
+/* from Welcome: it has faded out already, the new screen fades in, a bit slower */
+html[data-nav="fade"]::view-transition-old(root) {
+  animation: none;
+  opacity: 0;
+}
+html[data-nav="fade"]::view-transition-new(root) {
+  animation: vt-fade-in 400ms ease-out both;
+}
 html[data-nav="none"]::view-transition-old(root),
 html[data-nav="none"]::view-transition-new(root) {
   animation: none;
+}
+@keyframes vt-fade-in {
+  from { opacity: 0; transform: translateY(0.5rem); }
 }
 @keyframes vt-out-left {
   to { opacity: 0; transform: translateX(-2rem); }
@@ -263,6 +375,9 @@ html[data-nav="none"]::view-transition-new(root) {
 .screen-enter-left,
 .screen-enter-back {
   animation: vt-in-left 240ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+.screen-enter-fade {
+  animation: vt-fade-in 400ms ease-out both;
 }
 .screen-enter-down {
   animation: vt-in-down 240ms cubic-bezier(0.2, 0, 0, 1) both;

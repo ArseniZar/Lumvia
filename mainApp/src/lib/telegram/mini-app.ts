@@ -12,6 +12,8 @@ export let webApp: WebApp | null = null;
 export let isTelegram = false;
 /** First name of the Telegram user who opened the Mini App; null in a browser. */
 export let telegramFirstName: string | null = null;
+/** Telegram on iPhone/iPad: its Close / ⋯ float over the page, and there is no system back swipe. */
+export let isTelegramIOS = false;
 
 /**
  * Opened from Telegram? Telegram puts launch params in the URL hash (#tgWebAppData=…). After a
@@ -60,6 +62,17 @@ export async function initMiniApp() {
   telegramFirstName = app.initDataUnsafe.user?.first_name ?? null;
   app.ready();
   app.expand();
+  // A press-and-hold (e.g. for Paste in the token field) dragged the whole Mini App sheet a bit
+  // and it sprang back on release (the user, iOS). Telegram's swipe-down-to-close/minimize is
+  // what moves it: turn it off (the app closes with Telegram's own Close button instead).
+  if (app.isVersionAtLeast("7.7")) app.disableVerticalSwipes();
+  // no rubber-band bounce of the page inside Telegram (globals.css, html.tg)
+  document.documentElement.classList.add("tg");
+  // iOS: Telegram's Close / ⋯ buttons float over the top of the page (globals.css, --safe-top)
+  if (app.platform === "ios") {
+    isTelegramIOS = true;
+    document.documentElement.classList.add("tg-ios");
+  }
 }
 
 /** Opens a t.me link: inside Telegram without leaving the app, otherwise in a new tab. */

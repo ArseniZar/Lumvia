@@ -22,7 +22,7 @@ export function SettingsScreen({ page }: { page?: SettingsPageId }) {
 function SettingsSplit({ page }: { page: SettingsPageId }) {
   const navigate = useNavigate();
   return (
-    <div className="flex flex-1 flex-col gap-6 pt-6">
+    <div className="flex flex-1 flex-col gap-6 pt-6 [html.tg_&]:pt-0">
       <ScreenHeader title="Settings" />
       <div className="grid w-[48rem] grid-cols-[17rem_1fr] items-start gap-10 self-center">
         <nav aria-label="Settings" className="flex flex-col gap-6">
