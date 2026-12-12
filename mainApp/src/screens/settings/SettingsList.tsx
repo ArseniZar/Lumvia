@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ChevronRight, House, KeyRound, Lightbulb, Palette, Vibrate, TriangleAlert } from "lucide-react";
+import { ChevronRight, House, KeyRound, Lightbulb, Palette, RefreshCw, Vibrate, TriangleAlert } from "lucide-react";
 import { useNavigate } from "react-router";
 import { ScreenHeader } from "@/components/ScreenHeader";
 import { Switch } from "@/components/Switch";
@@ -38,6 +38,8 @@ export function SettingsNav({ active, onOpen }: { active?: SettingsPageId; onOpe
   const noPost = useAppStore((s) => s.rooms.some((r) => r.noPost));
   const deviceCount = useAppStore((s) => s.devices.length);
   const phonePresets = useAppStore((s) => s.phonePresets);
+  const autoSync = useAppStore((s) => s.autoSync);
+  const setAutoSync = useAppStore((s) => s.setAutoSync);
   const setPhonePresets = useAppStore((s) => s.setPhonePresets);
   const vibration = useAppStore((s) => s.vibration);
   const setVibration = useAppStore((s) => s.setVibration);
@@ -78,17 +80,16 @@ export function SettingsNav({ active, onOpen }: { active?: SettingsPageId; onOpe
         />
       </Card>
 
-      {!wide && (
-        <Card>
-          <SwitchRow icon={<Palette />} label="Presets" checked={phonePresets} onChange={setPhonePresets} />
-          <SwitchRow
-            icon={<Vibrate />}
-            label="Vibration"
-            checked={vibration}
-            onChange={setVibration}
-          />
-        </Card>
-      )}
+      {/* Presets and Vibration are phone options; Auto sync is for every screen */}
+      <Card>
+        {!wide && (
+          <>
+            <SwitchRow icon={<Palette />} label="Presets" checked={phonePresets} onChange={setPhonePresets} />
+            <SwitchRow icon={<Vibrate />} label="Vibration" checked={vibration} onChange={setVibration} />
+          </>
+        )}
+        <SwitchRow icon={<RefreshCw />} label="Auto sync" checked={autoSync} onChange={setAutoSync} />
+      </Card>
 
       <Card>
         <DeleteAllRow />

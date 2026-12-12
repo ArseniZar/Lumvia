@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { RefreshCw, TriangleAlert } from "lucide-react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { ScreenHeader } from "@/components/ScreenHeader";
 import { Button } from "@/components/ui/button";
@@ -68,7 +69,8 @@ export function ControlScreen() {
   }, [active, shownPresets, hsv, setCustom, setActive]);
   // Devices ⇄ panel: their state comes in (a color equal to a shown preset selects it, else it
   // goes to custom), the user's changes go out (see use-device-sync).
-  const { touchColor, askAll } = useDeviceSync({
+  const autoSync = useAppStore((s) => s.autoSync);
+  const { touchColor, askAll, syncNow, syncing } = useDeviceSync({
     drivenIds,
     color: () => hex,
     onRemoteColor: (remote) => {
@@ -92,6 +94,7 @@ export function ControlScreen() {
   // the panel drives these; with nothing (or only removed devices) selected, the first device
   const picked = devices.filter((d) => selectedIds.includes(d.id)).slice(pickMultiple ? 0 : -1);
   const selected = picked.length > 0 ? picked : devices.slice(0, 1);
+  const silent = usePanelStore((s) => selected.some((d) => s.silent.includes(d.id)));
   const device = selected[0];
   const room = device && rooms.find((r) => r.id === device.roomId);
 
@@ -147,15 +150,39 @@ export function ControlScreen() {
             // invisible padding widens the tap area; -my-2 keeps the layout as plain text
             className="-my-2 inline-flex max-w-full items-center rounded-xl px-6 py-2 transition-opacity outline-none hover:opacity-80 focus-visible:ring-3 focus-visible:ring-ring/50 active:opacity-60"
           >
-            <span className="truncate">{selected.length > 1 ? `${selected.length} devices` : deviceName(device)}</span>
+            {/* a driven device didn't answer: ⚠ hanging right of the name, so the name stays centered */}
+            <span className="relative inline-flex min-w-0">
+              <span className="truncate">{selected.length > 1 ? `${selected.length} devices` : deviceName(device)}</span>
+              {silent && (
+                <TriangleAlert
+                  className="absolute top-1/2 left-full ml-2 size-4 -translate-y-1/2 text-amber-500 sm:size-5"
+                  aria-label="Not responding"
+                />
+              )}
+            </span>
           </button>
         }
         subtitle={
-          selected.length > 1 ? (
-            <span className="line-clamp-2 max-lg:text-xs">{selected.map(deviceName).join(", ")}</span>
-          ) : (
-            room && <span className="block truncate max-lg:text-xs">{roomName(room)}</span>
-          )
+          <span className="relative inline-flex max-w-full">
+            {selected.length > 1 ? (
+              <span className="line-clamp-2 max-lg:text-xs">{selected.map(deviceName).join(", ")}</span>
+            ) : (
+              room && <span className="block truncate max-lg:text-xs">{roomName(room)}</span>
+            )}
+            {/* Auto sync off: sync by hand. Hangs right of the subtitle, so the text stays centered. */}
+            {!autoSync && (
+              <button
+                type="button"
+                onClick={syncNow}
+                disabled={syncing}
+                aria-label="Sync now"
+                title="Sync now"
+                className="absolute top-1/2 left-full ml-1 inline-flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 disabled:text-foreground"
+              >
+                <RefreshCw className={cn("size-3.5", syncing && "animate-spin")} />
+              </button>
+            )}
+          </span>
         }
       />
 

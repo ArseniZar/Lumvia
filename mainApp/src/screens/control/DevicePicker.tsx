@@ -237,17 +237,10 @@ function DeviceTile({ device, picked, onClick }: { device: Device; picked: boole
         title={silent ? `${device.id} · not responding` : device.id}
         className="flex h-full min-w-0 flex-1 items-center gap-2.5 rounded-l-xl pl-2.5 text-left outline-none sm:gap-3 sm:pl-3"
       >
-        {/* not answering: a small warning on the bulb's corner (beside the name it cut names short) */}
-        <span className="relative shrink-0">
-          <DeviceIcon lit={picked} />
-          {silent && (
-            <TriangleAlert
-              className="absolute -top-1.5 -right-1.5 size-4 rounded-full bg-card p-0.5 text-amber-500"
-              aria-label="Not responding"
-            />
-          )}
-        </span>
+        <DeviceIcon lit={picked} className="shrink-0" />
         <span className="min-w-0 truncate font-medium">{deviceName(device)}</span>
+        {/* not answering: a warning beside the name (the user: not on the bulb) */}
+        {silent && <TriangleAlert className="-ml-1 size-4 shrink-0 text-amber-500" aria-label="Not responding" />}
       </button>
       <button
         type="button"

@@ -84,6 +84,11 @@ type AppState = {
   /** Short vibrations on presses (power, saving a preset). Settings → Vibration. */
   vibration: boolean;
   setVibration: (on: boolean) => void;
+  /** Ask the driven device for its state every POLL_MS (Settings → Auto sync). Off saves
+   * Telegram's ~20 messages a minute per channel; Control then has a manual sync button. The
+   * state is still asked on open and on switching devices. */
+  autoSync: boolean;
+  setAutoSync: (on: boolean) => void;
   /** Phones: the row of presets under the custom slot (off gives the wheel more room). Settings → Presets. */
   phonePresets: boolean;
   setPhonePresets: (on: boolean) => void;
@@ -129,6 +134,8 @@ export const useAppStore = create<AppState>()(
         set((s) => (on || s.selectedDeviceIds.length <= 1 ? { pickMultiple: on } : { pickMultiple: on, selectedDeviceIds: s.selectedDeviceIds.slice(-1) })),
       vibration: true,
       setVibration: (on) => set({ vibration: on }),
+      autoSync: true,
+      setAutoSync: (on) => set({ autoSync: on }),
       phonePresets: true,
       setPhonePresets: (on) => set({ phonePresets: on }),
       presets: DEFAULT_PRESETS,

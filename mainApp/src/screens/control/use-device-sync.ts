@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useIsUnder } from "@/app/under-context";
 import { ALL_DEVICES, encodeCommand, parseReply, type Command } from "@/lib/protocol/device-messages";
 import { BotApiError, getUpdates, sendMessage } from "@/lib/telegram/bot-api";
@@ -8,8 +8,10 @@ import { onUserPower, usePanelStore } from "@/store/panel-store";
 
 /** Ask the driven device for its state this often (the user: 10 s). */
 export const POLL_MS = 10_000;
+/** The manual sync button spins at most this long. */
+const SYNC_WAIT_MS = 10_000;
 /** Send the color this long after the user stops changing it (the user: 1 s, to tune on real devices). */
-export const SEND_DELAY_MS = 1000;
+export const SEND_DELAY_MS = 500;
 /** No poll and remote colors are ignored for this long after the user touched the panel. */
 const QUIET_MS = 3000;
 /** Last known color per device (from `state` or our own `update`), kept across page switches. */
@@ -17,7 +19,7 @@ const knownColors: { current: Record<string, string> } = { current: {} };
 /** Devices of the current multi-device selection already switched off (see below). */
 let readied = new Set<string>();
 /** A device that hasn't answered `state` within this counts as a miss; two in a row → notice. */
-const REPLY_MS = 8000;
+const REPLY_MS = 10_000;
 
 type Options = {
   /** Devices the panel drives (selection, else the first device). */
@@ -42,6 +44,37 @@ type Options = {
  * - problems become notices: no internet, too many requests (waits Telegram's retry_after), a
  *   device not answering, the bot not allowed to post.
  */
+/** 429: when Telegram lets us send again. Module-level, so leaving Control and coming back
+ * doesn't forget it. */
+const blockedUntil = { current: 0 };
+/** Commands waiting for the 429 timer, only the latest per kind and device (the user: no pile of
+ * color changes): key `update:<id>` / `state:<id>` / `state:all:<room>`. Sent once the timer ends
+ * (by the Control screen that is open then). */
+const queued = new Map<string, { command: Command; roomId: number }>();
+const queueKey = (c: Command, roomId: number) =>
+  c.command === "state" && c.id === ALL_DEVICES ? `state:all:${roomId}` : `${c.command}:${c.id}`;
+/** The open Control screen's sender; null while none is open (the queue then waits for one). */
+let activeSend: ((command: Command, roomId: number) => Promise<boolean>) | null = null;
+let flushTimer: ReturnType<typeof setTimeout> | undefined;
+function scheduleFlush() {
+  clearTimeout(flushTimer);
+  flushTimer = setTimeout(flushQueue, Math.max(0, blockedUntil.current - Date.now()));
+}
+function flushQueue() {
+  if (!activeSend) return;
+  if (blockedUntil.current > Date.now()) return scheduleFlush();
+  const items = [...queued.values()];
+  queued.clear();
+  for (const { command, roomId } of items) void activeSend(command, roomId);
+}
+function enqueue(command: Command, roomId: number, isRetry = false) {
+  const key = queueKey(command, roomId);
+  // a failed send goes back only if nothing newer is already waiting
+  if (isRetry && queued.has(key)) return;
+  queued.set(key, { command, roomId });
+  scheduleFlush();
+}
+
 export function useDeviceSync({ drivenIds, color, onRemoteColor }: Options) {
   // shown under the screen being swiped away (SwipeBack): a picture only, no polling or sending
   const under = useIsUnder();
@@ -55,14 +88,23 @@ export function useDeviceSync({ drivenIds, color, onRemoteColor }: Options) {
   live.current = { drivenIds, color, onRemoteColor };
   const touchedAt = useRef(0);
   const sendTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const blockedUntil = useRef(0);
   const colors = knownColors;
   /** Devices switched on/off from a picker tile whose color we don't know yet: wanted status. */
   const waitingColor = useRef<Record<string, boolean>>({});
   /** `state` sent, not answered yet: device → time sent and whether the picker asked (all
-   * devices: a miss only marks its tile); misses in a row. */
+   * devices). */
   const asked = useRef<Record<string, { at: number; all: boolean }>>({});
-  const misses = useRef<Record<string, number>>({});
+  const autoSync = useAppStore((s) => s.autoSync);
+  /** The manual sync button is waiting for the driven devices' answers. */
+  const [syncing, setSyncing] = useState(false);
+  const syncWait = useRef<{ ids: Set<string>; timer: ReturnType<typeof setTimeout> } | null>(null);
+  const syncAnswered = (id: string) => {
+    const wait = syncWait.current;
+    if (!wait || !wait.ids.delete(id) || wait.ids.size > 0) return;
+    clearTimeout(wait.timer);
+    syncWait.current = null;
+    setSyncing(false);
+  };
   const syncApi = useRef<{
     askState: (id: string) => void;
     askAll: () => void;
@@ -99,10 +141,18 @@ export function useDeviceSync({ drivenIds, color, onRemoteColor }: Options) {
       return false;
     };
 
-    const send = async (command: Command, roomId: number) => {
-      const wait = blockedUntil.current - Date.now();
-      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-      if (ctrl.signal.aborted) return false;
+    // While Telegram makes us wait (429), commands go to `queued` (module level: a newer one
+    // replaces the older one for the same device and kind) and leave together when the timer ends.
+    const send = async (command: Command, roomId: number): Promise<boolean> => {
+      if (ctrl.signal.aborted) {
+        // this screen closed meanwhile: the next one sends it
+        enqueue(command, roomId);
+        return false;
+      }
+      if (blockedUntil.current > Date.now()) {
+        enqueue(command, roomId);
+        return false;
+      }
       try {
         await sendMessage(token, roomId, encodeCommand(command));
         clearNotice("offline");
@@ -110,6 +160,8 @@ export function useDeviceSync({ drivenIds, color, onRemoteColor }: Options) {
         return true;
       } catch (err) {
         report(err, roomId);
+        // the one that hit the limit isn't lost: it waits with the others
+        if (err instanceof BotApiError && err.code === 429) enqueue(command, roomId, true);
         return false;
       }
     };
@@ -117,7 +169,9 @@ export function useDeviceSync({ drivenIds, color, onRemoteColor }: Options) {
     const askState = (id: string) => {
       const roomId = roomOf(id);
       if (roomId === undefined) return;
-      asked.current[id] = { at: Date.now(), all: false };
+      // an earlier `state` still waiting keeps its time: the 10 s poll (= REPLY_MS) would otherwise
+      // restart the wait forever and a silent device would never get its ⚠
+      if (!asked.current[id]) asked.current[id] = { at: Date.now(), all: false };
       void send({ command: "state", id }, roomId);
     };
 
@@ -169,7 +223,7 @@ export function useDeviceSync({ drivenIds, color, onRemoteColor }: Options) {
             const { id } = reply;
             const { color: hex, status } = reply.state;
             delete asked.current[id];
-            misses.current[id] = 0;
+            syncAnswered(id);
             clearNotice(`dev:${id}`);
             usePanelStore.getState().setSilent(id, false);
             colors.current[id] = hex;
@@ -225,23 +279,22 @@ export function useDeviceSync({ drivenIds, color, onRemoteColor }: Options) {
     // --- no reply ----------------------------------------------------------------------------
     const watchdog = setInterval(() => {
       const now = Date.now();
-      for (const [id, { at, all }] of Object.entries(asked.current)) {
+      for (const [id, { at }] of Object.entries(asked.current)) {
         if (now - at < REPLY_MS) continue;
         delete asked.current[id];
-        // its tile in the picker gets a warning
+        // a ⚠ beside its name (picker tile, Control header); no notice (the user)
         usePanelStore.getState().setSilent(id, true);
-        if (all) continue;
-        const wasWaiting = id in waitingColor.current;
         delete waitingColor.current[id];
-        misses.current[id] = (misses.current[id] ?? 0) + 1;
-        if (misses.current[id] >= 2 || wasWaiting)
-          showNotice(`dev:${id}`, { kind: "warn", text: `${nameOf(id)} isn't responding` });
       }
     }, 1000);
 
     syncApi.current = { askState, askAll, sendUpdate };
+    activeSend = send;
+    // commands left waiting by a Control screen that has closed meanwhile
+    if (queued.size > 0) scheduleFlush();
     return () => {
       ctrl.abort();
+      if (activeSend === send) activeSend = null;
       offPower();
       clearInterval(watchdog);
       syncApi.current = null;
@@ -274,14 +327,14 @@ export function useDeviceSync({ drivenIds, color, onRemoteColor }: Options) {
 
   // --- poll the one driven device ---------------------------------------------------------------
   useEffect(() => {
-    if (!single) return;
+    if (!single || !autoSync) return;
     const t = setInterval(() => {
       if (document.visibilityState !== "visible") return;
       if (Date.now() - touchedAt.current < QUIET_MS || sendTimer.current) return;
       syncApi.current?.askState(live.current.drivenIds[0]);
     }, POLL_MS);
     return () => clearInterval(t);
-  }, [single, key]);
+  }, [single, key, autoSync]);
 
   // pending color send on leaving
   useEffect(
@@ -306,5 +359,24 @@ export function useDeviceSync({ drivenIds, color, onRemoteColor }: Options) {
   /** The device picker opened: ask every device for its on/off. */
   const askAll = () => syncApi.current?.askAll();
 
-  return { touchColor, askAll };
+  /** Manual sync (Auto sync off): ask every driven device for its state now. `syncing` stays on
+   * until they all answer, at most SYNC_WAIT_MS (a silent device gets its notice as usual). */
+  const syncNow = () => {
+    const api = syncApi.current;
+    if (!api || syncWait.current) return;
+    const ids = live.current.drivenIds;
+    if (ids.length === 0) return;
+    touchedAt.current = 0; // a manual sync always applies the answer
+    syncWait.current = {
+      ids: new Set(ids),
+      timer: setTimeout(() => {
+        syncWait.current = null;
+        setSyncing(false);
+      }, SYNC_WAIT_MS),
+    };
+    setSyncing(true);
+    for (const id of ids) api.askState(id);
+  };
+
+  return { touchColor, askAll, syncNow, syncing };
 }
