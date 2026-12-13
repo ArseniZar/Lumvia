@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { CheckCheck, Power, TriangleAlert, X } from "lucide-react";
+import { CheckCheck, Power, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { vibrate } from "@/lib/haptics";
 import { DeviceIcon } from "@/components/DeviceIcon";
@@ -220,8 +220,6 @@ function ModeSwitch({ multiple, onChange }: { multiple: boolean; onChange: (on: 
 function DeviceTile({ device, picked, onClick }: { device: Device; picked: boolean; onClick: () => void }) {
   const on = usePanelStore((s) => !s.off.includes(device.id));
   const setDevicesOn = usePanelStore((s) => s.setDevicesOn);
-  // didn't answer `state` when the picker asked
-  const silent = usePanelStore((s) => s.silent.includes(device.id));
   return (
     <div
       className={cn(
@@ -234,13 +232,11 @@ function DeviceTile({ device, picked, onClick }: { device: Device; picked: boole
         role="checkbox"
         aria-checked={picked}
         onClick={onClick}
-        title={silent ? `${device.id} · not responding` : device.id}
+        title={device.id}
         className="flex h-full min-w-0 flex-1 items-center gap-2.5 rounded-l-xl pl-2.5 text-left outline-none sm:gap-3 sm:pl-3"
       >
         <DeviceIcon lit={picked} className="shrink-0" />
         <span className="min-w-0 truncate font-medium">{deviceName(device)}</span>
-        {/* not answering: a warning beside the name (the user: not on the bulb) */}
-        {silent && <TriangleAlert className="-ml-1 size-4 shrink-0 text-amber-500" aria-label="Not responding" />}
       </button>
       <button
         type="button"

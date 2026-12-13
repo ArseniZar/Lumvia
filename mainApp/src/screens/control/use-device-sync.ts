@@ -21,8 +21,14 @@ let readied = new Set<string>();
 /** The one device last asked for `state` on showing Control / switching: coming back to Control
  * with the same device asks nothing (the user: only the first show in a session, and switches). */
 let askedFor: string | null = null;
-/** A device that hasn't answered `state` within this gets a ⚠ beside its name. */
+/** A device that hasn't answered `state` within this counts as not answering (nothing is shown,
+ * the user: a ⚠ was no use since commands go anyway); it only stops waiting for its color. */
 const REPLY_MS = 5_000;
+/** Devices that didn't answer their last `state`: a picker ⏻ sends to them without waiting. */
+const noReply = new Set<string>();
+/** After the page shows again (phone unlocked), network errors are retried without the
+ * "No internet" notice for this long. */
+const WAKE_GRACE_MS = 4_000;
 
 type Options = {
   /** Devices the panel drives (selection, else the first device). */
@@ -35,7 +41,7 @@ type Options = {
 
 /**
  * Keeps the control panel and the devices in step while Control is open:
- * - reads device replies with one getUpdates long poll;
+ * - reads device replies with one getUpdates long poll, only while the page is visible;
  * - one device driven: asks it for `state` on open, on switching to it and every POLL_MS while
  *   the page is visible and the user isn't touching the panel; its color goes to the panel
  *   (onRemoteColor), its status to the power button;
@@ -173,7 +179,7 @@ export function useDeviceSync({ drivenIds, color, onRemoteColor }: Options) {
       const roomId = roomOf(id);
       if (roomId === undefined) return;
       // an earlier `state` still waiting keeps its time: asking again (poll, sync, switch) would
-      // otherwise restart the wait and a silent device might never get its ⚠
+      // otherwise restart the wait and a silent device would never time out
       if (!asked.current[id]) asked.current[id] = { at: Date.now(), all: false };
       void send({ command: "state", id }, roomId);
     };
@@ -197,19 +203,48 @@ export function useDeviceSync({ drivenIds, color, onRemoteColor }: Options) {
     };
 
     // --- replies ---------------------------------------------------------------------------
-    (async () => {
+    // Read only while the page is visible (the user): a copy in the background (another tab, the
+    // Mini App minimized, the phone in a pocket) would take the replies away from the copy in use,
+    // since one bot has one update queue. Back to visible: skip what came meanwhile, ask the driven
+    // device again.
+    let pollCtrl: AbortController | null = null;
+    const startPolling = (resumed: boolean) => {
+      if (pollCtrl || ctrl.signal.aborted) return;
+      // aborted on hide or when the screen closes (AbortSignal.any is missing before iOS 17.4)
+      const own = new AbortController();
+      pollCtrl = own;
+      ctrl.signal.addEventListener("abort", () => own.abort(), { once: true });
+      const signal = own.signal;
+      void readReplies(signal, () => {
+        const driven = live.current.drivenIds;
+        if (resumed && driven.length === 1) askState(driven[0]);
+      });
+    };
+    const stopPolling = () => {
+      pollCtrl?.abort();
+      pollCtrl = null;
+      // nobody reads the answers now: hidden time doesn't count as not answering
+      asked.current = {};
+    };
+    const onVisibility = () => (document.visibilityState === "visible" ? startPolling(true) : stopPolling());
+    document.addEventListener("visibilitychange", onVisibility);
+
+    const readReplies = async (signal: AbortSignal, onReady: () => void) => {
+      // right after the phone is unlocked the network may need a moment: retry quietly at first
+      const quietUntil = Date.now() + WAKE_GRACE_MS;
       let offset: number | undefined;
       let first = true;
-      while (!ctrl.signal.aborted) {
+      while (!signal.aborted) {
         const wait = blockedUntil.current - Date.now();
         if (wait > 0) await new Promise((r) => setTimeout(r, wait));
         try {
           // first call: skip what is already there (old replies)
-          const updates = await getUpdates(token, first ? { offset: -1, timeout: 0 } : { offset, timeout: 20 }, ctrl.signal);
+          const updates = await getUpdates(token, first ? { offset: -1, timeout: 0 } : { offset, timeout: 20 }, signal);
           clearNotice("offline");
           if (first) {
             first = false;
             offset = updates.length ? updates[updates.length - 1].update_id + 1 : undefined;
+            onReady();
             continue;
           }
           for (const update of updates) {
@@ -228,7 +263,7 @@ export function useDeviceSync({ drivenIds, color, onRemoteColor }: Options) {
             delete asked.current[id];
             syncAnswered(id);
             clearNotice(`dev:${id}`);
-            usePanelStore.getState().setSilent(id, false);
+            noReply.delete(id);
             colors.current[id] = hex;
             // a picker tile switched this device: now that its color is known, send it
             if (id in waitingColor.current) {
@@ -245,9 +280,13 @@ export function useDeviceSync({ drivenIds, color, onRemoteColor }: Options) {
             if (driven.length === 1 && driven[0] === id) live.current.onRemoteColor(hex);
           }
         } catch (err) {
-          if (ctrl.signal.aborted) return;
+          if (signal.aborted) return;
           if (err instanceof BotApiError && err.code === 409) {
             // another getUpdates (another tab, a dev reload): it ends within seconds
+            await new Promise((r) => setTimeout(r, 1000));
+            continue;
+          }
+          if (err instanceof BotApiError && err.code === 0 && Date.now() < quietUntil) {
             await new Promise((r) => setTimeout(r, 1000));
             continue;
           }
@@ -255,7 +294,8 @@ export function useDeviceSync({ drivenIds, color, onRemoteColor }: Options) {
           await new Promise((r) => setTimeout(r, 3000));
         }
       }
-    })();
+    };
+    if (document.visibilityState === "visible") startPolling(false);
 
     // --- power from anywhere (panel button, tab bar, picker tiles) --------------------------
     const offPower = onUserPower((ids) => {
@@ -271,6 +311,9 @@ export function useDeviceSync({ drivenIds, color, onRemoteColor }: Options) {
           }, 0);
         }
         else if (colors.current[id]) sendUpdate(id, colors.current[id]);
+        // not answering anyway: don't wait for its color, send with the panel's (the user: no
+        // answer is no reason not to try)
+        else if (noReply.has(id)) sendUpdate(id, live.current.color());
         else {
           // keep its color: learn it first, the reply sends the update
           waitingColor.current[id] = !off.includes(id);
@@ -285,9 +328,12 @@ export function useDeviceSync({ drivenIds, color, onRemoteColor }: Options) {
       for (const [id, { at }] of Object.entries(asked.current)) {
         if (now - at < REPLY_MS) continue;
         delete asked.current[id];
-        // a ⚠ beside its name (picker tile, Control header); no notice (the user)
-        usePanelStore.getState().setSilent(id, true);
-        delete waitingColor.current[id];
+        noReply.add(id);
+        // a picker ⏻ was waiting for its color: send anyway, with the panel's color
+        if (id in waitingColor.current) {
+          delete waitingColor.current[id];
+          sendUpdate(id, live.current.color());
+        }
       }
     }, 1000);
 
@@ -297,6 +343,8 @@ export function useDeviceSync({ drivenIds, color, onRemoteColor }: Options) {
     if (queued.size > 0) scheduleFlush();
     return () => {
       ctrl.abort();
+      stopPolling();
+      document.removeEventListener("visibilitychange", onVisibility);
       if (activeSend === send) activeSend = null;
       offPower();
       clearInterval(watchdog);
@@ -367,7 +415,7 @@ export function useDeviceSync({ drivenIds, color, onRemoteColor }: Options) {
   const askAll = () => syncApi.current?.askAll();
 
   /** Manual sync (Auto sync off): ask every driven device for its state now. `syncing` stays on
-   * until they all answer, at most SYNC_WAIT_MS (a silent device gets its notice as usual). */
+   * until they all answer, at most SYNC_WAIT_MS (a silent device just doesn't answer). */
   const syncNow = () => {
     const api = syncApi.current;
     if (!api || syncWait.current) return;
