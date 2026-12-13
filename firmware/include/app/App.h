@@ -61,7 +61,7 @@ private:
     WebServer &server;
     const MacAddress mac;
     TelegramBot &bot;
-    DeviceLed<NeoBrgFeature, NeoEsp8266Dma800KbpsMethod> device;
+    DeviceLed<NeoBrgFeature, NeoEsp8266DmaWs2812xMethod> device;
 
     StateManager<AppMode> modes;
 
