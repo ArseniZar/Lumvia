@@ -30,7 +30,10 @@ App &App::init()
 void App::begin()
 {
     config.begin();
+
+#ifdef DEV
     config.reset();
+#endif
 
     device.applyConfig(config.getConfig<DeviceLedConfig>());
     device.begin();
