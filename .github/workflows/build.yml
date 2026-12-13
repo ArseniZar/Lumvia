@@ -15,9 +15,6 @@ permissions:
   contents: read
   pull-requests: read
 
-env:
-  PLATFORMIO_VERSION: 6.2.0
-
 jobs:
   changes:
     runs-on: ubuntu-24.04
@@ -110,13 +107,15 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-python@v7.1.0
         with:
-          python-version: "3.12"
+          python-version-file: firmware/.python-version
+          cache: pip
+          cache-dependency-path: firmware/requirements.txt
       - uses: actions/cache@v6.1.0
         with:
           path: ~/.platformio
-          key: platformio-${{ env.PLATFORMIO_VERSION }}-${{ hashFiles('firmware/platformio.ini') }}
+          key: platformio-${{ hashFiles('firmware/requirements.txt', 'firmware/platformio.ini') }}
 
-      - run: pip install "platformio==$PLATFORMIO_VERSION"
+      - run: pip install -r requirements.txt
 
       - name: Check firmware
         run: pio check --environment release --fail-on-defect=high --fail-on-defect=medium
