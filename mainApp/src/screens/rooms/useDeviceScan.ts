@@ -10,14 +10,12 @@ export type ScanStatus = "scanning" | "done" | "error";
 /**
  * Sends `scan` to every device in the room, then long-polls getUpdates for up to
  * SCAN_SECONDS. Each reply shows up as soon as it arrives; the user doesn't have to wait.
- * Right after `scan` it also sends `state` to every device, so the same poll learns which ones
- * are on (`power`, by MAC); Add uses it to set each new device on or off. Leaving the screen
- * aborts the request in flight.
+ * No `state` here (one message less of Telegram's ~20/min): new devices count as on until the
+ * first sync. Leaving the screen aborts the request in flight.
  */
 export function useDeviceScan(token: string, roomId: number) {
   const [run, setRun] = useState(0);
   const [found, setFound] = useState<FoundDevice[]>([]);
-  const [power, setPower] = useState<Record<string, boolean>>({});
   const [status, setStatus] = useState<ScanStatus>("scanning");
   const [error, setError] = useState<string | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(SCAN_SECONDS);
@@ -27,7 +25,6 @@ export function useDeviceScan(token: string, roomId: number) {
     const deadline = Date.now() + SCAN_SECONDS * 1000;
     const left = () => Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
     setFound([]);
-    setPower({});
     setStatus("scanning");
     setError(null);
     setSecondsLeft(SCAN_SECONDS);
@@ -55,11 +52,19 @@ export function useDeviceScan(token: string, roomId: number) {
         let offset = last.length ? last[last.length - 1].update_id + 1 : undefined;
 
         await sendMessage(token, roomId, encodeCommand({ command: "scan", id: ALL_DEVICES }));
-        // Not fatal: without it new devices just count as on until sync.
-        await sendMessage(token, roomId, encodeCommand({ command: "state", id: ALL_DEVICES })).catch(() => {});
 
+        // The scan has gone out: from here nothing counts as a failure (the user: "failed" is only
+        // a message that couldn't be sent). A broken read (network, another copy reading the
+        // channel) is retried until the time is up; then the scan just ends with what came.
         while (left() > 0) {
-          const updates = await poll({ offset, timeout: Math.min(left(), 10) });
+          let updates;
+          try {
+            updates = await poll({ offset, timeout: Math.min(left(), 10) });
+          } catch (err) {
+            if (ctrl.signal.aborted) throw err;
+            await new Promise((r) => setTimeout(r, 1000));
+            continue;
+          }
           for (const update of updates) {
             offset = update.update_id + 1;
             if (!("channel_post" in update)) continue;
@@ -69,10 +74,6 @@ export function useDeviceScan(token: string, roomId: number) {
             if (reply?.ok && reply.command === "scan") {
               const device = { id: reply.id, name: reply.info.name };
               setFound((list) => (list.some((d) => d.id === device.id) ? list : [...list, device]));
-            } else if (reply?.ok && reply.command === "state") {
-              const { id } = reply;
-              const on = reply.state.status;
-              setPower((p) => ({ ...p, [id]: on }));
             }
           }
         }
@@ -95,5 +96,5 @@ export function useDeviceScan(token: string, roomId: number) {
     };
   }, [token, roomId, run]);
 
-  return { found, power, status, error, secondsLeft, rescan: () => setRun((r) => r + 1) };
+  return { found, status, error, secondsLeft, rescan: () => setRun((r) => r + 1) };
 }

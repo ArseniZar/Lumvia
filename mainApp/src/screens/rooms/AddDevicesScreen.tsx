@@ -25,16 +25,15 @@ function Scan({ token, roomId, roomTitle }: { token: string; roomId: number; roo
   const fromSettings = isFromSettings(useLocation().state);
   const addDevices = useAppStore((s) => s.addDevices);
   const known = useAppStore((s) => s.devices.filter((d) => d.roomId === roomId).map((d) => d.id).join());
-  const { found, power, status, error, secondsLeft, rescan } = useDeviceScan(token, roomId);
+  const { found, status, error, secondsLeft, rescan } = useDeviceScan(token, roomId);
   const setDevicesOn = usePanelStore((s) => s.setDevicesOn);
   // Nothing is picked by default: the user picks devices (or Select all) before Add.
   const [picked, setPicked] = useState<Set<string>>(new Set());
 
   const isKnown = (d: FoundDevice) => known.split(",").includes(d.id);
   const selectable = found.filter((d) => !isKnown(d));
-  // Already added ones stay out of the list while scanning and are appended at the end once it's
-  // over, so rows never move under the user's finger.
-  const ordered = status === "scanning" ? selectable : [...selectable, ...found.filter(isKnown)];
+  // Already added ones show as soon as they answer, always after the new ones (the user)
+  const ordered = [...selectable, ...found.filter(isKnown)];
   const selected = selectable.filter((d) => picked.has(d.id));
   const allPicked = selectable.length > 0 && selected.length === selectable.length;
   const scanning = status === "scanning";
@@ -79,9 +78,8 @@ function Scan({ token, roomId, roomTitle }: { token: string; roomId: number; roo
 
   const add = () => {
     addDevices(selected.map((d) => ({ ...d, roomId })));
-    // their real power from the `state` replies; a device that hasn't answered yet counts as on
-    setDevicesOn(selected.filter((d) => power[d.id] === false).map((d) => d.id), false);
-    setDevicesOn(selected.filter((d) => power[d.id] !== false).map((d) => d.id), true);
+    // a new device counts as on until the first sync (no `state` during the scan, saves a message)
+    setDevicesOn(selected.map((d) => d.id), true);
     if (fromSettings) navigate(-1);
     else navigate("/", { ...VT, replace: true });
   };
