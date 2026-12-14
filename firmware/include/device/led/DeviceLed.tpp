@@ -63,6 +63,7 @@ template <typename T, typename E>
 void DeviceLed<T, E>::setCountLed(uint16_t countLed)
 {
     this->countLed = countLed;
+    device.reset();
     device = std::make_unique<NeoPixelBus<T, E>>(countLed, pin);
     device->Begin();
     setBrightness(brightness);
