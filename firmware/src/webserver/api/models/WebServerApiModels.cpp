@@ -201,8 +201,8 @@ namespace api::webserver
         constexpr const char *CONFIG = "config";
     }
 
-    GetNetworkConfigResponse::GetNetworkConfigResponse(const String32 &ssid, const String32 &password,
-                                                       const String32 &apSsid, const String32 &apPassword,
+    GetNetworkConfigResponse::GetNetworkConfigResponse(const String32 &ssid, const String64 &password,
+                                                       const String32 &apSsid, const StringN<63> &apPassword,
                                                        const String32 &mdnsName, const uint32_t wifiConnectionTimeoutMs,
                                                        const ModelBaseResponse &base)
         : ModelBaseResponse(base), ssid(ssid), password(password),

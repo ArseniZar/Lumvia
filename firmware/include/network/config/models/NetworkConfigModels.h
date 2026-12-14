@@ -11,9 +11,9 @@ class NetworkConfig
 {
 public:
     String32 ssid;
-    String32 password;
+    String64 password;
     String32 apSsid;
-    String32 apPassword;
+    StringN<63> apPassword;
     String32 mdnsName;
     uint32_t wifiConnectionTimeoutMs;
 
@@ -48,9 +48,9 @@ struct NetworkRuntimeConfig
     static constexpr uint8_t KEY = 'N';
 
     String32 ssid;
-    String32 password;
+    String64 password;
     String32 apSsid;
-    String32 apPassword;
+    StringN<63> apPassword;
     String32 mdnsName;
     uint32_t wifiConnectionTimeoutMs = 0;
     NetworkRuntimeConfig() = default;

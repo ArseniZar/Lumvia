@@ -45,6 +45,9 @@ namespace api::json::serialization
             case ValueType::String32:
                 j[key] = read<String32>(field);
                 break;
+            case ValueType::String63:
+                j[key] = read<StringN<63>>(field);
+                break;
             case ValueType::String64:
                 j[key] = read<String64>(field);
                 break;

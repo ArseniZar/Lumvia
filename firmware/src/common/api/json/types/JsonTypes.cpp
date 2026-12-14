@@ -13,6 +13,7 @@ namespace api::json
             case ValueType::String8:
             case ValueType::String18:
             case ValueType::String32:
+            case ValueType::String63:
             case ValueType::String64: return F("string");
             default: return F("unknown");
         }

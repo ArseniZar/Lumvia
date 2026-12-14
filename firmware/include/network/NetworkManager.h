@@ -90,13 +90,13 @@ private:
     DNSServer dnsServer;
 
     String32 apSsid;
-    String32 apPassword;
+    StringN<63> apPassword;
 
     String32 ssid;
-    String32 password;
+    String64 password;
 
     String32 attemptSsid;
-    String32 attemptPassword;
+    String64 attemptPassword;
 
     String32 mdnsName;
 
@@ -109,10 +109,10 @@ private:
     void configureWifiPerformance();
 
     bool startMDNS(const String32 &mdnsName);
-    bool startAP(const String32 &apSsid, const String32 &apPassword);
+    bool startAP(const String32 &apSsid, const StringN<63> &apPassword);
 
-    bool tryConnectWifi(const String32 &ssid, const String32 &password);
-    bool tryConnectWifiAsync(const String32 &ssid, const String32 &password);
+    bool tryConnectWifi(const String32 &ssid, const String64 &password);
+    bool tryConnectWifiAsync(const String32 &ssid, const String64 &password);
 };
 
 #endif // NETWORK_MANAGER_H

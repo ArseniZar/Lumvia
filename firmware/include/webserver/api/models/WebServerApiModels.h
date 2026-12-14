@@ -42,7 +42,7 @@ namespace api::webserver
     {
     public:
         String32 ssid;
-        String32 password;
+        String64 password;
         static std::unique_ptr<json::parse::Result> fromJson(const gson::Entry &json);
     };
 
@@ -68,7 +68,7 @@ namespace api::webserver
     {
     public:
         std::optional<String32> apSsid;
-        std::optional<String32> apPassword;
+        std::optional<StringN<63>> apPassword;
         std::optional<String32> mdnsName;
         std::optional<uint32_t> wifiConnectionTimeoutMs;
         static std::unique_ptr<json::parse::Result> fromJson(const gson::Entry &json);
@@ -110,12 +110,12 @@ namespace api::webserver
     {
     public:
         String32 ssid;
-        String32 password;
+        String64 password;
         String32 apSsid;
-        String32 apPassword;
+        StringN<63> apPassword;
         String32 mdnsName;
         uint32_t wifiConnectionTimeoutMs;
-        GetNetworkConfigResponse(const String32 &ssid, const String32 &password, const String32 &apSsid, const String32 &apPassword,
+        GetNetworkConfigResponse(const String32 &ssid, const String64 &password, const String32 &apSsid, const StringN<63> &apPassword,
                                  const String32 &mdnsName, const uint32_t wifiConnectionTimeoutMs, const ModelBaseResponse &base);
         gson::Str toJson() const;
     };

@@ -290,7 +290,7 @@ bool NetworkManager::startAP()
     return startAP(apSsid, apPassword);
 }
 
-bool NetworkManager::startAP(const String32 &apSsid, const String32 &apPassword)
+bool NetworkManager::startAP(const String32 &apSsid, const StringN<63> &apPassword)
 {
     logger.log(LOG_DEBUG, [&]() -> String128
                {
@@ -712,7 +712,7 @@ uint32_t NetworkManager::getWifiConnectionTimeout() const
     return wifiConnectionTimeoutMs;
 }
 
-bool NetworkManager::tryConnectWifi(const String32 &ssid, const String32 &password)
+bool NetworkManager::tryConnectWifi(const String32 &ssid, const String64 &password)
 {
     logger.log(LOG_DEBUG, [&]() -> String128
                {
@@ -775,7 +775,7 @@ bool NetworkManager::tryConnectWifi(const String32 &ssid, const String32 &passwo
     }
 }
 
-bool NetworkManager::tryConnectWifiAsync(const String32 &ssid, const String32 &password)
+bool NetworkManager::tryConnectWifiAsync(const String32 &ssid, const String64 &password)
 {
     logger.log(LOG_INFO, [&]() -> String128
                {

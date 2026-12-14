@@ -20,6 +20,7 @@ namespace api::json::converter
         case ValueType::String8:
         case ValueType::String18:
         case ValueType::String32:
+        case ValueType::String63:
         case ValueType::String64:
             return actualType == JsonType::String;
         }
@@ -110,6 +111,8 @@ namespace api::json::converter
             return write<StringN<18>>(target, optional, data.c_str());
         case ValueType::String32:
             return write<String32>(target, optional, data.c_str());
+        case ValueType::String63:
+            return write<StringN<63>>(target, optional, data.c_str());
         case ValueType::String64:
             return write<String64>(target, optional, data.c_str());
         }
