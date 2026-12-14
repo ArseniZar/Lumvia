@@ -7,7 +7,6 @@ App::App() : logger(Logger::init()),
              mac(network.getMacAddress()),
              bot(TelegramBot::init(logger, mac)),
              device(logger, mac, config.getConfig<DeviceLedConfig>().pin, config.getConfig<DeviceLedConfig>().countLed),
-
              modes(logger),
 
              wifiReconnectTimer(WIFI_RECONNECT_PERIOD_MS, false, GTMode::Interval),
@@ -15,8 +14,7 @@ App::App() : logger(Logger::init()),
              configFirstVisitTimeoutMs(CONFIG_FIRST_VISIT_TIMEOUT_MS),
              applyPending(false),
 
-             button(config.getConfig<AppConfig>().buttonPin, INPUT_PULLUP)
-
+             button(logger, config.getConfig<AppConfig>().buttonPin)
 {
 }
 
@@ -33,6 +31,9 @@ void App::begin()
 #ifdef DEV
     config.reset();
 #endif
+
+    registerButton();
+    button.begin();
 
     device.applyConfig(config.getConfig<DeviceLedConfig>());
     device.begin();
@@ -60,7 +61,11 @@ void App::start()
     // TEMP: mDNS disabled while investigating the WDT reset after CONFIG -> WORK
     // network.startMDNS();
     server.start();
+#ifdef HAS_BUTTON
     modes.start(AppMode::WORK);
+#else
+    modes.start(AppMode::CONFIG);
+#endif
 }
 
 void App::update()
@@ -80,6 +85,15 @@ void App::update()
         config.save();
         applyPending = false;
     }
+}
+
+void App::registerButton()
+{
+    button.onPowerOnHold([this]()
+                         {
+                             logger.log(LOG_WARN, F("(App::registerButton) Factory reset by button"));
+                             config.reset();
+                             config.save(); });
 }
 
 void App::registerNetwork()

@@ -108,7 +108,7 @@ void NetworkManager::tick()
 
 void NetworkManager::onConnectedAsync(std::function<void()> callback)
 {
-    connectedAsyncCallback = callback;
+    connectedAsyncCallback = std::move(callback);
 }
 
 // bool NetworkManager::startCaptivePortal()

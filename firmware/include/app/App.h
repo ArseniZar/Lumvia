@@ -4,10 +4,12 @@
 
 #include <Arduino.h>
 #include <GTimer.h>
-#include <uButton.h>
 
 #include "AppMode.h"
 #include "StateManager.h"
+
+#include "Button.h"
+
 #include "Logger.h"
 #include "ConfigManager.h"
 #include "MacAddress.h"
@@ -62,14 +64,15 @@ private:
     uint32_t configInactivityTimeoutMs;
     uint32_t configFirstVisitTimeoutMs;
     bool applyPending;
-
-    uButton button; 
+    
+    Button button;
 
     void applyConfig(const AppConfig &config);
     void registerCommands();
     void registerEndpoints();
     void registerModes();
     void registerNetwork();
+    void registerButton();
 
     bool isUserActive();
 };
