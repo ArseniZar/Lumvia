@@ -22,14 +22,6 @@
 #define WIFI_RECONNECT_PERIOD_MS 120000
 #endif
 
-#ifndef APPLY_CONFIG_TIMEOUT_MS
-#define APPLY_CONFIG_TIMEOUT_MS 2000
-#endif
-
-#ifndef SAVE_CONFIG_TIMEOUT_MS
-#define SAVE_CONFIG_TIMEOUT_MS 2000
-#endif
-
 #ifndef CONFIG_INACTIVITY_TIMEOUT_MS
 #define CONFIG_INACTIVITY_TIMEOUT_MS 120000
 #endif
@@ -66,8 +58,7 @@ private:
     StateManager<AppMode> modes;
 
     GTimer<millis> wifiReconnectTimer;
-    GTimer<millis> applyConfigTimer;
-    GTimer<millis> saveConfigTimer;
+    bool applyPending;
     uint32_t configInactivityTimeoutMs;
     uint32_t configFirstVisitTimeoutMs;
 

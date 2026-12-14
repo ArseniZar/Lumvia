@@ -11,8 +11,7 @@ App::App() : logger(Logger::init()),
              modes(logger),
 
              wifiReconnectTimer(WIFI_RECONNECT_PERIOD_MS, false, GTMode::Interval),
-             applyConfigTimer(APPLY_CONFIG_TIMEOUT_MS, false, GTMode::Overflow),
-             saveConfigTimer(SAVE_CONFIG_TIMEOUT_MS, false, GTMode::Timeout),
+             applyPending(false),
              configInactivityTimeoutMs(CONFIG_INACTIVITY_TIMEOUT_MS),
              configFirstVisitTimeoutMs(CONFIG_FIRST_VISIT_TIMEOUT_MS),
 
@@ -51,6 +50,10 @@ void App::begin()
 
     registerModes();
 
+    // "Done" on the config page commits the applied settings (including the connected Wi-Fi) to flash
+    server.onFinish([this]()
+                    { config.save(); });
+
     this->applyConfig(config.getConfig<AppConfig>());
 }
 
@@ -67,22 +70,16 @@ void App::update()
     network.tick();
     server.tick();
     button.tick();
-
     modes.tick();
 
-    if (applyConfigTimer.tick())
+    if (applyPending)
     {
         device.applyConfig(config.getConfig<DeviceLedConfig>());
         server.applyConfig(config.getConfig<WebServerConfig>());
         bot.applyConfig(config.getConfig<TelegramBotConfig>());
         network.applyConfig(config.getConfig<NetworkConfig>());
         this->applyConfig(config.getConfig<AppConfig>());
-        applyConfigTimer.stop();
-    }
-
-    if ((!applyConfigTimer.running() || applyConfigTimer.tick()) && saveConfigTimer.tick())
-    {
-        config.save();
+        applyPending = false;
     }
 }
 
@@ -94,33 +91,30 @@ void App::registerModes()
                       network.startAP();
                       network.startDNS();
                       server.startCaptivePortal();
-                      wifiReconnectTimer.start();
-                  });
+                      wifiReconnectTimer.start(); });
 
     modes.onTick(AppMode::CONFIG, [this]()
                  {
-                     const bool wifiConnected = isWifiConnected();
-
-                     if (!wifiConnected && !isUserActive() && wifiReconnectTimer.tick())
+                     if (!isWifiConnected() && !isUserActive() && wifiReconnectTimer.tick())
                      {
                          const auto &networkConfig = config.getConfig<NetworkConfig>();
                          network.attemptConnectionAsync(networkConfig.ssid, networkConfig.password);
                      }
 
-                     if (wifiConnected)
+                     if (isWifiConnected())
                      {
-                         auto networkConfig = config.getConfig<NetworkConfig>();
-                         const bool ssidChanged = (strcmp(network.getSsid(), networkConfig.ssid.c_str()) != 0);
-                         const bool passChanged = (strcmp(network.getPass(), networkConfig.password.c_str()) != 0);
+                         const auto &currentConfig = config.getConfig<NetworkConfig>();
+                         const bool ssidChanged = (strcmp(network.getSsid(), currentConfig.ssid.c_str()) != 0);
+                         const bool passChanged = (strcmp(network.getPass(), currentConfig.password.c_str()) != 0);
 
                          if (ssidChanged || passChanged)
                          {
+                             auto networkConfig = currentConfig;
                              networkConfig.ssid = network.getSsid();
                              networkConfig.password = network.getPass();
                              config.updateConfig(networkConfig);
                          }
-                     }
-                 });
+                     } });
 
     modes.onExit(AppMode::CONFIG, [this]()
                  {
@@ -129,7 +123,9 @@ void App::registerModes()
                      network.stopDNS();
                      network.stopAP();
                      wifiReconnectTimer.stop();
-                 });
+
+                     config.load();
+                     applyPending = true; });
 
     modes.onTick(AppMode::WORK, [this]()
                  { bot.tick(); });
@@ -138,9 +134,7 @@ void App::registerModes()
                         { return button.hold() || !isWifiConnected(); });
 
     modes.addTransition(AppMode::CONFIG, AppMode::WORK, [this]()
-                        {
-                            const bool applyConfigTimerCheck = (!applyConfigTimer.running() || applyConfigTimer.tick());
-                            return isWifiConnected() && !isUserActive() && applyConfigTimerCheck; });
+                        { return isWifiConnected() && !isUserActive(); });
 }
 
 bool App::isWifiConnected()
@@ -174,28 +168,6 @@ void App::applyConfig(const AppConfig &config)
     else
     {
         logger.log(LOG_DEBUG, F("(App::applyConfig) Unchanged: wifiReconnectPeriodMs"));
-    }
-
-    if (applyConfigTimer.getTime() != config.applyConfigTimeoutMs)
-    {
-        applyConfigTimer.setTime(config.applyConfigTimeoutMs);
-
-        logger.log(LOG_DEBUG, F("(App::applyConfig) Updated: applyConfigTimeoutMs"));
-    }
-    else
-    {
-        logger.log(LOG_DEBUG, F("(App::applyConfig) Unchanged: applyConfigTimeoutMs"));
-    }
-
-    if (saveConfigTimer.getTime() != config.saveConfigTimeoutMs)
-    {
-        saveConfigTimer.setTime(config.saveConfigTimeoutMs);
-
-        logger.log(LOG_DEBUG, F("(App::applyConfig) Updated: saveConfigTimeoutMs"));
-    }
-    else
-    {
-        logger.log(LOG_DEBUG, F("(App::applyConfig) Unchanged: saveConfigTimeoutMs"));
     }
 
     if (configInactivityTimeoutMs != config.configInactivityTimeoutMs)
@@ -331,7 +303,7 @@ void App::registerEndpoints()
             fromOptional(request.wifiConnectionTimeoutMs, networkConfig.wifiConnectionTimeoutMs);
 
             config.updateConfig(networkConfig);
-            applyConfigTimer.start();
+            applyPending = true;
         });
 
     server.registerEndpoint<void, api::SuccessResponse<GetNetworkConfigResponse>>(
@@ -345,9 +317,7 @@ void App::registerEndpoints()
                 200,
                 GetNetworkConfigResponse(
                     networkConfig.ssid,
-                    networkConfig.password,
                     networkConfig.apSsid,
-                    networkConfig.apPassword,
                     networkConfig.mdnsName,
                     networkConfig.wifiConnectionTimeoutMs,
                     ModelBaseResponse()));
@@ -359,8 +329,15 @@ void App::registerEndpoints()
         EndpointType::Config,
         [this]()
         {
+            const auto ssid = config.getConfig<NetworkConfig>().ssid;
+            const auto password = config.getConfig<NetworkConfig>().password;
             config.resetConfig<NetworkConfig>();
-            applyConfigTimer.start();
+
+            auto networkConfig = config.getConfig<NetworkConfig>();
+            networkConfig.ssid = ssid;
+            networkConfig.password = password;
+            config.updateConfig(networkConfig);
+            applyPending = true;
         });
 
     server.registerEndpoint<UpdateDeviceLedConfigRequest, void>(
@@ -374,7 +351,7 @@ void App::registerEndpoints()
             fromOptional(request.deviceName, deviceLedConfig.deviceName);
 
             config.updateConfig(deviceLedConfig);
-            applyConfigTimer.start();
+            applyPending = true;
         });
 
     server.registerEndpoint<void, api::SuccessResponse<GetDeviceLedConfigResponse>>(
@@ -400,7 +377,7 @@ void App::registerEndpoints()
         [this]()
         {
             config.resetConfig<DeviceLedConfig>();
-            applyConfigTimer.start();
+            applyPending = true;
         });
 
     server.registerEndpoint<UpdateTelegramBotConfigRequest, void>(
@@ -413,7 +390,7 @@ void App::registerEndpoints()
             fromOptional(request.token, telegramBotConfig.token);
 
             config.updateConfig(telegramBotConfig);
-            applyConfigTimer.start();
+            applyPending = true;
         });
 
     server.registerEndpoint<void, api::SuccessResponse<GetTelegramBotConfigResponse>>(
@@ -422,12 +399,9 @@ void App::registerEndpoints()
         EndpointType::Config,
         [this]() -> api::SuccessResponse<GetTelegramBotConfigResponse>
         {
-            const auto &telegramBotConfig = config.getConfig<TelegramBotConfig>();
             return api::SuccessResponse<GetTelegramBotConfigResponse>(
                 200,
-                GetTelegramBotConfigResponse(
-                    telegramBotConfig.token,
-                    ModelBaseResponse()));
+                GetTelegramBotConfigResponse(ModelBaseResponse()));
         });
 
     server.registerEndpoint<void, void>(
@@ -437,15 +411,6 @@ void App::registerEndpoints()
         [this]()
         {
             config.resetConfig<TelegramBotConfig>();
-            applyConfigTimer.start();
-        });
-
-    server.registerEndpoint<void, void>(
-        "/api/v1/config",
-        HTTPMethod::POST,
-        EndpointType::Config,
-        [this]()
-        {
-            saveConfigTimer.start();
+            applyPending = true;
         });
 }

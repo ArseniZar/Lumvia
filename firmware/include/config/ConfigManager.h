@@ -25,6 +25,7 @@ class ConfigManager<ConfigPair<Configs, RuntimeConfigs>...>
 {
 public:
     void begin();
+    void load();
     void save();
     void reset();
 
@@ -37,6 +38,9 @@ public:
     template <typename Config>
     void saveConfig();
 
+    template <typename Config, typename Type, typename... Types>
+    void saveConfigFields(Type Config::*field, Types Config::*...fields);
+
     template <typename Config>
     void resetConfig();
 
@@ -47,8 +51,6 @@ private:
 
     Logger &logger;
     std::tuple<ConfigPair<Configs, RuntimeConfigs>...> configs;
-
-    void load();
 };
 
 #include "ConfigManager.tpp"

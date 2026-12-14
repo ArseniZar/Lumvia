@@ -217,11 +217,8 @@ void NetworkManager::applyConfig(const NetworkConfig &config)
         logger.log(LOG_DEBUG, F("(NetworkManager::applyConfig) Unchanged: wifiConnectionTimeoutMs"));
     }
 
-    bool ssidChanged = (ssid != config.ssid) &&
-                       (attemptSsid != config.ssid);
-
-    bool passwordChanged = (password != config.password) &&
-                           (attemptPassword != config.password);
+    bool ssidChanged = (ssid != config.ssid) && (attemptSsid != config.ssid);
+    bool passwordChanged = (password != config.password) && (attemptPassword != config.password);
 
     if (ssidChanged || passwordChanged)
     {

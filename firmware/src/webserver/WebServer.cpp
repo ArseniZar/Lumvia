@@ -97,6 +97,9 @@ void WebServer::handleFinish()
     logger.log(LOG_INFO, F("(WebServer::handleFinish) Config session finished by user"));
     lastFinishTime = millis();
     server.send(204);
+
+    if (finishCallback)
+        finishCallback();
 }
 
 void WebServer::handleNotFound(const ghttp::ServerBase::Request &request)
@@ -197,4 +200,9 @@ uint32_t WebServer::getLastHeartbeatTime() const
 uint32_t WebServer::getLastFinishTime() const
 {
     return lastFinishTime;
+}
+
+void WebServer::onFinish(std::function<void()> callback)
+{
+    finishCallback = callback;
 }

@@ -59,8 +59,6 @@ tags:
     description: Telegram bot configuration endpoints.
   - name: App Config
     description: App-level configuration endpoints.
-  - name: Config Storage
-    description: Configuration persistence endpoint.
 
 servers:
   - url: http://192.168.4.1/
@@ -102,9 +100,11 @@ paths:
     post:
       summary: Finish the config session
       description: |
-        configApp calls this when the user is done with configuration.
-        In CONFIG mode the device leaves CONFIG as soon as Wi-Fi is connected and pending
-        config is applied, without waiting for `configInactivityTimeoutMs`.
+        configApp calls this when the user is done with configuration ("Done").
+        Saves the applied configuration to storage, then the device leaves CONFIG as soon as
+        Wi-Fi is connected, without waiting for `configInactivityTimeoutMs`.
+        If CONFIG is left without finish (page closed, fallback timeout), the applied but unsaved
+        configuration is rolled back to the saved one.
         A heartbeat received after finish makes the session active again. The request body is ignored.
       responses:
         "204":
@@ -172,7 +172,9 @@ paths:
   "/api/v1/config/network":
     get:
       summary: Get network configuration
-      description: Returns the current network configuration.
+      description: |
+        Returns the current network configuration.
+        Secrets (`password`, `apPassword`) are write-only and never returned.
       responses:
         "200":
           description: Network configuration
@@ -183,7 +185,7 @@ paths:
       tags: [Network Config]
     patch:
       summary: Update network configuration
-      description: Updates one or more network configuration fields. Omitted fields remain unchanged. Changes are applied after a short delay (`applyConfigTimeoutMs`) and are not persisted until `POST /api/v1/config`.
+      description: Updates one or more network configuration fields. Omitted fields remain unchanged. Changes are applied right after the response and saved to storage on `POST /api/v1/session/finish`.
       requestBody:
         required: true
         content:
@@ -198,7 +200,10 @@ paths:
       tags: [Network Config]
     delete:
       summary: Reset network configuration
-      description: Restores network configuration to defaults.
+      description: |
+        Restores the access point, mDNS and connection timeout settings to defaults.
+        The Wi-Fi network (`ssid`, `password`) is kept: it is managed by `/api/v1/network/connect`.
+        Applied right away, saved on `POST /api/v1/session/finish`.
       responses:
         "204":
           description: Configuration reset
@@ -218,7 +223,7 @@ paths:
       tags: [Device LED Config]
     patch:
       summary: Update device LED configuration
-      description: Updates one or more LED device configuration fields. Omitted fields remain unchanged. Changes are applied after a short delay (`applyConfigTimeoutMs`) and are not persisted until `POST /api/v1/config`.
+      description: Updates one or more LED device configuration fields. Omitted fields remain unchanged. Changes are applied right after the response and saved to storage on `POST /api/v1/session/finish`.
       requestBody:
         required: true
         content:
@@ -242,7 +247,9 @@ paths:
   "/api/v1/config/telegrambot":
     get:
       summary: Get Telegram bot configuration
-      description: Returns the current Telegram bot configuration.
+      description: |
+        Returns the current Telegram bot configuration.
+        The secret `token` is write-only and never returned.
       responses:
         "200":
           description: Telegram bot configuration
@@ -253,7 +260,7 @@ paths:
       tags: [Telegram Bot Config]
     patch:
       summary: Update Telegram bot configuration
-      description: Updates one or more Telegram bot configuration fields. Omitted fields remain unchanged. Changes are applied after a short delay (`applyConfigTimeoutMs`) and are not persisted until `POST /api/v1/config`.
+      description: Updates one or more Telegram bot configuration fields. Omitted fields remain unchanged. Changes are applied right after the response and saved to storage on `POST /api/v1/session/finish`.
       requestBody:
         required: true
         content:
@@ -288,7 +295,7 @@ paths:
       tags: [App Config]
     patch:
       summary: Update app configuration
-      description: Updates one or more app configuration fields. Omitted fields remain unchanged. Changes are applied after a short delay (`applyConfigTimeoutMs`) and are not persisted until `POST /api/v1/config`.
+      description: Updates one or more app configuration fields. Omitted fields remain unchanged. Changes are applied right after the response and saved to storage on `POST /api/v1/session/finish`.
       requestBody:
         required: true
         content:
@@ -308,15 +315,6 @@ paths:
         "204":
           description: Configuration reset
       tags: [App Config]
-
-  "/api/v1/config":
-    post:
-      summary: Save configuration
-      description: Persists the current configuration to storage after a short delay (`saveConfigTimeoutMs`). The request body is ignored.
-      responses:
-        "204":
-          description: Configuration save scheduled
-      tags: [Config Storage]
 
 components:
   responses:
@@ -410,7 +408,9 @@ components:
           example: "MyAccessPoint"
         apPassword:
           type: string
+          writeOnly: true
           maxLength: 32
+          description: Access point password. Write-only, never returned by GET. apSsid and apPassword take effect on the next CONFIG session.
           example: "ap-password"
         mdnsName:
           type: string
@@ -448,7 +448,9 @@ components:
       properties:
         token:
           type: string
+          writeOnly: true
           maxLength: 64
+          description: Telegram bot token. Write-only, never returned by GET.
           example: "1234567890:ABCDEF"
         limitMessage:
           type: integer
@@ -589,7 +591,7 @@ components:
 
     GetNetworkConfigResponse:
       type: object
-      description: Response body for GET /api/v1/config/network.
+      description: Response body for GET /api/v1/config/network. Secrets are never returned.
       properties:
         config:
           type: object
@@ -598,18 +600,10 @@ components:
               type: string
               maxLength: 32
               example: "HomeWiFi"
-            password:
-              type: string
-              maxLength: 32
-              example: "12345678"
             apSsid:
               type: string
               maxLength: 32
               example: "MyAccessPoint"
-            apPassword:
-              type: string
-              maxLength: 32
-              example: "ap-password"
             mdnsName:
               type: string
               maxLength: 32
@@ -620,7 +614,7 @@ components:
               minimum: 0
               maximum: 4294967295
               example: 60000
-          required: [ssid, password, apSsid, apPassword, mdnsName, wifiConnectionTimeoutMs]
+          required: [ssid, apSsid, mdnsName, wifiConnectionTimeoutMs]
       required: [config]
 
     GetDeviceLedConfigResponse:
@@ -651,29 +645,11 @@ components:
 
     GetTelegramBotConfigResponse:
       type: object
-      description: Response body for GET /api/v1/config/telegrambot.
+      description: Response body for GET /api/v1/config/telegrambot. The token is never returned.
       properties:
         config:
           type: object
-          properties:
-            token:
-              type: string
-              maxLength: 64
-              example: "1234567890:ABCDEF"
-            limitMessage:
-              type: integer
-              format: int32
-              minimum: 0
-              maximum: 255
-              example: 10
-            periodUpdate:
-              type: integer
-              format: int32
-              minimum: 0
-              maximum: 65535
-              description: Long polling timeout in milliseconds.
-              example: 20000
-          required: [token, limitMessage, periodUpdate]
+          properties: {}
       required: [config]
 
     GetAppConfigResponse:

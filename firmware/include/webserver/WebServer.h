@@ -77,6 +77,7 @@ public:
 
     uint32_t getLastHeartbeatTime() const;
     uint32_t getLastFinishTime() const;
+    void onFinish(std::function<void()> callback);
 
     template <typename ModelRequest, typename ModelResponse = void>
     void registerEndpoint(const char *uri, HTTPMethod httpMethod, EndpointType type, std::function<ModelResponse(ModelRequest &)> handler);
@@ -94,6 +95,7 @@ private:
 
     uint32_t lastHeartbeatTime;
     uint32_t lastFinishTime;
+    std::function<void()> finishCallback;
 
     bool captivePortal;
 

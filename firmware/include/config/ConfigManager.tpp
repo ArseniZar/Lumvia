@@ -147,6 +147,36 @@ void ConfigManager<ConfigPair<Configs, RuntimeConfigs>...>::saveConfig()
 }
 
 template <typename... Configs, typename... RuntimeConfigs>
+template <typename Config, typename Type, typename... Types>
+void ConfigManager<ConfigPair<Configs, RuntimeConfigs>...>::saveConfigFields(Type Config::*field, Types Config::*...fields)
+{
+    static_assert(has_type_in_tuple_with_pair<Config, decltype(configs)>::value, "(ConfigManager::saveConfigFields): Config must be one of the Config types in ConfigManager");
+    std::apply([this, field, fields...](auto &...configs)
+               { (([this, field, fields...](auto &configPair)
+                   {
+                        if constexpr (std::is_same_v<decltype(configPair.config), Config>)
+                        {
+                            Config stored = Config::fromDefault();
+                            stored = configPair.storage.getData();
+                            stored.*field = configPair.config.*field;
+                            ((stored.*fields = configPair.config.*fields), ...);
+
+                            if (!(stored == configPair.storage.getData()))
+                            {
+                                configPair.storage.writeData(stored);
+                                logger.log(LOG_INFO, [&]() -> String256
+                                            { String256 buf; buf = F("(ConfigManager::saveConfigFields) Saving fields to storage, config: '"); buf.add(decltype(configPair.config)::TYPE_NAME); buf.add('\''); return buf; });
+                            }
+                            else
+                            {
+                                logger.log(LOG_DEBUG, [&]() -> String256
+                                            { String256 buf; buf = F("(ConfigManager::saveConfigFields) No changes, skipping save, config: '"); buf.add(decltype(configPair.config)::TYPE_NAME); buf.add('\''); return buf; });
+                            }
+                        } }(configs)),
+                  ...); }, configs);
+}
+
+template <typename... Configs, typename... RuntimeConfigs>
 template <typename Config>
 void ConfigManager<ConfigPair<Configs, RuntimeConfigs>...>::resetConfig()
 {

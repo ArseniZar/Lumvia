@@ -96,12 +96,10 @@ namespace api::webserver
     {
     public:
         String32 ssid;
-        String64 password;
         String32 apSsid;
-        StringN<63> apPassword;
         String32 mdnsName;
         uint32_t wifiConnectionTimeoutMs;
-        GetNetworkConfigResponse(const String32 &ssid, const String64 &password, const String32 &apSsid, const StringN<63> &apPassword,
+        GetNetworkConfigResponse(const String32 &ssid, const String32 &apSsid,
                                  const String32 &mdnsName, const uint32_t wifiConnectionTimeoutMs, const ModelBaseResponse &base);
         gson::Str toJson() const;
     };
@@ -121,8 +119,7 @@ namespace api::webserver
     class GetTelegramBotConfigResponse final : public ModelBaseResponse
     {
     public:
-        String64 token;
-        GetTelegramBotConfigResponse(const String64 &token, const ModelBaseResponse &base);
+        GetTelegramBotConfigResponse(const ModelBaseResponse &base);
         gson::Str toJson() const;
     };
 

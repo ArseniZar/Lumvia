@@ -69,12 +69,6 @@ const WebServerConfig& DEFAULT_WEBSERVER_CONFIG = WebServerConfig::defaultConfig
 // wifiReconnectPeriodMs     - CONFIG without Wi-Fi: interval between reconnection attempts (ms).
 //                             Attempts run only while the user is not active (no page open, or after finish).
 //                             Example: 30000 -> after finish a failed attempt is retried every 30 s
-// applyConfigTimeoutMs      - Delay after the last config change before it is applied (ms).
-//                             Each new change restarts it; CONFIG -> WORK waits for it.
-//                             Example: 4000 -> settings are applied 4 s after the last change
-// saveConfigTimeoutMs       - Delay after the save request before the config is written to flash (ms).
-//                             Waits for a pending apply first.
-//                             Example: 2000 -> written to flash 2 s after "save"
 // configInactivityTimeoutMs - Fallback if the config page was closed without finish:
 //                             how long CONFIG waits after the last heartbeat (ms).
 //                             Example: 120000 -> page closed without "Done": AP stays 2 min,
@@ -88,8 +82,6 @@ const WebServerConfig& DEFAULT_WEBSERVER_CONFIG = WebServerConfig::defaultConfig
 
 const AppConfig& DEFAULT_APP_CONFIG = AppConfig::defaultConfig(
     30000, // Wi-Fi Reconnect Period (ms)
-    4000,   // Apply Config Timeout (ms)
-    2000,    // Save Config Timeout (ms)
     120000,  // Config Inactivity Timeout (ms)
     30000,   // Config First Visit Timeout (ms)
     4        // Button Pin (GPIO)

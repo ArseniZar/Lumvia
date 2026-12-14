@@ -181,14 +181,11 @@ namespace api::webserver
         constexpr const char *CONFIG = "config";
     }
 
-    GetNetworkConfigResponse::GetNetworkConfigResponse(const String32 &ssid, const String64 &password,
-                                                       const String32 &apSsid, const StringN<63> &apPassword,
+    GetNetworkConfigResponse::GetNetworkConfigResponse(const String32 &ssid, const String32 &apSsid,
                                                        const String32 &mdnsName, const uint32_t wifiConnectionTimeoutMs,
                                                        const ModelBaseResponse &base)
-        : ModelBaseResponse(base), ssid(ssid), password(password),
-          apSsid(apSsid), apPassword(apPassword),
+        : ModelBaseResponse(base), ssid(ssid), apSsid(apSsid),
           mdnsName(mdnsName), wifiConnectionTimeoutMs(wifiConnectionTimeoutMs) {}
-
 
     gson::Str GetNetworkConfigResponse::toJson() const
     {
@@ -197,9 +194,7 @@ namespace api::webserver
         j += ModelBaseResponse::toJson();
         j[CONFIG]('{');
         j += json::serialization::serialization({JSON_FIELD(*this, ssid),
-                                                 JSON_FIELD(*this, password),
                                                  JSON_FIELD(*this, apSsid),
-                                                 JSON_FIELD(*this, apPassword),
                                                  JSON_FIELD(*this, mdnsName),
                                                  JSON_FIELD(*this, wifiConnectionTimeoutMs)});
         j('}');
@@ -235,9 +230,8 @@ namespace api::webserver
         constexpr const char *CONFIG = "config";
     }
 
-    GetTelegramBotConfigResponse::GetTelegramBotConfigResponse(const String64 &token, const ModelBaseResponse &base)
-        : ModelBaseResponse(base), token(token) {}
-
+    GetTelegramBotConfigResponse::GetTelegramBotConfigResponse(const ModelBaseResponse &base)
+        : ModelBaseResponse(base) {}
 
     gson::Str GetTelegramBotConfigResponse::toJson() const
     {
@@ -245,9 +239,9 @@ namespace api::webserver
         gson::Str j;
         j += ModelBaseResponse::toJson();
         j[CONFIG]('{');
-        j += json::serialization::serialization({JSON_FIELD(*this, token)});
         j('}');
         return j;
     }
+
     /*===================================== other ==========================================================*/
 }
