@@ -43,12 +43,13 @@ private:
 
     using DeviceLedConfigPair = ConfigPair<DeviceLedConfig, DeviceLedRuntimeConfig>;
     using NetworkConfigPair = ConfigPair<NetworkConfig, NetworkRuntimeConfig>;
+    using NetworkWifiConfigPair = ConfigPair<NetworkWifiConfig, NetworkWifiRuntimeConfig>;
     using TelegramBotConfigPair = ConfigPair<TelegramBotConfig, TelegramBotRuntimeConfig>;
     using WebServerConfigPair = ConfigPair<WebServerConfig, WebServerRuntimeConfig>;
     using AppConfigPair = ConfigPair<AppConfig, AppRuntimeConfig>;
 
     Logger &logger;
-    ConfigManager<DeviceLedConfigPair, NetworkConfigPair, TelegramBotConfigPair, WebServerConfigPair, AppConfigPair> &config;
+    ConfigManager<DeviceLedConfigPair, NetworkConfigPair, NetworkWifiConfigPair, TelegramBotConfigPair, WebServerConfigPair, AppConfigPair> &config;
     NetworkManager &network;
     WebServer &server;
     const MacAddress mac;
@@ -58,9 +59,9 @@ private:
     StateManager<AppMode> modes;
 
     GTimer<millis> wifiReconnectTimer;
-    bool applyPending;
     uint32_t configInactivityTimeoutMs;
     uint32_t configFirstVisitTimeoutMs;
+    bool applyPending;
 
     uButton button; 
 
@@ -68,8 +69,8 @@ private:
     void registerCommands();
     void registerEndpoints();
     void registerModes();
+    void registerNetwork();
 
-    bool isWifiConnected();
     bool isUserActive();
 };
 #endif // APP_H

@@ -1,11 +1,20 @@
 #include "ConfigDefault.h"
 
+// Saved home Wi-Fi network (station). Changed only by /api/v1/network/connect
+// and saved automatically as soon as the device connects to it.
+// ssid     - Home Wi-Fi network the device connects to for WORK mode.
+//            Empty = not configured: the device has no Wi-Fi and stays in CONFIG.
+//            Example: "MyHomeWiFi"
+// password - Password of the home Wi-Fi network.
+//            Example: "myWifiPassword"
+
+const NetworkWifiConfig& DEFAULT_NETWORK_WIFI_CONFIG = NetworkWifiConfig::defaultConfig(
+    "",          // Saved Wi-Fi SSID
+    ""           // Saved Wi-Fi Password
+);
+
+
 // Base network configuration:
-// ssid                    - Home Wi-Fi network the device connects to for WORK mode.
-//                           Empty = not configured: the device has no Wi-Fi and stays in CONFIG.
-//                           Example: "MyHomeWiFi"
-// password                - Password of the home Wi-Fi network.
-//                           Example: "myWifiPassword"
 // apSsid                  - Name of the device's own access point in CONFIG mode (captive portal).
 //                           Example: "SmartHome" -> phone shows Wi-Fi network "SmartHome"
 // apPassword              - Access point password, at least 8 characters.
@@ -17,8 +26,6 @@
 //                           Example: 10000 -> no connection within 10 s after power-on: CONFIG
 
 const NetworkConfig& DEFAULT_NETWORK_CONFIG = NetworkConfig::defaultConfig(
-    "",          // Saved Wi-Fi SSID
-    "",          // Saved Wi-Fi Password
     "SmartHome", // AP SSID
     "12345678",  // AP Password
     "smarthome", // mDNS Hostname

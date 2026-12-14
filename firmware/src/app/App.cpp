@@ -1,7 +1,7 @@
 #include "App.h"
 
 App::App() : logger(Logger::init()),
-             config(ConfigManager<DeviceLedConfigPair, NetworkConfigPair, TelegramBotConfigPair, WebServerConfigPair, AppConfigPair>::init(logger)),
+             config(ConfigManager<DeviceLedConfigPair, NetworkConfigPair, NetworkWifiConfigPair, TelegramBotConfigPair, WebServerConfigPair, AppConfigPair>::init(logger)),
              network(NetworkManager::init(logger)),
              server(WebServer::init(logger, config.getConfig<WebServerConfig>().port)),
              mac(network.getMacAddress()),
@@ -11,9 +11,9 @@ App::App() : logger(Logger::init()),
              modes(logger),
 
              wifiReconnectTimer(WIFI_RECONNECT_PERIOD_MS, false, GTMode::Interval),
-             applyPending(false),
              configInactivityTimeoutMs(CONFIG_INACTIVITY_TIMEOUT_MS),
              configFirstVisitTimeoutMs(CONFIG_FIRST_VISIT_TIMEOUT_MS),
+             applyPending(false),
 
              button(config.getConfig<AppConfig>().buttonPin, INPUT_PULLUP)
 
@@ -42,6 +42,8 @@ void App::begin()
     server.begin();
 
     network.applyConfig(config.getConfig<NetworkConfig>());
+    network.applyConfig(config.getConfig<NetworkWifiConfig>());
+    registerNetwork();
     network.begin();
 
     bot.applyConfig(config.getConfig<TelegramBotConfig>());
@@ -49,10 +51,6 @@ void App::begin()
     bot.begin();
 
     registerModes();
-
-    // "Done" on the config page commits the applied settings (including the connected Wi-Fi) to flash
-    server.onFinish([this]()
-                    { config.save(); });
 
     this->applyConfig(config.getConfig<AppConfig>());
 }
@@ -79,8 +77,27 @@ void App::update()
         bot.applyConfig(config.getConfig<TelegramBotConfig>());
         network.applyConfig(config.getConfig<NetworkConfig>());
         this->applyConfig(config.getConfig<AppConfig>());
+        config.save();
         applyPending = false;
     }
+}
+
+void App::registerNetwork()
+{
+    network.onConnectedAsync([this]()
+                             {
+                                 const auto &currentConfig = config.getConfig<NetworkWifiConfig>();
+                                 const bool ssidChanged = (strcmp(network.getSsid(), currentConfig.ssid.c_str()) != 0);
+                                 const bool passChanged = (strcmp(network.getPass(), currentConfig.password.c_str()) != 0);
+
+                                 if (ssidChanged || passChanged)
+                                 {
+                                     auto wifiConfig = currentConfig;
+                                     wifiConfig.ssid = network.getSsid();
+                                     wifiConfig.password = network.getPass();
+                                     config.updateConfig(wifiConfig);
+                                     config.saveConfig<NetworkWifiConfig>();
+                                 } });
 }
 
 void App::registerModes()
@@ -95,25 +112,10 @@ void App::registerModes()
 
     modes.onTick(AppMode::CONFIG, [this]()
                  {
-                     if (!isWifiConnected() && !isUserActive() && wifiReconnectTimer.tick())
+                     if (!network.isWifiConnected() && !network.isWifiConnecting() && !isUserActive() && wifiReconnectTimer.tick())
                      {
-                         const auto &networkConfig = config.getConfig<NetworkConfig>();
-                         network.attemptConnectionAsync(networkConfig.ssid, networkConfig.password);
-                     }
-
-                     if (isWifiConnected())
-                     {
-                         const auto &currentConfig = config.getConfig<NetworkConfig>();
-                         const bool ssidChanged = (strcmp(network.getSsid(), currentConfig.ssid.c_str()) != 0);
-                         const bool passChanged = (strcmp(network.getPass(), currentConfig.password.c_str()) != 0);
-
-                         if (ssidChanged || passChanged)
-                         {
-                             auto networkConfig = currentConfig;
-                             networkConfig.ssid = network.getSsid();
-                             networkConfig.password = network.getPass();
-                             config.updateConfig(networkConfig);
-                         }
+                         const auto &wifiConfig = config.getConfig<NetworkWifiConfig>();
+                         network.attemptConnectionAsync(wifiConfig.ssid, wifiConfig.password);
                      } });
 
     modes.onExit(AppMode::CONFIG, [this]()
@@ -122,24 +124,16 @@ void App::registerModes()
                      server.stopCaptivePortal();
                      network.stopDNS();
                      network.stopAP();
-                     wifiReconnectTimer.stop();
-
-                     config.load();
-                     applyPending = true; });
+                     wifiReconnectTimer.stop(); });
 
     modes.onTick(AppMode::WORK, [this]()
                  { bot.tick(); });
 
     modes.addTransition(AppMode::WORK, AppMode::CONFIG, [this]()
-                        { return button.hold() || !isWifiConnected(); });
+                        { return button.hold() || !network.isWifiConnected(); });
 
     modes.addTransition(AppMode::CONFIG, AppMode::WORK, [this]()
-                        { return isWifiConnected() && !isUserActive(); });
-}
-
-bool App::isWifiConnected()
-{
-    return network.getStatusWifi() == ConnState::WL_CONNECTED;
+                        { return network.isWifiConnected() && !isUserActive(); });
 }
 
 bool App::isUserActive()
@@ -316,7 +310,7 @@ void App::registerEndpoints()
             return api::SuccessResponse<GetNetworkConfigResponse>(
                 200,
                 GetNetworkConfigResponse(
-                    networkConfig.ssid,
+                    config.getConfig<NetworkWifiConfig>().ssid,
                     networkConfig.apSsid,
                     networkConfig.mdnsName,
                     networkConfig.wifiConnectionTimeoutMs,
@@ -329,14 +323,7 @@ void App::registerEndpoints()
         EndpointType::Config,
         [this]()
         {
-            const auto ssid = config.getConfig<NetworkConfig>().ssid;
-            const auto password = config.getConfig<NetworkConfig>().password;
             config.resetConfig<NetworkConfig>();
-
-            auto networkConfig = config.getConfig<NetworkConfig>();
-            networkConfig.ssid = ssid;
-            networkConfig.password = password;
-            config.updateConfig(networkConfig);
             applyPending = true;
         });
 

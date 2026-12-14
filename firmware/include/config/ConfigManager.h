@@ -38,9 +38,6 @@ public:
     template <typename Config>
     void saveConfig();
 
-    template <typename Config, typename Type, typename... Types>
-    void saveConfigFields(Type Config::*field, Types Config::*...fields);
-
     template <typename Config>
     void resetConfig();
 

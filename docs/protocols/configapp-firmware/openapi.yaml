@@ -101,10 +101,9 @@ paths:
       summary: Finish the config session
       description: |
         configApp calls this when the user is done with configuration ("Done").
-        Saves the applied configuration to storage, then the device leaves CONFIG as soon as
-        Wi-Fi is connected, without waiting for `configInactivityTimeoutMs`.
-        If CONFIG is left without finish (page closed, fallback timeout), the applied but unsaved
-        configuration is rolled back to the saved one.
+        Ends the config session: the device leaves CONFIG as soon as Wi-Fi is connected,
+        without waiting for `configInactivityTimeoutMs`. Nothing is saved here: every config change
+        is already saved when it is made.
         A heartbeat received after finish makes the session active again. The request body is ignored.
       responses:
         "204":
@@ -140,7 +139,9 @@ paths:
   "/api/v1/network/connect":
     post:
       summary: Start connection to Wi-Fi network
-      description: Accepts the target SSID and password in the request body and initiates a connection attempt.
+      description: |
+        Accepts the target SSID and password in the request body and initiates a connection attempt.
+        Once the device is connected, the network is saved to storage automatically.
       requestBody:
         required: true
         content:
@@ -185,7 +186,7 @@ paths:
       tags: [Network Config]
     patch:
       summary: Update network configuration
-      description: Updates one or more network configuration fields. Omitted fields remain unchanged. Changes are applied right after the response and saved to storage on `POST /api/v1/session/finish`.
+      description: Updates one or more network configuration fields. Omitted fields remain unchanged. Changes are applied and saved to storage right after the response.
       requestBody:
         required: true
         content:
@@ -202,8 +203,8 @@ paths:
       summary: Reset network configuration
       description: |
         Restores the access point, mDNS and connection timeout settings to defaults.
-        The Wi-Fi network (`ssid`, `password`) is kept: it is managed by `/api/v1/network/connect`.
-        Applied right away, saved on `POST /api/v1/session/finish`.
+        The Wi-Fi network (`ssid`, `password`) is not part of this config: it is managed by `/api/v1/network/connect`.
+        Applied and saved right after the response.
       responses:
         "204":
           description: Configuration reset
@@ -223,7 +224,7 @@ paths:
       tags: [Device LED Config]
     patch:
       summary: Update device LED configuration
-      description: Updates one or more LED device configuration fields. Omitted fields remain unchanged. Changes are applied right after the response and saved to storage on `POST /api/v1/session/finish`.
+      description: Updates one or more LED device configuration fields. Omitted fields remain unchanged. Changes are applied and saved to storage right after the response.
       requestBody:
         required: true
         content:
@@ -260,7 +261,7 @@ paths:
       tags: [Telegram Bot Config]
     patch:
       summary: Update Telegram bot configuration
-      description: Updates one or more Telegram bot configuration fields. Omitted fields remain unchanged. Changes are applied right after the response and saved to storage on `POST /api/v1/session/finish`.
+      description: Updates one or more Telegram bot configuration fields. Omitted fields remain unchanged. Changes are applied and saved to storage right after the response.
       requestBody:
         required: true
         content:
@@ -295,7 +296,7 @@ paths:
       tags: [App Config]
     patch:
       summary: Update app configuration
-      description: Updates one or more app configuration fields. Omitted fields remain unchanged. Changes are applied right after the response and saved to storage on `POST /api/v1/session/finish`.
+      description: Updates one or more app configuration fields. Omitted fields remain unchanged. Changes are applied and saved to storage right after the response.
       requestBody:
         required: true
         content:
@@ -584,7 +585,8 @@ components:
                   * 5 = WL_CONNECTION_LOST
                   * 6 = WL_WRONG_PASSWORD
                   * 7 = WL_DISCONNECTED
-              enum: [255, 0, 1, 2, 3, 4, 5, 6, 7]
+                  * 8 = WL_CONNECTING (connection attempt in progress)
+              enum: [255, 0, 1, 2, 3, 4, 5, 6, 7, 8]
               example: 3
           required: [code]
       required: [status]

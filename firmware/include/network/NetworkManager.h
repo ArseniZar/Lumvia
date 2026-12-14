@@ -73,6 +73,8 @@ public:
     void setMdnsName(const char *mdnsName);
     void setWifiConnectionTimeout(uint32_t timeout);
     void applyConfig(const NetworkConfig &config);
+    void applyConfig(const NetworkWifiConfig &config);
+    void onConnectedAsync(std::function<void()> callback);
 
     uint32_t getWifiConnectionTimeout() const;
     MacAddress getMacAddress() const;
@@ -82,6 +84,8 @@ public:
     const char *getMdnsName() const;
     ConnState getStatusWifi() const;
     ScanState getStatusScan() const;
+    bool isWifiConnected() const;
+    bool isWifiConnecting() const;
 
 private:
     NetworkManager(Logger &logger);
@@ -105,6 +109,10 @@ private:
     static constexpr uint8_t MAX_WIFI_HANDLER = 2;
     WiFiEventHandler onGotIpHandlers[MAX_WIFI_HANDLER];
     WiFiEventHandler onDisconnectedHandlers[MAX_WIFI_HANDLER];
+
+    // Set in the GotIP handler (SYS context), the callback runs from tick() in loop()
+    volatile bool connectedAsyncPending;
+    std::function<void()> connectedAsyncCallback;
 
     void configureWifiPerformance();
 
