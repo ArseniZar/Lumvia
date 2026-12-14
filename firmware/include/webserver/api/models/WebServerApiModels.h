@@ -88,20 +88,6 @@ namespace api::webserver
     {
     public:
         std::optional<String64> token;
-        std::optional<uint8_t> limitMessage;
-        std::optional<uint16_t> periodUpdate;
-        static std::unique_ptr<json::parse::Result> fromJson(const gson::Entry &json);
-    };
-
-    /*===================================== UpdateAppConfig =======================================================*/
-    class UpdateAppConfigRequest final : public ModelBaseRequest
-    {
-    public:
-        std::optional<uint32_t> wifiReconnectPeriodMs;
-        std::optional<uint32_t> applyConfigTimeoutMs;
-        std::optional<uint32_t> saveConfigTimeoutMs;
-        std::optional<uint32_t> configInactivityTimeoutMs;
-        std::optional<uint32_t> configFirstVisitTimeoutMs;
         static std::unique_ptr<json::parse::Result> fromJson(const gson::Entry &json);
     };
 
@@ -136,24 +122,7 @@ namespace api::webserver
     {
     public:
         String64 token;
-        uint8_t limitMessage;
-        uint16_t periodUpdate;
-        GetTelegramBotConfigResponse(const String64 &token, const uint8_t limitMessage, const uint16_t periodUpdate, const ModelBaseResponse &base);
-        gson::Str toJson() const;
-    };
-
-    /*===================================== GetAppConfig =======================================================*/
-    class GetAppConfigResponse final : public ModelBaseResponse
-    {
-    public:
-        uint32_t wifiReconnectPeriodMs;
-        uint32_t applyConfigTimeoutMs;
-        uint32_t saveConfigTimeoutMs;
-        uint32_t configInactivityTimeoutMs;
-        uint32_t configFirstVisitTimeoutMs;
-        uint8_t buttonPin;
-        GetAppConfigResponse(uint32_t wifiReconnectPeriodMs, uint32_t applyConfigTimeoutMs, uint32_t saveConfigTimeoutMs,
-                             uint32_t configInactivityTimeoutMs, uint32_t configFirstVisitTimeoutMs, uint8_t buttonPin, ModelBaseResponse &&base);
+        GetTelegramBotConfigResponse(const String64 &token, const ModelBaseResponse &base);
         gson::Str toJson() const;
     };
 

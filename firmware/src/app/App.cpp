@@ -411,8 +411,6 @@ void App::registerEndpoints()
         {
             TelegramBotConfig telegramBotConfig = config.getConfig<TelegramBotConfig>();
             fromOptional(request.token, telegramBotConfig.token);
-            fromOptional(request.limitMessage, telegramBotConfig.limitMessage);
-            fromOptional(request.periodUpdate, telegramBotConfig.periodUpdate);
 
             config.updateConfig(telegramBotConfig);
             applyConfigTimer.start();
@@ -429,8 +427,6 @@ void App::registerEndpoints()
                 200,
                 GetTelegramBotConfigResponse(
                     telegramBotConfig.token,
-                    telegramBotConfig.limitMessage,
-                    telegramBotConfig.periodUpdate,
                     ModelBaseResponse()));
         });
 
@@ -444,52 +440,6 @@ void App::registerEndpoints()
             applyConfigTimer.start();
         });
 
-    server.registerEndpoint<UpdateAppConfigRequest, void>(
-        "/api/v1/config/app",
-        HTTPMethod::PATCH,
-        EndpointType::Config,
-        [this](UpdateAppConfigRequest &request) -> void
-        {
-            AppConfig appConfig = config.getConfig<AppConfig>();
-            fromOptional(request.wifiReconnectPeriodMs, appConfig.wifiReconnectPeriodMs);
-            fromOptional(request.applyConfigTimeoutMs, appConfig.applyConfigTimeoutMs);
-            fromOptional(request.saveConfigTimeoutMs, appConfig.saveConfigTimeoutMs);
-            fromOptional(request.configInactivityTimeoutMs, appConfig.configInactivityTimeoutMs);
-            fromOptional(request.configFirstVisitTimeoutMs, appConfig.configFirstVisitTimeoutMs);
-
-            config.updateConfig(appConfig);
-            applyConfigTimer.start();
-        });
-
-    server.registerEndpoint<void, api::SuccessResponse<GetAppConfigResponse>>(
-        "/api/v1/config/app",
-        HTTPMethod::GET,
-        EndpointType::Config,
-        [this]() -> api::SuccessResponse<GetAppConfigResponse>
-        {
-            const auto &appConfig = config.getConfig<AppConfig>();
-            return api::SuccessResponse<GetAppConfigResponse>(
-                200,
-                GetAppConfigResponse(
-                    appConfig.wifiReconnectPeriodMs,
-                    appConfig.applyConfigTimeoutMs,
-                    appConfig.saveConfigTimeoutMs,
-                    appConfig.configInactivityTimeoutMs,
-                    appConfig.configFirstVisitTimeoutMs,
-                    appConfig.buttonPin,
-                    ModelBaseResponse()));
-        });
-
-    server.registerEndpoint<void, void>(
-        "/api/v1/config/app",
-        HTTPMethod::DELETE,
-        EndpointType::Config,
-        [this]()
-        {
-            config.resetConfig<AppConfig>();
-            applyConfigTimer.start();
-        });
-    
     server.registerEndpoint<void, void>(
         "/api/v1/config",
         HTTPMethod::POST,

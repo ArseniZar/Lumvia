@@ -167,27 +167,7 @@ namespace api::webserver
         auto success = std::make_unique<json::parse::Success<UpdateTelegramBotConfigRequest>>();
         UpdateTelegramBotConfigRequest &request = success->result;
 
-        auto error = json::parse::parse(json, {JSON_FIELD(request, token),
-                                               JSON_FIELD(request, limitMessage),
-                                               JSON_FIELD(request, periodUpdate)});
-        if (error)
-        {
-            return error;
-        }
-        return success;
-    }
-
-    /*===================================== UpdateAppConfig ==========================================================*/
-    std::unique_ptr<json::parse::Result> UpdateAppConfigRequest::fromJson(const gson::Entry &json)
-    {
-        auto success = std::make_unique<json::parse::Success<UpdateAppConfigRequest>>();
-        UpdateAppConfigRequest &request = success->result;
-
-        auto error = json::parse::parse(json, {JSON_FIELD(request, wifiReconnectPeriodMs),
-                                               JSON_FIELD(request, applyConfigTimeoutMs),
-                                               JSON_FIELD(request, saveConfigTimeoutMs),
-                                               JSON_FIELD(request, configInactivityTimeoutMs),
-                                               JSON_FIELD(request, configFirstVisitTimeoutMs)});
+        auto error = json::parse::parse(json, {JSON_FIELD(request, token)});
         if (error)
         {
             return error;
@@ -255,8 +235,8 @@ namespace api::webserver
         constexpr const char *CONFIG = "config";
     }
 
-    GetTelegramBotConfigResponse::GetTelegramBotConfigResponse(const String64 &token, const uint8_t limitMessage, const uint16_t periodUpdate, const ModelBaseResponse &base)
-        : ModelBaseResponse(base), token(token), limitMessage(limitMessage), periodUpdate(periodUpdate) {}
+    GetTelegramBotConfigResponse::GetTelegramBotConfigResponse(const String64 &token, const ModelBaseResponse &base)
+        : ModelBaseResponse(base), token(token) {}
 
 
     gson::Str GetTelegramBotConfigResponse::toJson() const
@@ -265,43 +245,9 @@ namespace api::webserver
         gson::Str j;
         j += ModelBaseResponse::toJson();
         j[CONFIG]('{');
-        j += json::serialization::serialization({JSON_FIELD(*this, token),
-                                                 JSON_FIELD(*this, limitMessage),
-                                                 JSON_FIELD(*this, periodUpdate)});
+        j += json::serialization::serialization({JSON_FIELD(*this, token)});
         j('}');
         return j;
     }
-    /*===================================== GetAppConfig ==========================================================*/
-    namespace GetAppConfigResponseKey
-    {
-        constexpr const char *CONFIG = "config";
-    }
-
-
-    GetAppConfigResponse::GetAppConfigResponse(uint32_t wifiReconnectPeriodMs, uint32_t applyConfigTimeoutMs,
-                                               uint32_t saveConfigTimeoutMs, uint32_t configInactivityTimeoutMs,
-                                               uint32_t configFirstVisitTimeoutMs, uint8_t buttonPin,
-                                               ModelBaseResponse &&base)
-        : ModelBaseResponse(std::move(base)), wifiReconnectPeriodMs(wifiReconnectPeriodMs),
-          applyConfigTimeoutMs(applyConfigTimeoutMs), saveConfigTimeoutMs(saveConfigTimeoutMs),
-          configInactivityTimeoutMs(configInactivityTimeoutMs), configFirstVisitTimeoutMs(configFirstVisitTimeoutMs),
-          buttonPin(buttonPin) {}
-
-    gson::Str GetAppConfigResponse::toJson() const
-    {
-        using namespace GetAppConfigResponseKey;
-        gson::Str j;
-        j += ModelBaseResponse::toJson();
-        j[CONFIG]('{');
-        j += json::serialization::serialization({JSON_FIELD(*this, wifiReconnectPeriodMs),
-                                                 JSON_FIELD(*this, applyConfigTimeoutMs),
-                                                 JSON_FIELD(*this, saveConfigTimeoutMs),
-                                                 JSON_FIELD(*this, configInactivityTimeoutMs),
-                                                 JSON_FIELD(*this, configFirstVisitTimeoutMs),
-                                                 JSON_FIELD(*this, buttonPin)});
-        j('}');
-        return j;
-    }
-
     /*===================================== other ==========================================================*/
 }
