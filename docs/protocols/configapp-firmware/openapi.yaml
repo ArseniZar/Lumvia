@@ -5,25 +5,46 @@ info:
     OpenAPI specification for the built-in ESP8266 web server.
     This file mirrors the current /api/v1 firmware routes.
 
-    The main client is configApp (the setup UI served by the device itself,
-    in the captive portal or on the local network), but any HTTP client
-    can use the API.
+    The main client is configApp (the setup UI served by the device itself
+    in the captive portal), but any HTTP client can use the API.
+
+    ## Availability
+    Everything in this file, including the UI at `/`, is served only in CONFIG mode,
+    while the device's access point and captive portal are running (`http://192.168.4.1/`).
+    In WORK mode (normal operation in the home network) the device answers `404` to all of it.
+
+    The device enters CONFIG when it has no Wi-Fi connection, when the button is held
+    (about 0.6 s), or right after power-on on boards built without a button.
+    It goes back to WORK once Wi-Fi is connected and the config session is over
+    (see the Session endpoints).
+
+    ## Saving
+    Every successful `PATCH` / `DELETE` and every Wi-Fi connection is applied and saved to flash
+    right away. There is no separate "save" step and nothing is rolled back.
+    Factory reset: hold the button from power-on for about 1.2 s.
 
     ## Request body
     The JSON object is sent as is, without a wrapper:
     `{"ssid": "HomeWiFi", "password": "12345678"}`.
 
-    Parsing rules (common to all endpoints with a request body):
+    Parsing rules (enforced by the firmware for all endpoints with a request body):
       * the body must be a non-empty JSON object;
       * at least one known field must be present;
       * unknown fields are ignored;
       * field values must be strings, numbers or booleans (no nested objects or arrays);
       * types are strict: integers must be JSON integers, strings must be JSON strings;
       * integers are range-checked (see `minimum` / `maximum`);
-      * strings longer than `maxLength` are silently truncated;
+      * strings longer than `maxLength` are silently truncated (length is counted in UTF-8 bytes,
+        not characters: "Кухня" is 10 bytes);
       * a field must not appear twice.
 
     Any violation returns `400` with an `ErrorResponse`.
+
+    ## Client-side validation
+    Beyond the parsing rules above, the firmware does not validate values yet: an out-of-range
+    value is accepted, saved and applied. Field descriptions marked **Client validation** list
+    the rules the UI must enforce before sending. For string lengths use UTF-8 bytes
+    (`new TextEncoder().encode(s).length`), not `s.length`.
 
     Body size: the request must have `Content-Length` (chunked bodies get `411`);
     a body larger than 1024 bytes (`WEBSERVER_MAX_BODY_SIZE`) gets `413` and is not parsed;
@@ -36,9 +57,9 @@ info:
     Endpoints without a response body return `204 No Content`.
 
     ## Unknown routes
-    Normally `404` with an `ErrorResponse`. While the captive portal is active,
-    unknown routes are redirected with `302` to the UI; only requests for
-    `.ico`, `.png`, `.map`, `.dat`, `.da` files get `404`.
+    In CONFIG mode (captive portal active) unknown routes are redirected with `302` to the UI;
+    only requests for `.ico`, `.png`, `.map`, `.dat`, `.da` files get `404` with an `ErrorResponse`.
+    In WORK mode every route gets `404` with an `ErrorResponse` (see Availability).
 
     ## CORS
     CORS is enabled. `OPTIONS` requests to any route return `204`.
@@ -57,17 +78,10 @@ tags:
     description: Device LED configuration endpoints.
   - name: Telegram Bot Config
     description: Telegram bot configuration endpoints.
-  - name: App Config
-    description: App-level configuration endpoints.
 
 servers:
   - url: http://192.168.4.1/
-    description: ESP8266 access point
-  - url: http://{host}/
-    description: ESP8266 local network
-    variables:
-      host:
-        default: smarthome.local
+    description: Device access point (CONFIG mode)
 paths:
   "/":
     get:
@@ -141,7 +155,9 @@ paths:
       summary: Start connection to Wi-Fi network
       description: |
         Accepts the target SSID and password in the request body and initiates a connection attempt.
-        Once the device is connected, the network is saved to storage automatically.
+        Poll `GET /api/v1/network/connect` for the result. Once the device is connected,
+        the network is saved to storage automatically.
+        Connecting drops the current home Wi-Fi connection first; the access point stays up.
       requestBody:
         required: true
         content:
@@ -160,7 +176,11 @@ paths:
       tags: [Network]
     get:
       summary: Get Wi-Fi connection status
-      description: Returns the current Wi-Fi connection state.
+      description: |
+        Returns the current Wi-Fi connection state. While an attempt is in progress the code is `8`
+        (`WL_CONNECTING`); keep polling until `3` (connected) or a failure code (`1`, `4`, `6`).
+        Note: after a failed attempt the device resets the station, so a failure code may be replaced
+        by `0` (`WL_IDLE_STATUS`) before the next poll; treat a long `0` after an attempt as a failure.
       responses:
         "200":
           description: Wi-Fi connection status
@@ -186,7 +206,11 @@ paths:
       tags: [Network Config]
     patch:
       summary: Update network configuration
-      description: Updates one or more network configuration fields. Omitted fields remain unchanged. Changes are applied and saved to storage right after the response.
+      description: |
+        Updates one or more network configuration fields. Omitted fields remain unchanged.
+        Changes are applied and saved to storage right after the response.
+        Changing `apSsid` or `apPassword` restarts the access point immediately: the client is
+        disconnected and has to reconnect with the new credentials (the response may not arrive).
       requestBody:
         required: true
         content:
@@ -203,6 +227,7 @@ paths:
       summary: Reset network configuration
       description: |
         Restores the access point, mDNS and connection timeout settings to defaults.
+        If the access point credentials change, the access point restarts and the client is disconnected.
         The Wi-Fi network (`ssid`, `password`) is not part of this config: it is managed by `/api/v1/network/connect`.
         Applied and saved right after the response.
       responses:
@@ -239,7 +264,7 @@ paths:
       tags: [Device LED Config]
     delete:
       summary: Reset device LED configuration
-      description: Restores LED device configuration to defaults.
+      description: Restores LED device configuration to defaults. Applied and saved right after the response.
       responses:
         "204":
           description: Configuration reset
@@ -276,46 +301,11 @@ paths:
       tags: [Telegram Bot Config]
     delete:
       summary: Reset Telegram bot configuration
-      description: Restores Telegram bot configuration to defaults.
+      description: Restores Telegram bot configuration to defaults (the default token). Applied and saved right after the response.
       responses:
         "204":
           description: Configuration reset
       tags: [Telegram Bot Config]
-
-  "/api/v1/config/app":
-    get:
-      summary: Get app configuration
-      description: Returns the current application-level configuration.
-      responses:
-        "200":
-          description: App configuration
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/GetAppConfigResponse"
-      tags: [App Config]
-    patch:
-      summary: Update app configuration
-      description: Updates one or more app configuration fields. Omitted fields remain unchanged. Changes are applied and saved to storage right after the response.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/UpdateAppConfigData"
-      responses:
-        "204":
-          description: Configuration updated
-        "400":
-          $ref: "#/components/responses/BadRequest"
-      tags: [App Config]
-    delete:
-      summary: Reset app configuration
-      description: Restores app configuration to defaults.
-      responses:
-        "204":
-          description: Configuration reset
-      tags: [App Config]
 
 components:
   responses:
@@ -361,6 +351,7 @@ components:
         password:
           type: string
           maxLength: 32
+          description: Always empty in scan results.
           example: ""
         rssi:
           type: integer
@@ -368,8 +359,14 @@ components:
           example: -40
         encryptionType:
           type: integer
-          description: Encryption type (enum value from the Wi-Fi library).
-          example: 7
+          description: |
+            Encryption type (ESP8266 `wl_enc_type`):
+              * 2 = WPA (TKIP)
+              * 4 = WPA2 (CCMP)
+              * 5 = WEP
+              * 7 = open (no password)
+              * 8 = WPA/WPA2 auto
+          example: 4
         channel:
           type: integer
           example: 6
@@ -390,10 +387,18 @@ components:
         ssid:
           type: string
           maxLength: 32
+          description: |
+            Home Wi-Fi network name.
+            **Client validation:** 1-32 UTF-8 bytes. Do not trim: leading/trailing spaces are part of the name.
           example: "HomeWiFi"
         password:
           type: string
-          maxLength: 32
+          writeOnly: true
+          maxLength: 64
+          description: |
+            Home Wi-Fi password. Never returned by any GET.
+            **Client validation:** empty (open network), or 8-63 printable ASCII characters (0x20-0x7E),
+            or exactly 64 hex characters (`[0-9a-fA-F]{64}`, a raw WPA2 key).
           example: "12345678"
       required: [ssid, password]
 
@@ -406,23 +411,38 @@ components:
         apSsid:
           type: string
           maxLength: 32
+          description: |
+            Name of the device's own access point (CONFIG mode). Applied immediately: the access point restarts.
+            **Client validation:** 1-32 UTF-8 bytes. An empty name makes the access point fail to start.
           example: "MyAccessPoint"
         apPassword:
           type: string
           writeOnly: true
-          maxLength: 32
-          description: Access point password. Write-only, never returned by GET. apSsid and apPassword take effect on the next CONFIG session.
+          maxLength: 63
+          description: |
+            Access point password. Write-only, never returned by GET. Applied immediately: the access point restarts.
+            **Client validation:** 8-63 printable ASCII characters (0x20-0x7E). Do not allow empty (an open access
+            point lets anyone change the settings) and do not allow 1-7 characters (the access point would fail
+            to start). Ask for the password twice: a typo locks the user out until a factory reset.
           example: "ap-password"
         mdnsName:
           type: string
           maxLength: 32
+          description: |
+            mDNS host name in the home network (`<mdnsName>.local`), used in WORK mode.
+            **Client validation:** 1-32 characters matching `^[a-z0-9]([a-z0-9-]*[a-z0-9])?$`
+            (convert to lower case, no dots, no `.local` suffix).
           example: "lumvia"
         wifiConnectionTimeoutMs:
           type: integer
           format: int64
           minimum: 0
           maximum: 4294967295
-          example: 60000
+          description: |
+            How long the blocking Wi-Fi connection at power-on waits before the device gives up and enters CONFIG (ms).
+            **Client validation:** 5000-60000. Too small: the device never manages to connect at boot;
+            too large: slow boot when the network is unavailable.
+          example: 10000
 
     # ========================= Device LED config =========================
     UpdateDeviceLedConfigData:
@@ -435,10 +455,16 @@ components:
           format: int32
           minimum: 0
           maximum: 65535
-          example: 8
+          description: |
+            Number of LEDs in the strip. Each LED takes about 15 bytes of RAM.
+            **Client validation:** 1-300. Larger values can run the device out of memory.
+          example: 40
         deviceName:
           type: string
           maxLength: 32
+          description: |
+            Device name shown in configApp and Telegram.
+            **Client validation:** 1-32 UTF-8 bytes, trim leading/trailing spaces, no control characters.
           example: "Lumvia"
 
     # ========================= Telegram bot config =========================
@@ -451,61 +477,11 @@ components:
           type: string
           writeOnly: true
           maxLength: 64
-          description: Telegram bot token. Write-only, never returned by GET.
-          example: "1234567890:ABCDEF"
-        limitMessage:
-          type: integer
-          format: int32
-          minimum: 0
-          maximum: 255
-          description: Maximum number of updates fetched per poll.
-          example: 10
-        periodUpdate:
-          type: integer
-          format: int32
-          minimum: 0
-          maximum: 65535
-          description: Long polling timeout in milliseconds.
-          example: 20000
-
-    # ========================= App config =========================
-    UpdateAppConfigData:
-      type: object
-      description: Payload for PATCH /api/v1/config/app. All fields are optional, at least one is required.
-      minProperties: 1
-      properties:
-        wifiReconnectPeriodMs:
-          type: integer
-          format: int64
-          minimum: 0
-          maximum: 4294967295
-          example: 10000
-        applyConfigTimeoutMs:
-          type: integer
-          format: int64
-          minimum: 0
-          maximum: 4294967295
-          example: 5000
-        saveConfigTimeoutMs:
-          type: integer
-          format: int64
-          minimum: 0
-          maximum: 4294967295
-          example: 10000
-        configInactivityTimeoutMs:
-          type: integer
-          format: int64
-          minimum: 0
-          maximum: 4294967295
-          description: Fallback if the config page was closed without finish - how long CONFIG mode waits after the last heartbeat (ms).
-          example: 120000
-        configFirstVisitTimeoutMs:
-          type: integer
-          format: int64
-          minimum: 0
-          maximum: 4294967295
-          description: How long CONFIG mode waits for the first visit of the config page (ms).
-          example: 30000
+          description: |
+            Telegram bot token. Write-only, never returned by GET.
+            **Client validation:** trim spaces and line breaks (tokens are often pasted with them),
+            then match `^\d{1,20}:[A-Za-z0-9_-]{30,40}$`, at most 64 bytes.
+          example: "1234567890:AAExampleExampleExampleExample_abc"
 
     # ========================= Response payloads =========================
     ScanWifiNetworkStartedResponse:
@@ -575,18 +551,16 @@ components:
             code:
               type: integer
               description: |
-                Connection state code (enum ConnState):
-                  * 255 = WL_NO_SHIELD
-                  * 0 = WL_IDLE_STATUS
-                  * 1 = WL_NO_SSID_AVAIL
-                  * 2 = WL_SCAN_COMPLETED
+                Connection state code (enum ConnState, mapped from the ESP8266 station status):
+                  * 0 = WL_IDLE_STATUS (no attempt in progress)
+                  * 1 = WL_NO_SSID_AVAIL (network not found)
                   * 3 = WL_CONNECTED
                   * 4 = WL_CONNECT_FAILED
-                  * 5 = WL_CONNECTION_LOST
                   * 6 = WL_WRONG_PASSWORD
-                  * 7 = WL_DISCONNECTED
+                  * 7 = WL_DISCONNECTED (unknown station state)
                   * 8 = WL_CONNECTING (connection attempt in progress)
-              enum: [255, 0, 1, 2, 3, 4, 5, 6, 7, 8]
+                Codes 2, 5 and 255 exist in ConnState but are never returned.
+              enum: [0, 1, 3, 4, 6, 7, 8]
               example: 3
           required: [code]
       required: [status]
@@ -601,6 +575,7 @@ components:
             ssid:
               type: string
               maxLength: 32
+              description: Saved home Wi-Fi network (the last one the device connected to). Empty if not set.
               example: "HomeWiFi"
             apSsid:
               type: string
@@ -615,7 +590,7 @@ components:
               format: int64
               minimum: 0
               maximum: 4294967295
-              example: 60000
+              example: 10000
           required: [ssid, apSsid, mdnsName, wifiConnectionTimeoutMs]
       required: [config]
 
@@ -631,13 +606,16 @@ components:
               format: int32
               minimum: 0
               maximum: 255
-              example: 2
+              description: |
+                GPIO of the strip data line. Read-only, set in the firmware. With the DMA output method
+                the strip is always driven from GPIO3 (RX). Show it, do not offer to edit it.
+              example: 3
             countLed:
               type: integer
               format: int32
               minimum: 0
               maximum: 65535
-              example: 8
+              example: 40
             deviceName:
               type: string
               maxLength: 32
@@ -652,52 +630,4 @@ components:
         config:
           type: object
           properties: {}
-      required: [config]
-
-    GetAppConfigResponse:
-      type: object
-      description: Response body for GET /api/v1/config/app.
-      properties:
-        config:
-          type: object
-          properties:
-            wifiReconnectPeriodMs:
-              type: integer
-              format: int64
-              minimum: 0
-              maximum: 4294967295
-              example: 10000
-            applyConfigTimeoutMs:
-              type: integer
-              format: int64
-              minimum: 0
-              maximum: 4294967295
-              example: 5000
-            saveConfigTimeoutMs:
-              type: integer
-              format: int64
-              minimum: 0
-              maximum: 4294967295
-              example: 10000
-            configInactivityTimeoutMs:
-              type: integer
-              format: int64
-              minimum: 0
-              maximum: 4294967295
-              description: Fallback if the config page was closed without finish - how long CONFIG mode waits after the last heartbeat (ms).
-              example: 120000
-            configFirstVisitTimeoutMs:
-              type: integer
-              format: int64
-              minimum: 0
-              maximum: 4294967295
-              description: How long CONFIG mode waits for the first visit of the config page (ms).
-              example: 30000
-            buttonPin:
-              type: integer
-              format: int32
-              minimum: 0
-              maximum: 255
-              example: 0
-          required: [wifiReconnectPeriodMs, applyConfigTimeoutMs, saveConfigTimeoutMs, configInactivityTimeoutMs, configFirstVisitTimeoutMs, buttonPin]
       required: [config]

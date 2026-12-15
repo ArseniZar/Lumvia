@@ -6,10 +6,7 @@ void WebServer::registerEndpoint(const char *uri, HTTPMethod httpMethod, Endpoin
 {
     static_assert(std::is_base_of<api::webserver::ModelBaseRequest, ModelRequest>::value, "Request must be void or inherit from api::webserver::ModelBaseRequest");
 
-    Endpoint endpoint(uri, httpMethod);
-    endpoint.setType(type);
-
-    handlers[endpoint] = [handler, this](ghttp::ServerBase::Request &request)
+    handlers[{uri, httpMethod}] = {type, [handler, this](ghttp::ServerBase::Request &request)
     {
         logger.log(LOG_DEBUG, F("(WebServer::registerEndpoint) Received request with body"));
 
@@ -128,7 +125,7 @@ void WebServer::registerEndpoint(const char *uri, HTTPMethod httpMethod, Endpoin
                        { String256 buf; buf.add(F("(WebServer::registerEndpoint) Response sent (parse error), payload: '")); buf.add(Text(payload).c_str()); buf.add('\''); return buf; });
             server.sendSingle(payload, response.getCode(), F("application/json"));
         }
-    };
+    }};
     // routeMasks[uri] |= (128 | (1 << static_cast<uint8_t>(httpMethod)));
     // handlers[{uri, Method::HTTP_OPTIONS}] = [this, uri](ghttp::ServerBase::Request request)
     // {
@@ -139,10 +136,7 @@ void WebServer::registerEndpoint(const char *uri, HTTPMethod httpMethod, Endpoin
 template <typename ModelRequest, typename ModelResponse>
 void WebServer::registerEndpoint(const char *uri, HTTPMethod httpMethod, EndpointType type, std::function<ModelResponse()> handler)
 {
-    Endpoint endpoint(uri, httpMethod);
-    endpoint.setType(type);
-
-    handlers[endpoint] = [handler, this](ghttp::ServerBase::Request &request)
+    handlers[{uri, httpMethod}] = {type, [handler, this](ghttp::ServerBase::Request &request)
     {
         if constexpr (!std::is_void<ModelResponse>::value)
         {
@@ -171,7 +165,7 @@ void WebServer::registerEndpoint(const char *uri, HTTPMethod httpMethod, Endpoin
             logger.log(LOG_INFO, F("(WebServer::registerEndpoint) Request handled successfully"));
             server.send(204);
         }
-    };
+    }};
 
     // routeMasks[uri] |= (128 | (1 << static_cast<uint8_t>(httpMethod)));
     // handlers[{uri, Method::HTTP_OPTIONS}] = [this, uri](ghttp::ServerBase::Request request)

@@ -243,7 +243,7 @@ void App::registerEndpoints()
     server.registerEndpoint<void, api::SuccessResponse<ScanWifiNetworkStartedResponse>>(
         "/api/v1/network/scan",
         HTTPMethod::POST,
-        EndpointType::Config,
+        EndpointType::CaptivePortal,
         [this]() -> api::SuccessResponse<ScanWifiNetworkStartedResponse>
         {
             return api::SuccessResponse<ScanWifiNetworkStartedResponse>(
@@ -254,7 +254,7 @@ void App::registerEndpoints()
     server.registerEndpoint<void, std::variant<api::SuccessResponse<ScanWifiNetworkResponse>, api::SuccessResponse<GetScanStatusResponse>>>(
         "/api/v1/network/scan",
         HTTPMethod::GET,
-        EndpointType::Config,
+        EndpointType::CaptivePortal,
         [this]() -> std::variant<api::SuccessResponse<ScanWifiNetworkResponse>, api::SuccessResponse<GetScanStatusResponse>>
         {
             ScanState scanStatus = network.getStatusScan();
@@ -277,7 +277,7 @@ void App::registerEndpoints()
     server.registerEndpoint<ConnectWifiNetworkRequest, api::SuccessResponse<ConnectWifiNetworkStartedResponse>>(
         "/api/v1/network/connect",
         HTTPMethod::POST,
-        EndpointType::Config,
+        EndpointType::CaptivePortal,
         [this](ConnectWifiNetworkRequest &request) -> api::SuccessResponse<ConnectWifiNetworkStartedResponse>
         {
             return api::SuccessResponse<ConnectWifiNetworkStartedResponse>(
@@ -290,7 +290,7 @@ void App::registerEndpoints()
     server.registerEndpoint<void, api::SuccessResponse<GetWifiStatusResponse>>(
         "/api/v1/network/connect",
         HTTPMethod::GET,
-        EndpointType::Config,
+        EndpointType::CaptivePortal,
         [this]() -> api::SuccessResponse<GetWifiStatusResponse>
         {
             return api::SuccessResponse<GetWifiStatusResponse>(
@@ -301,7 +301,7 @@ void App::registerEndpoints()
     server.registerEndpoint<UpdateNetworkConfigRequest, void>(
         "/api/v1/config/network",
         HTTPMethod::PATCH,
-        EndpointType::Config,
+        EndpointType::CaptivePortal,
         [this](UpdateNetworkConfigRequest &request) -> void
         {
             NetworkConfig networkConfig = config.getConfig<NetworkConfig>();
@@ -317,7 +317,7 @@ void App::registerEndpoints()
     server.registerEndpoint<void, api::SuccessResponse<GetNetworkConfigResponse>>(
         "/api/v1/config/network",
         HTTPMethod::GET,
-        EndpointType::Config,
+        EndpointType::CaptivePortal,
         [this]() -> api::SuccessResponse<GetNetworkConfigResponse>
         {
             const auto &networkConfig = config.getConfig<NetworkConfig>();
@@ -334,7 +334,7 @@ void App::registerEndpoints()
     server.registerEndpoint<void, void>(
         "/api/v1/config/network",
         HTTPMethod::DELETE,
-        EndpointType::Config,
+        EndpointType::CaptivePortal,
         [this]()
         {
             config.resetConfig<NetworkConfig>();
@@ -344,7 +344,7 @@ void App::registerEndpoints()
     server.registerEndpoint<UpdateDeviceLedConfigRequest, void>(
         "/api/v1/config/deviceled",
         HTTPMethod::PATCH,
-        EndpointType::Config,
+        EndpointType::CaptivePortal,
         [this](UpdateDeviceLedConfigRequest &request) -> void
         {
             DeviceLedConfig deviceLedConfig = config.getConfig<DeviceLedConfig>();
@@ -358,7 +358,7 @@ void App::registerEndpoints()
     server.registerEndpoint<void, api::SuccessResponse<GetDeviceLedConfigResponse>>(
         "/api/v1/config/deviceled",
         HTTPMethod::GET,
-        EndpointType::Config,
+        EndpointType::CaptivePortal,
         [this]() -> api::SuccessResponse<GetDeviceLedConfigResponse>
         {
             const auto &deviceLedConfig = config.getConfig<DeviceLedConfig>();
@@ -374,7 +374,7 @@ void App::registerEndpoints()
     server.registerEndpoint<void, void>(
         "/api/v1/config/deviceled",
         HTTPMethod::DELETE,
-        EndpointType::Config,
+        EndpointType::CaptivePortal,
         [this]()
         {
             config.resetConfig<DeviceLedConfig>();
@@ -384,7 +384,7 @@ void App::registerEndpoints()
     server.registerEndpoint<UpdateTelegramBotConfigRequest, void>(
         "/api/v1/config/telegrambot",
         HTTPMethod::PATCH,
-        EndpointType::Config,
+        EndpointType::CaptivePortal,
         [this](UpdateTelegramBotConfigRequest &request) -> void
         {
             TelegramBotConfig telegramBotConfig = config.getConfig<TelegramBotConfig>();
@@ -397,7 +397,7 @@ void App::registerEndpoints()
     server.registerEndpoint<void, api::SuccessResponse<GetTelegramBotConfigResponse>>(
         "/api/v1/config/telegrambot",
         HTTPMethod::GET,
-        EndpointType::Config,
+        EndpointType::CaptivePortal,
         [this]() -> api::SuccessResponse<GetTelegramBotConfigResponse>
         {
             return api::SuccessResponse<GetTelegramBotConfigResponse>(
@@ -408,7 +408,7 @@ void App::registerEndpoints()
     server.registerEndpoint<void, void>(
         "/api/v1/config/telegrambot",
         HTTPMethod::DELETE,
-        EndpointType::Config,
+        EndpointType::CaptivePortal,
         [this]()
         {
             config.resetConfig<TelegramBotConfig>();

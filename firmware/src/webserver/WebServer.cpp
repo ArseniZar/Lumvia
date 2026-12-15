@@ -21,22 +21,22 @@ WebServer::WebServer(Logger &logger, int port)
 
 void WebServer::begin()
 {
-    handlers[{"/", HTTPMethod::GET}] = [this](ghttp::ServerBase::Request &request)
+    handlers[{"/", HTTPMethod::GET}] = {EndpointType::CaptivePortal, [this](ghttp::ServerBase::Request &request)
     {
         this->handleRoot();
-    };
+    }};
 
     // configApp calls this periodically while the page is visible to the user
-    handlers[{"/api/v1/session/heartbeat", HTTPMethod::POST}] = [this](ghttp::ServerBase::Request &request)
+    handlers[{"/api/v1/session/heartbeat", HTTPMethod::POST}] = {EndpointType::CaptivePortal, [this](ghttp::ServerBase::Request &request)
     {
         this->handleHeartbeat();
-    };
+    }};
 
     // configApp calls this when the user is done with configuration
-    handlers[{"/api/v1/session/finish", HTTPMethod::POST}] = [this](ghttp::ServerBase::Request &request)
+    handlers[{"/api/v1/session/finish", HTTPMethod::POST}] = {EndpointType::CaptivePortal, [this](ghttp::ServerBase::Request &request)
     {
         this->handleFinish();
-    };
+    }};
  
     server.useCors(true);
 
@@ -61,9 +61,10 @@ void WebServer::begin()
         }
 
         auto it = handlers.find({request.path().c_str(), parseMethod(request.method())});
+        const EndpointType current = captivePortal ? EndpointType::CaptivePortal : EndpointType::Normal;
 
-        if (it != handlers.end()) {
-            it->second(request);
+        if (it != handlers.end() && it->second.type == current) {
+            it->second.handler(request);
         }
         else
         {

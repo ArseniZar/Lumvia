@@ -26,18 +26,17 @@ static_assert(WEBSERVER_MAX_BODY_SIZE > 0, "WEBSERVER_MAX_BODY_SIZE must be posi
 
 enum class EndpointType : uint8_t
 {
-    Config,
-    User
+    CaptivePortal, // only while the captive portal is running
+    Normal         // only while it is not
 };
 
 struct Endpoint
 {
     const char *url;
     HTTPMethod method;
-    EndpointType type;
 
     Endpoint() = delete;
-    Endpoint(const char *url, HTTPMethod method) : url(url), method(method), type(EndpointType::User) {}
+    Endpoint(const char *url, HTTPMethod method) : url(url), method(method) {}
     bool operator<(const Endpoint &other) const
     {
         if (method != other.method)
@@ -46,16 +45,12 @@ struct Endpoint
         }
         return strcmp(url, other.url) < 0;
     }
+};
 
-    void setType(EndpointType type)
-    {
-        this->type = type;
-    }
-
-    EndpointType getType() const
-    {
-        return type;
-    }
+struct EndpointHandler
+{
+    EndpointType type;
+    std::function<void(ghttp::ServerBase::Request &)> handler;
 };
 
 class WebServer
@@ -97,7 +92,7 @@ private:
 
     bool captivePortal;
 
-    std::map<Endpoint, std::function<void(ghttp::ServerBase::Request &)>> handlers;
+    std::map<Endpoint, EndpointHandler> handlers;
 
     WebServer() = delete;
     WebServer(Logger &logger, int port);
