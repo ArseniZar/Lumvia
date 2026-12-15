@@ -16,6 +16,3 @@ __pycache__/
 
 # Flash dumps (contain WiFi credentials and tokens)
 backup/
-
-# Local notes
-validate.md
