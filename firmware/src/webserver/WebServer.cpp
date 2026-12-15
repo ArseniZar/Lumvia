@@ -26,13 +26,11 @@ void WebServer::begin()
         this->handleRoot();
     }};
 
-    // configApp calls this periodically while the page is visible to the user
     handlers[{"/api/v1/session/heartbeat", HTTPMethod::POST}] = {EndpointType::CaptivePortal, [this](ghttp::ServerBase::Request &request)
     {
         this->handleHeartbeat();
     }};
 
-    // configApp calls this when the user is done with configuration
     handlers[{"/api/v1/session/finish", HTTPMethod::POST}] = {EndpointType::CaptivePortal, [this](ghttp::ServerBase::Request &request)
     {
         this->handleFinish();
@@ -61,9 +59,20 @@ void WebServer::begin()
         }
 
         auto it = handlers.find({request.path().c_str(), parseMethod(request.method())});
-        const EndpointType current = captivePortal ? EndpointType::CaptivePortal : EndpointType::Normal;
+        bool allowed = false;
 
-        if (it != handlers.end() && it->second.type == current) {
+        if (it != handlers.end()) {
+            switch (it->second.type) {
+            case EndpointType::CaptivePortal:
+                allowed = captivePortal;
+                break;
+            case EndpointType::Normal:
+                allowed = !captivePortal;
+                break;
+            }
+        }
+
+        if (allowed) {
             it->second.handler(request);
         }
         else

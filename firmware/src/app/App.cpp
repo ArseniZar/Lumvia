@@ -205,6 +205,7 @@ void App::registerCommands()
 
     bot.registerCommand<void, api::SuccessResponse<GetInfoLedDeviceResponse>>(
         "scan",
+        CommandType::Any,
         [this]() -> api::SuccessResponse<GetInfoLedDeviceResponse>
         {
             return api::SuccessResponse<GetInfoLedDeviceResponse>(
@@ -217,14 +218,35 @@ void App::registerCommands()
 
     bot.registerCommand<UpdateLedDeviceRequest, void>(
         "update",
+        CommandType::Any,
         [this](UpdateLedDeviceRequest &request) -> void
         {
             device.setColor(request.color);
             device.setPower(request.status);
         });
 
+    bot.registerCommand<UpdateNameLedDeviceRequest, api::SuccessResponse<GetInfoLedDeviceResponse>>(
+        "rename",
+        CommandType::Unicast,
+        [this](UpdateNameLedDeviceRequest &request) -> api::SuccessResponse<GetInfoLedDeviceResponse>
+        {
+            DeviceLedConfig deviceLedConfig = config.getConfig<DeviceLedConfig>();
+            deviceLedConfig.deviceName = request.name;
+
+            config.updateConfig(deviceLedConfig);
+            applyPending = true;
+
+            return api::SuccessResponse<GetInfoLedDeviceResponse>(
+                200,
+                GetInfoLedDeviceResponse(
+                    deviceLedConfig.deviceName.c_str(),
+                    network.getMdnsName(),
+                    ModelBaseResponse("rename", device.getMacAddress().getEUI48Str().c_str())));
+        });
+
     bot.registerCommand<void, api::SuccessResponse<GetStateLedDeviceResponse>>(
         "state",
+        CommandType::Any,
         [this]() -> api::SuccessResponse<GetStateLedDeviceResponse>
         {
             return api::SuccessResponse<GetStateLedDeviceResponse>(

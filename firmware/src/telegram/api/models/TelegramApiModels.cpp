@@ -20,6 +20,23 @@ namespace api::telegram
         return success;
     }
 
+    /*===================================== UpdateNameLedDevice ===================================================*/
+
+    std::unique_ptr<json::parse::Result> UpdateNameLedDeviceRequest::fromJson(const gson::Entry &json)
+    {
+        auto success = std::make_unique<json::parse::Success<UpdateNameLedDeviceRequest>>();
+        UpdateNameLedDeviceRequest &request = success->result;
+
+        auto error = json::parse::parse(json, {JSON_FIELD(request, command),
+                                               JSON_FIELD(request, id),
+                                               JSON_FIELD(request, name)});
+        if (error)
+        {
+            return error;
+        }
+        return success;
+    }
+
     /*===================================== GetInfoLedDevice ==========================================================*/
 
     namespace GetInfoLedDeviceResponseKey

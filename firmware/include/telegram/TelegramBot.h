@@ -27,6 +27,19 @@
 #define TELEGRAM_PERIOD_UPDATE 1000
 #endif
 
+enum class CommandType : uint8_t
+{
+    Unicast,
+    Broadcast,
+    Any
+};
+
+struct CommandHandler
+{
+    CommandType type;
+    std::function<void(fb::Update &)> handler;
+};
+
 class TelegramBot
 {
 public:
@@ -46,10 +59,10 @@ public:
     const char *getToken() const;
 
     template <typename ModelRequest, typename ModelResponse = void>
-    void registerCommand(const char *command, std::function<ModelResponse(ModelRequest &)> handler);
+    void registerCommand(const char *command, CommandType type, std::function<ModelResponse(ModelRequest &)> handler);
 
     template <typename ModelRequest = void, typename ModelResponse = void>
-    void registerCommand(const char *command, std::function<ModelResponse()> handler);
+    void registerCommand(const char *command, CommandType type, std::function<ModelResponse()> handler);
 
 private:
     Logger &logger;
@@ -59,7 +72,7 @@ private:
     uint8_t limitMessage;
     uint16_t periodUpdate;
 
-    std::map<const char *, std::function<void(fb::Update &)>, StrCompare> handlers;
+    std::map<const char *, CommandHandler, StrCompare> handlers;
 
     TelegramBot() = delete;
     TelegramBot(Logger &logger, const MacAddress &mac);

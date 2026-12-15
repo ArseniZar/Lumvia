@@ -2,12 +2,12 @@
 #include "TelegramBot.h"
 
 template <typename ModelRequest, typename ModelResponse>
-void TelegramBot::registerCommand(const char *command, std::function<ModelResponse(ModelRequest &)> handler)
+void TelegramBot::registerCommand(const char *command, CommandType type, std::function<ModelResponse(ModelRequest &)> handler)
 {
 
     static_assert(std::is_base_of<api::telegram::ModelBaseRequest, ModelRequest>::value, "Request must be void or inherit from api::telegram::ModelBaseRequest");
 
-    handlers[command] = [command, handler, this](fb::Update &request)
+    handlers[command] = {type, [command, handler, this](fb::Update &request)
     {
         logger.log(LOG_DEBUG, F("(TelegramBot::registerCommand) Received request with body"));
 
@@ -68,13 +68,13 @@ void TelegramBot::registerCommand(const char *command, std::function<ModelRespon
                        { String256 buf; buf.add(F("(TelegramBot::registerCommand) Response sent (parse error), payload: '")); buf.add(Text(payload).c_str()); buf.add('\''); return buf; });
             bot.sendMessage(fb::Message(payload, request.message().chat().id()));
         }
-    };
+    }};
 }
 
 template <typename ModelRequest, typename ModelResponse>
-void TelegramBot::registerCommand(const char *command, std::function<ModelResponse()> handler)
+void TelegramBot::registerCommand(const char *command, CommandType type, std::function<ModelResponse()> handler)
 {
-    handlers[command] = [handler, this](fb::Update &request)
+    handlers[command] = {type, [handler, this](fb::Update &request)
     {
         if constexpr (!std::is_void<ModelResponse>::value)
         {
@@ -102,5 +102,5 @@ void TelegramBot::registerCommand(const char *command, std::function<ModelRespon
             handler();
             logger.log(LOG_INFO, F("(TelegramBot::registerCommand) Request handled successfully"));
         }
-    };
+    }};
 }

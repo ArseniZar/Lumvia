@@ -18,6 +18,15 @@ namespace api::telegram
         static std::unique_ptr<json::parse::Result> fromJson(const gson::Entry &json);
     };
 
+    /*===================================== UpdateNameLedDevice ===================================================*/
+
+    class UpdateNameLedDeviceRequest final : public ModelBaseRequest
+    {
+    public:
+        String32 name;
+        static std::unique_ptr<json::parse::Result> fromJson(const gson::Entry &json);
+    };
+
     /*===================================== GetInfoLedDevice =========================================================*/
 
     class GetInfoLedDeviceResponse final : public ModelBaseResponse
