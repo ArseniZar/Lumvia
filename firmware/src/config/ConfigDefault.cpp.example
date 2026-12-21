@@ -53,8 +53,10 @@ const DeviceLedConfig& DEFAULT_DEVICE_CONFIG = DeviceLedConfig::defaultConfig(
 // token        - Bot token from @BotFather. Empty until the user sets it in configApp.
 //                Example: "123456789:AAH...xyz"
 // limitMessage - Maximum number of updates taken from Telegram per request (anti-spam).
+//                Safe range: 1-10.
 //                Example: 10 -> at most 10 messages handled per poll
-// periodUpdate - Long polling period (ms), max 65535 (uint16_t); recommended >= 20000 for stability.
+// periodUpdate - Long polling period (ms).
+//                Safe range: 10000-50000, recommended 20000. Below 1000 long polling turns into short polling.
 //                Example: 20000 -> one request to Telegram waits up to 20 s for new messages
 
 const TelegramBotConfig& DEFAULT_TELEGRAM_CONFIG = TelegramBotConfig::defaultConfig(
@@ -75,16 +77,20 @@ const WebServerConfig& DEFAULT_WEBSERVER_CONFIG = WebServerConfig::defaultConfig
 // Base Application System configuration:
 // wifiReconnectPeriodMs     - CONFIG without Wi-Fi: interval between reconnection attempts (ms).
 //                             Attempts run only while the user is not active (no page open, or after finish).
+//                             Safe range: 10000 or more.
 //                             Example: 30000 -> after finish a failed attempt is retried every 30 s
 // configInactivityTimeoutMs - Fallback if the config page was closed without finish:
 //                             how long CONFIG waits after the last heartbeat (ms).
+//                             Safe range: 30000 or more.
 //                             Example: 120000 -> page closed without "Done": AP stays 2 min,
 //                             then WORK (Wi-Fi connected) or reconnection attempts (no Wi-Fi)
 // configFirstVisitTimeoutMs - After entering CONFIG: how long to wait for the first heartbeat (ms).
 //                             Without a visit: WORK (Wi-Fi connected) or reconnection attempts (no Wi-Fi).
+//                             Safe range: 30000 or more.
 //                             Example: 30000 -> button held but page not opened: back to WORK in 30 s
 // buttonPin                 - GPIO of the button (INPUT_PULLUP, button to GND). Read at boot only.
 //                             Hold in WORK -> CONFIG; ignored in CONFIG.
+//                             Do not use GPIO3 (LED strip data) or GPIO6-11 (flash chip).
 //                             Example: 4 -> GPIO4 (D2 on NodeMCU / Wemos D1 mini)
 
 const AppConfig& DEFAULT_APP_CONFIG = AppConfig::defaultConfig(
