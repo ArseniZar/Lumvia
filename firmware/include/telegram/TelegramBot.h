@@ -58,11 +58,8 @@ public:
     uint16_t getPeriodUpdate() const;
     const char *getToken() const;
 
-    template <typename ModelRequest, typename ModelResponse = void>
+    template <typename ModelRequest, typename ModelResponse>
     void registerCommand(const char *command, CommandType type, std::function<ModelResponse(ModelRequest &)> handler);
-
-    template <typename ModelRequest = void, typename ModelResponse = void>
-    void registerCommand(const char *command, CommandType type, std::function<ModelResponse()> handler);
 
 private:
     Logger &logger;

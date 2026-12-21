@@ -212,10 +212,10 @@ void App::registerCommands()
 {
     using namespace api::telegram;
 
-    bot.registerCommand<void, api::SuccessResponse<GetInfoLedDeviceResponse>>(
+    bot.registerCommand<api::NoContentRequest, api::SuccessResponse<GetInfoLedDeviceResponse>>(
         "scan",
         CommandType::Any,
-        [this]() -> api::SuccessResponse<GetInfoLedDeviceResponse>
+        [this](api::NoContentRequest &) -> api::SuccessResponse<GetInfoLedDeviceResponse>
         {
             return api::SuccessResponse<GetInfoLedDeviceResponse>(
                 200,
@@ -225,13 +225,14 @@ void App::registerCommands()
                     ModelBaseResponse("scan", device.getMacAddress().getEUI48Str().c_str())));
         });
 
-    bot.registerCommand<UpdateLedDeviceRequest, void>(
+    bot.registerCommand<UpdateLedDeviceRequest, api::NoContentResponse>(
         "update",
         CommandType::Any,
-        [this](UpdateLedDeviceRequest &request) -> void
+        [this](UpdateLedDeviceRequest &request) -> api::NoContentResponse
         {
             device.setColor(request.color);
             device.setPower(request.status);
+            return api::NoContentResponse();
         });
 
     bot.registerCommand<UpdateNameLedDeviceRequest, api::SuccessResponse<GetInfoLedDeviceResponse>>(
@@ -253,10 +254,10 @@ void App::registerCommands()
                     ModelBaseResponse("rename", device.getMacAddress().getEUI48Str().c_str())));
         });
 
-    bot.registerCommand<void, api::SuccessResponse<GetStateLedDeviceResponse>>(
+    bot.registerCommand<api::NoContentRequest, api::SuccessResponse<GetStateLedDeviceResponse>>(
         "state",
         CommandType::Any,
-        [this]() -> api::SuccessResponse<GetStateLedDeviceResponse>
+        [this](api::NoContentRequest &) -> api::SuccessResponse<GetStateLedDeviceResponse>
         {
             return api::SuccessResponse<GetStateLedDeviceResponse>(
                 200,
