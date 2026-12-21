@@ -41,7 +41,7 @@ private:
 struct NetworkRuntimeConfig
 {
     static constexpr const char *PATH = "/network";
-    static constexpr uint8_t KEY = 'M';
+    static constexpr uint8_t KEY = 'N';
 
     String32 apSsid;
     StringN<63> apPassword;

@@ -42,7 +42,7 @@ private:
 struct AppRuntimeConfig
 {
     static constexpr const char *PATH = "/app";
-    static constexpr uint8_t KEY = 'B';
+    static constexpr uint8_t KEY = 'A';
 
     uint32_t wifiReconnectPeriodMs = 0;
     uint32_t configInactivityTimeoutMs = 0;
