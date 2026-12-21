@@ -1,9 +1,9 @@
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
-import type { ComponentChildren } from "preact";
 import { ChevronDown, ChevronRight, Lock, Plus, Wifi, WifiHigh, WifiLow, WifiZero } from "lucide-preact";
 import type { WifiNetwork } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { isSecured, signalBars } from "@/lib/wifi";
+import { Row } from "@/components/ui/row";
 
 const SIGNAL_ICONS = [WifiZero, WifiLow, WifiHigh, Wifi];
 const MIN_VISIBLE = 3;
@@ -23,8 +23,9 @@ export function NetworkList({ networks, onPick }: Props) {
       const ul = ref.current;
       const row = ul?.lastElementChild as HTMLElement | null;
       if (!ul || !row?.offsetHeight) return;
-      const main = ul.closest("main")!;
-      const room = innerHeight - ul.getBoundingClientRect().top - scrollY - parseFloat(getComputedStyle(main).paddingBottom) - 2;
+      const list = ul.getBoundingClientRect();
+      const below = ul.closest("main")!.getBoundingClientRect().bottom - list.bottom;
+      const room = innerHeight - list.top - scrollY - below;
       setFit(Math.floor(room / (row.offsetHeight + 1)));
     };
     measure();
@@ -93,17 +94,5 @@ function Signal({ rssi }: { rssi: number }) {
       <Wifi size={20} class="absolute inset-0 opacity-25" />
       <Icon size={20} class="absolute inset-0" />
     </span>
-  );
-}
-
-function Row({ onClick, children }: { onClick: () => void; children: ComponentChildren }) {
-  return (
-    <button
-      type="button"
-      class="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-accent/60 active:bg-accent"
-      onClick={onClick}
-    >
-      {children}
-    </button>
   );
 }

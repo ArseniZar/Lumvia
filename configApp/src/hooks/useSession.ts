@@ -4,7 +4,7 @@ import { api } from "@/lib/api";
 const PERIOD_MS = 5000;
 const TICKER = `setInterval(() => postMessage(0), ${PERIOD_MS})`;
 
-type Phase = "open" | "finishing" | "done";
+type Phase = "open" | "paused" | "finishing" | "done";
 
 function startHeartbeat() {
   let pending: AbortController | undefined;
@@ -49,5 +49,12 @@ export function useSession() {
     }
   }
 
-  return { phase, error, finish };
+  function pause() {
+    stop.current?.();
+    setPhase("paused");
+  }
+
+  const resume = () => setPhase((p) => (p === "paused" ? "open" : p));
+
+  return { phase, error, finish, pause, resume };
 }

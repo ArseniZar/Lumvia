@@ -1,6 +1,6 @@
-import type { api, WifiNetwork } from "./api";
+import type { api, LedConfig, NetworkConfig, WifiNetwork } from "./api";
 
-const DISCONNECTED = 7;
+const CONNECTING = 8;
 const WRONG_PASSWORD = 6;
 const CONNECTED = 3;
 
@@ -20,14 +20,34 @@ let scanDoneAt = 0;
 let connectDoneAt = 0;
 let lastPassword = "";
 
+const DEFAULT_LED: LedConfig = { pin: 3, countLed: 40, deviceName: "Led" };
+let led = DEFAULT_LED;
+
+const DEFAULT_NETWORK = { apSsid: "Lumvia", mdnsName: "lumvia" };
+let network: NetworkConfig = { ssid: "Home_5G", ...DEFAULT_NETWORK };
+
 const delay = <T>(value: T) => new Promise<T>((r) => setTimeout(() => r(value), 150));
 
 export const mockApi: typeof api = {
   startScan: () => ((scanDoneAt = Date.now() + 2500), delay(true)),
   getScan: () => delay(Date.now() < scanDoneAt ? null : NETWORKS),
-  connect: (_ssid, password) => ((connectDoneAt = Date.now() + 3000), (lastPassword = password), delay(true)),
+  connect: (ssid, password) =>
+    ((connectDoneAt = Date.now() + 3000), (network = { ...network, ssid }), (lastPassword = password), delay(true)),
   heartbeat: () => delay(undefined),
   finish: () => delay(undefined),
   getStatus: () =>
-    delay(Date.now() < connectDoneAt ? DISCONNECTED : lastPassword === "wrongpass" ? WRONG_PASSWORD : CONNECTED),
+    delay(Date.now() < connectDoneAt ? CONNECTING : lastPassword === "wrongpass" ? WRONG_PASSWORD : CONNECTED),
+  getNetworkConfig: () => delay(network),
+  updateNetworkConfig: ({ apPassword: _, ...changes }) => ((network = { ...network, ...changes }), delay(undefined)),
+  resetNetworkConfig: () => ((network = { ...network, ...DEFAULT_NETWORK }), delay(undefined)),
+  uploadFirmware: async (_file, onProgress) => {
+    for (let i = 1; i <= 20; i++) {
+      await delay(undefined);
+      onProgress(i / 20);
+    }
+    await delay(undefined);
+  },
+  getLedConfig: () => delay(led),
+  updateLedConfig: (changes) => ((led = { ...led, ...changes }), delay(undefined)),
+  resetLedConfig: () => ((led = DEFAULT_LED), delay(undefined)),
 };

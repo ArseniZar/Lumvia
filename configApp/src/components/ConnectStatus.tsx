@@ -8,7 +8,13 @@ export type ConnectState = { ssid: string } & (
   | { phase: "failed"; reason: string }
 );
 
-export function ConnectStatus({ state, onBack }: { state: ConnectState; onBack: () => void }) {
+interface Props {
+  state: ConnectState;
+  onBack: () => void;
+  onMenu: () => void;
+}
+
+export function ConnectStatus({ state, onBack, onMenu }: Props) {
   const { phase, ssid } = state;
   const Icon = phase === "connecting" ? LoaderCircle : phase === "connected" ? Check : X;
 
@@ -30,11 +36,16 @@ export function ConnectStatus({ state, onBack }: { state: ConnectState; onBack: 
         </h2>
         <p class="text-sm text-muted-foreground">
           {phase === "connecting" && <>Connecting to <b class="break-all text-foreground">{ssid}</b>. This may take up to 30 seconds.</>}
-          {phase === "connected" && <>The controller is now on <b class="break-all text-foreground">{ssid}</b>. Press Finish when you are done.</>}
+          {phase === "connected" && <>The controller is now on <b class="break-all text-foreground">{ssid}</b>. Press Close when you are done.</>}
           {phase === "failed" && state.reason}
         </p>
       </div>
 
+      {phase === "connected" && (
+        <Button variant="outline" class="w-full" onClick={onMenu}>
+          Back to menu
+        </Button>
+      )}
       {phase === "failed" && (
         <Button variant="outline" class="w-full" onClick={onBack}>
           Try again
