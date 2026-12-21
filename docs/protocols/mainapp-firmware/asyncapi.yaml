@@ -18,6 +18,11 @@ info:
     JSON parsing rules are the same as in the HTTP API
     (`../configapp-firmware/openapi.yaml`).
 
+    After parsing, the device checks the values of `update` and `rename`. An invalid value is
+    answered with an error and the command is not executed. The codes are the same as in the HTTP API:
+    `400` for parsing errors, `422` for validation errors.
+    If an invalid command is sent to `FF:FF:FF:FF:FF:FF`, every device replies with its own error.
+
 servers:
   telegram:
     host: api.telegram.org
@@ -105,7 +110,9 @@ components:
           color:
             type: string
             pattern: "^#?[0-9a-fA-F]{6}$"
-            description: RGB hex color, `#` is optional.
+            description: |
+              RGB hex color, `#` is optional.
+              The firmware checks only the length (6-7) and the allowed characters, not the position of `#`.
           status:
             type: boolean
             description: "`true` = on, `false` = off."
@@ -127,6 +134,7 @@ components:
             description: |
               Device name, same field as `deviceName` in the HTTP API.
               **Client validation:** 1-32 UTF-8 bytes, trim leading/trailing spaces, no control characters.
+              The firmware rejects leading/trailing spaces instead of trimming them.
       examples:
         - payload: { command: rename, id: "AA:BB:CC:DD:EE:FF", name: Kitchen }
 
@@ -191,22 +199,23 @@ components:
         - payload: { ok: true, code: 200, command: rename, id: "AA:BB:CC:DD:EE:FF", info: { name: Kitchen, mdnsName: lumvia } }
 
     error:
-      summary: "Error: `400` the command fields are invalid, `404` unknown command."
+      summary: "Error: `400` the command could not be parsed, `404` unknown command, `422` a field value is invalid."
       description: |
         `command` is the command from the request. Error messages are the same as in the HTTP API
-        (`../configapp-firmware/openapi.yaml`, `BadRequest`).
+        (`../configapp-firmware/openapi.yaml`, `BadRequest` and `ValidationFailed`).
       payload:
         type: object
         required: [ok, code, command, id, message]
         properties:
           ok: { const: false }
-          code: { type: integer, enum: [400, 404] }
+          code: { type: integer, enum: [400, 404, 422] }
           command: { type: string }
           id: { $ref: "#/components/schemas/mac" }
           message: { type: string }
       examples:
         - payload: { ok: false, code: 404, command: reboot, id: "AA:BB:CC:DD:EE:FF", message: "Unknown command 'reboot'" }
         - payload: { ok: false, code: 400, command: update, id: "AA:BB:CC:DD:EE:FF", message: "Missing required field 'status'" }
+        - payload: { ok: false, code: 422, command: rename, id: "AA:BB:CC:DD:EE:FF", message: "Field 'name' must be 1-32 characters" }
 
   schemas:
     mac:
