@@ -16,6 +16,7 @@ namespace api::telegram
         StringN<8> color;
         bool status;
         static std::unique_ptr<json::parse::Result> fromJson(const gson::Entry &json);
+        std::unique_ptr<json::validate::Result> validate() const;
     };
 
     /*===================================== UpdateNameLedDevice ===================================================*/
@@ -25,6 +26,7 @@ namespace api::telegram
     public:
         String32 name;
         static std::unique_ptr<json::parse::Result> fromJson(const gson::Entry &json);
+        std::unique_ptr<json::validate::Result> validate() const;
     };
 
     /*===================================== GetInfoLedDevice =========================================================*/

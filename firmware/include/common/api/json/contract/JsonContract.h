@@ -31,6 +31,7 @@ namespace api::json::contract
         Error(const char *msg) : message(msg) {}
         Error(const __FlashStringHelper *msg) : message(msg) {}
         bool isOk() const override { return false; }
+        virtual uint8_t getCode() const = 0;
     };
 }
 

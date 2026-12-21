@@ -40,14 +40,22 @@ info:
 
     Any violation returns `400` with an `ErrorResponse`.
 
-    ## Client-side validation
-    Beyond the parsing rules above, the firmware does not validate values yet: an out-of-range
-    value is accepted, saved and applied. Field descriptions marked **Client validation** list
-    the rules the UI must enforce before sending. For string lengths use UTF-8 bytes
-    (`new TextEncoder().encode(s).length`), not `s.length`.
+    ## Validation
+    After parsing, the firmware checks the values. An invalid value returns `422` with an
+    `ErrorResponse` naming the first failed field, and nothing is changed.
 
-    Body size: the request must have `Content-Length` (chunked bodies get `411`);
-    a body larger than 1024 bytes (`WEBSERVER_MAX_BODY_SIZE`) gets `413` and is not parsed;
+    Field descriptions marked **Client validation** list the rules the UI must enforce before
+    sending. The firmware checks the same rules, except that it:
+      * rejects leading/trailing spaces in `deviceName` instead of trimming them;
+      * checks only the length (32-61) and the allowed characters of `token`, not its structure;
+      * does not notice a too long string (except `token`), because it is truncated during parsing.
+
+    For string lengths use UTF-8 bytes (`new TextEncoder().encode(s).length`), not `s.length`.
+
+    ## Body size
+    The request must have `Content-Length` (chunked bodies get `411`);
+    a body larger than 1024 bytes (`WEBSERVER_MAX_BODY_SIZE`) gets `413` and is not parsed
+    (the limit does not apply to `/api/v1/firmware`);
     if the device has no free memory to read the body, it returns `503`.
 
     ## Response body
@@ -78,6 +86,8 @@ tags:
     description: Device LED configuration endpoints.
   - name: Telegram Bot Config
     description: Telegram bot configuration endpoints.
+  - name: Firmware
+    description: Firmware upload.
 
 servers:
   - url: http://192.168.4.1/
@@ -173,6 +183,8 @@ paths:
                 $ref: "#/components/schemas/ConnectWifiNetworkStartedResponse"
         "400":
           $ref: "#/components/responses/BadRequest"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
       tags: [Network]
     get:
       summary: Get Wi-Fi connection status
@@ -222,6 +234,8 @@ paths:
           description: Configuration updated
         "400":
           $ref: "#/components/responses/BadRequest"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
       tags: [Network Config]
     delete:
       summary: Reset network configuration
@@ -261,6 +275,8 @@ paths:
           description: Configuration updated
         "400":
           $ref: "#/components/responses/BadRequest"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
       tags: [Device LED Config]
     delete:
       summary: Reset device LED configuration
@@ -298,6 +314,8 @@ paths:
           description: Configuration updated
         "400":
           $ref: "#/components/responses/BadRequest"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
       tags: [Telegram Bot Config]
     delete:
       summary: Reset Telegram bot configuration
@@ -306,6 +324,70 @@ paths:
         "204":
           description: Configuration reset
       tags: [Telegram Bot Config]
+
+  "/api/v1/firmware":
+    post:
+      summary: Upload new firmware
+      description: |
+        Writes a firmware image to flash. After `204` the device restarts in about 0.5 s and boots
+        the new firmware, so the connection to the access point is lost.
+        On any error the current firmware keeps running.
+
+        There is no rollback: an image that is written correctly but does not work has to be
+        replaced over USB.
+
+        The device handles nothing else while the upload is running. It does not report progress:
+        use `XMLHttpRequest.upload.onprogress` on the client.
+
+        `Content-Length` is required (browsers set it for `File`, `Blob` and `FormData`).
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+              description: The `firmware.bin` file as is.
+          multipart/form-data:
+            schema:
+              type: object
+              description: A form with a single file. The field name does not matter.
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        "204":
+          description: Firmware written, the device is about to restart
+        "400":
+          description: |
+            The image was not accepted. Possible messages:
+              * `Request body is empty`
+              * `Invalid firmware file` (not an ESP8266 image, or built for another flash size)
+              * `Incomplete firmware upload`
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "411":
+          description: The body is chunked, `Content-Length` is required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "413":
+          description: The image does not fit into the free flash space
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: The device failed to prepare the flash or to write to it
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      tags: [Firmware]
 
 components:
   responses:
@@ -327,6 +409,16 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/ErrorResponse"
+    ValidationFailed:
+      description: |
+        The body was parsed, but a value is not allowed. The message is `Field '<name>' <rule>`
+        and describes the first failed rule.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            message: "Field 'countLed' must be between 1 and 300"
 
   schemas:
     ErrorResponse:

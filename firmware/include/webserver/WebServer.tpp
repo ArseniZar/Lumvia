@@ -103,7 +103,19 @@ void WebServer::registerEndpoint(const char *uri, HTTPMethod httpMethod, Endpoin
                     auto *errorApiRequstPtr = static_cast<api::ErrorRequest *>(apiRequestPtr.get());
                     logger.log(LOG_WARN, [&]() -> String256
                                { String256 buf; buf.add(F("(WebServer::registerEndpoint) Invalid request, error: '")); buf.add(errorApiRequstPtr->message()); buf.add('\''); return buf; });
-                    const auto response = api::ErrorResponse(400, errorApiRequstPtr->message().c_str());
+                               
+                    int code = 400;
+                    switch (errorApiRequstPtr->getCode())
+                    {
+                    case api::json::parse::Error::CODE:
+                        code = 400;
+                        break;
+                    case api::json::validate::Error::CODE:
+                        code = 422;
+                        break;
+                    }
+
+                    const auto response = api::ErrorResponse(code, errorApiRequstPtr->message().c_str());
                     gson::Str payload = api::webserver::serializeResponse(response);
                     logger.log(LOG_DEBUG, [&]() -> String256
                                { String256 buf; buf.add(F("(WebServer::registerEndpoint) Response sent (parse error), payload: '")); buf.add(Text(payload).c_str()); buf.add('\''); return buf; });

@@ -26,8 +26,8 @@ static_assert(WEBSERVER_MAX_BODY_SIZE > 0, "WEBSERVER_MAX_BODY_SIZE must be posi
 
 enum class EndpointType : uint8_t
 {
-    CaptivePortal, // only while the captive portal is running
-    Normal         // only while it is not
+    CaptivePortal, 
+    Normal         
 };
 
 struct Endpoint

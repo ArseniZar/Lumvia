@@ -20,6 +20,14 @@ namespace api::telegram
         return success;
     }
 
+    std::unique_ptr<json::validate::Result> UpdateLedDeviceRequest::validate() const
+    {
+        using namespace json::validate;
+
+        return json::validate::validate({JSON_RULE(*this, color, rule::length(6, 7), F("must be a color in the format #RRGGBB")),
+                                         JSON_RULE(*this, color, rule::onlyChars("#0123456789abcdefABCDEF"), F("must be a color in the format #RRGGBB"))});
+    }
+
     /*===================================== UpdateNameLedDevice ===================================================*/
 
     std::unique_ptr<json::parse::Result> UpdateNameLedDeviceRequest::fromJson(const gson::Entry &json)
@@ -35,6 +43,15 @@ namespace api::telegram
             return error;
         }
         return success;
+    }
+
+    std::unique_ptr<json::validate::Result> UpdateNameLedDeviceRequest::validate() const
+    {
+        using namespace json::validate;
+
+        return json::validate::validate({JSON_RULE(*this, name, rule::length(1, 32), F("must be 1-32 characters")),
+                                         JSON_RULE(*this, name, rule::noControlChars(), F("must not contain control characters")),
+                                         JSON_RULE(*this, name, rule::notAtEdges(' '), F("must not start or end with a space"))});
     }
 
     /*===================================== GetInfoLedDevice ==========================================================*/

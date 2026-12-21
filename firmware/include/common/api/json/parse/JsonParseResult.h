@@ -25,7 +25,9 @@ namespace api::json::parse
 
     struct Error final : public contract::Error
     {
+        static constexpr uint8_t CODE = 0x01;
         using contract::Error::Error;
+        uint8_t getCode() const override { return CODE; }
     };
 }
 

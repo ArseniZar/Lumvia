@@ -44,6 +44,7 @@ namespace api
     {
         explicit ErrorRequest(std::unique_ptr<json::contract::Error> parsed) : parsed(std::move(parsed)) {}
         const String256 &message() const { return parsed->message; }
+        uint8_t getCode() const { return parsed->getCode(); }
         bool isOk() const override { return false; }
 
     private:
