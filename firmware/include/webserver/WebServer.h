@@ -73,11 +73,8 @@ public:
     uint32_t getLastHeartbeatTime() const;
     uint32_t getLastFinishTime() const;
 
-    template <typename ModelRequest, typename ModelResponse = void>
+    template <typename ModelRequest, typename ModelResponse>
     void registerEndpoint(const char *uri, HTTPMethod httpMethod, EndpointType type, std::function<ModelResponse(ModelRequest &)> handler);
-
-    template <typename ModelRequest = void, typename ModelResponse = void>
-    void registerEndpoint(const char *uri, HTTPMethod httpMethod, EndpointType type, std::function<ModelResponse()> handler);
 
     static WebServer &init(Logger &logger, int port);
 

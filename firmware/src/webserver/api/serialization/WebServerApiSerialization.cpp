@@ -6,7 +6,7 @@ namespace api::webserver
     {
         gson::Str j;
         j('{');
-        j[F("message")] = response.message;
+        j[F("message")].escape(response.message);
         j('}');
         return j;
     }

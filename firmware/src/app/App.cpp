@@ -6,6 +6,7 @@ App::App() : logger(Logger::init()),
              server(WebServer::init(logger, config.getConfig<WebServerConfig>().port)),
              mac(network.getMacAddress()),
              bot(TelegramBot::init(logger, mac)),
+             firmware(FirmwareUpdater::init(logger)),
              device(logger, mac, config.getConfig<DeviceLedConfig>().pin, config.getConfig<DeviceLedConfig>().countLed),
              modes(logger),
 
@@ -13,6 +14,7 @@ App::App() : logger(Logger::init()),
              configInactivityTimeoutMs(CONFIG_INACTIVITY_TIMEOUT_MS),
              configFirstVisitTimeoutMs(CONFIG_FIRST_VISIT_TIMEOUT_MS),
              applyPending(false),
+             restartPending(false),
 
              button(logger, config.getConfig<AppConfig>().buttonPin)
 {
@@ -84,6 +86,13 @@ void App::update()
         this->applyConfig(config.getConfig<AppConfig>());
         config.save();
         applyPending = false;
+    }
+
+    if (restartPending)
+    {
+        delay(500);
+        ESP.restart();
+        restartPending = false;
     }
 }
 
@@ -262,22 +271,47 @@ void App::registerEndpoints()
 {
     using namespace api::webserver;
 
-    server.registerEndpoint<void, api::SuccessResponse<ScanWifiNetworkStartedResponse>>(
+    server.registerEndpoint<StreamReader, std::variant<api::NoContentResponse, api::ErrorResponse>>(
+        "/api/v1/firmware",
+        HTTPMethod::POST,
+        EndpointType::CaptivePortal,
+        [this](StreamReader &body) -> std::variant<api::NoContentResponse, api::ErrorResponse>
+        {
+            switch (firmware.update(body))
+            {
+            case FirmwareUpdateResult::Completed:
+                restartPending = true;
+                return api::NoContentResponse();
+            case FirmwareUpdateResult::TooLarge:
+                return api::ErrorResponse(413, F("Firmware is too large"));
+            case FirmwareUpdateResult::PrepareFailed:
+                return api::ErrorResponse(500, F("Failed to prepare flash for firmware update"));
+            case FirmwareUpdateResult::InvalidFirmware:
+                return api::ErrorResponse(400, F("Invalid firmware file"));
+            case FirmwareUpdateResult::Incomplete:
+                return api::ErrorResponse(400, F("Incomplete firmware upload"));
+            case FirmwareUpdateResult::WriteFailed:
+                return api::ErrorResponse(500, F("Failed to write firmware to flash"));
+            }
+            return api::ErrorResponse(500, F("Unknown firmware update result"));
+        });
+
+    server.registerEndpoint<api::NoContentRequest, api::SuccessResponse<ScanWifiNetworkStartedResponse>>(
         "/api/v1/network/scan",
         HTTPMethod::POST,
         EndpointType::CaptivePortal,
-        [this]() -> api::SuccessResponse<ScanWifiNetworkStartedResponse>
+        [this](api::NoContentRequest &) -> api::SuccessResponse<ScanWifiNetworkStartedResponse>
         {
             return api::SuccessResponse<ScanWifiNetworkStartedResponse>(
                 200,
                 ScanWifiNetworkStartedResponse(network.scanWifiNetworksAsync(), ModelBaseResponse()));
         });
 
-    server.registerEndpoint<void, std::variant<api::SuccessResponse<ScanWifiNetworkResponse>, api::SuccessResponse<GetScanStatusResponse>>>(
+    server.registerEndpoint<api::NoContentRequest, std::variant<api::SuccessResponse<ScanWifiNetworkResponse>, api::SuccessResponse<GetScanStatusResponse>>>(
         "/api/v1/network/scan",
         HTTPMethod::GET,
         EndpointType::CaptivePortal,
-        [this]() -> std::variant<api::SuccessResponse<ScanWifiNetworkResponse>, api::SuccessResponse<GetScanStatusResponse>>
+        [this](api::NoContentRequest &) -> std::variant<api::SuccessResponse<ScanWifiNetworkResponse>, api::SuccessResponse<GetScanStatusResponse>>
         {
             ScanState scanStatus = network.getStatusScan();
             if (scanStatus == ScanState::COMPLETED)
@@ -309,22 +343,22 @@ void App::registerEndpoints()
                     ModelBaseResponse()));
         });
 
-    server.registerEndpoint<void, api::SuccessResponse<GetWifiStatusResponse>>(
+    server.registerEndpoint<api::NoContentRequest, api::SuccessResponse<GetWifiStatusResponse>>(
         "/api/v1/network/connect",
         HTTPMethod::GET,
         EndpointType::CaptivePortal,
-        [this]() -> api::SuccessResponse<GetWifiStatusResponse>
+        [this](api::NoContentRequest &) -> api::SuccessResponse<GetWifiStatusResponse>
         {
             return api::SuccessResponse<GetWifiStatusResponse>(
                 200,
                 GetWifiStatusResponse(network.getStatusWifi(), ModelBaseResponse()));
         });
 
-    server.registerEndpoint<UpdateNetworkConfigRequest, void>(
+    server.registerEndpoint<UpdateNetworkConfigRequest, api::NoContentResponse>(
         "/api/v1/config/network",
         HTTPMethod::PATCH,
         EndpointType::CaptivePortal,
-        [this](UpdateNetworkConfigRequest &request) -> void
+        [this](UpdateNetworkConfigRequest &request) -> api::NoContentResponse
         {
             NetworkConfig networkConfig = config.getConfig<NetworkConfig>();
             fromOptional(request.apSsid, networkConfig.apSsid);
@@ -334,13 +368,14 @@ void App::registerEndpoints()
 
             config.updateConfig(networkConfig);
             applyPending = true;
+            return api::NoContentResponse();
         });
 
-    server.registerEndpoint<void, api::SuccessResponse<GetNetworkConfigResponse>>(
+    server.registerEndpoint<api::NoContentRequest, api::SuccessResponse<GetNetworkConfigResponse>>(
         "/api/v1/config/network",
         HTTPMethod::GET,
         EndpointType::CaptivePortal,
-        [this]() -> api::SuccessResponse<GetNetworkConfigResponse>
+        [this](api::NoContentRequest &) -> api::SuccessResponse<GetNetworkConfigResponse>
         {
             const auto &networkConfig = config.getConfig<NetworkConfig>();
             return api::SuccessResponse<GetNetworkConfigResponse>(
@@ -353,21 +388,22 @@ void App::registerEndpoints()
                     ModelBaseResponse()));
         });
 
-    server.registerEndpoint<void, void>(
+    server.registerEndpoint<api::NoContentRequest, api::NoContentResponse>(
         "/api/v1/config/network",
         HTTPMethod::DELETE,
         EndpointType::CaptivePortal,
-        [this]()
+        [this](api::NoContentRequest &) -> api::NoContentResponse
         {
             config.resetConfig<NetworkConfig>();
             applyPending = true;
+            return api::NoContentResponse();
         });
 
-    server.registerEndpoint<UpdateDeviceLedConfigRequest, void>(
+    server.registerEndpoint<UpdateDeviceLedConfigRequest, api::NoContentResponse>(
         "/api/v1/config/deviceled",
         HTTPMethod::PATCH,
         EndpointType::CaptivePortal,
-        [this](UpdateDeviceLedConfigRequest &request) -> void
+        [this](UpdateDeviceLedConfigRequest &request) -> api::NoContentResponse
         {
             DeviceLedConfig deviceLedConfig = config.getConfig<DeviceLedConfig>();
             fromOptional(request.countLed, deviceLedConfig.countLed);
@@ -375,13 +411,14 @@ void App::registerEndpoints()
 
             config.updateConfig(deviceLedConfig);
             applyPending = true;
+            return api::NoContentResponse();
         });
 
-    server.registerEndpoint<void, api::SuccessResponse<GetDeviceLedConfigResponse>>(
+    server.registerEndpoint<api::NoContentRequest, api::SuccessResponse<GetDeviceLedConfigResponse>>(
         "/api/v1/config/deviceled",
         HTTPMethod::GET,
         EndpointType::CaptivePortal,
-        [this]() -> api::SuccessResponse<GetDeviceLedConfigResponse>
+        [this](api::NoContentRequest &) -> api::SuccessResponse<GetDeviceLedConfigResponse>
         {
             const auto &deviceLedConfig = config.getConfig<DeviceLedConfig>();
             return api::SuccessResponse<GetDeviceLedConfigResponse>(
@@ -393,47 +430,50 @@ void App::registerEndpoints()
                     ModelBaseResponse()));
         });
 
-    server.registerEndpoint<void, void>(
+    server.registerEndpoint<api::NoContentRequest, api::NoContentResponse>(
         "/api/v1/config/deviceled",
         HTTPMethod::DELETE,
         EndpointType::CaptivePortal,
-        [this]()
+        [this](api::NoContentRequest &) -> api::NoContentResponse
         {
             config.resetConfig<DeviceLedConfig>();
             applyPending = true;
+            return api::NoContentResponse();
         });
 
-    server.registerEndpoint<UpdateTelegramBotConfigRequest, void>(
+    server.registerEndpoint<UpdateTelegramBotConfigRequest, api::NoContentResponse>(
         "/api/v1/config/telegrambot",
         HTTPMethod::PATCH,
         EndpointType::CaptivePortal,
-        [this](UpdateTelegramBotConfigRequest &request) -> void
+        [this](UpdateTelegramBotConfigRequest &request) -> api::NoContentResponse
         {
             TelegramBotConfig telegramBotConfig = config.getConfig<TelegramBotConfig>();
             fromOptional(request.token, telegramBotConfig.token);
 
             config.updateConfig(telegramBotConfig);
             applyPending = true;
+            return api::NoContentResponse();
         });
 
-    server.registerEndpoint<void, api::SuccessResponse<GetTelegramBotConfigResponse>>(
+    server.registerEndpoint<api::NoContentRequest, api::SuccessResponse<GetTelegramBotConfigResponse>>(
         "/api/v1/config/telegrambot",
         HTTPMethod::GET,
         EndpointType::CaptivePortal,
-        [this]() -> api::SuccessResponse<GetTelegramBotConfigResponse>
+        [this](api::NoContentRequest &) -> api::SuccessResponse<GetTelegramBotConfigResponse>
         {
             return api::SuccessResponse<GetTelegramBotConfigResponse>(
                 200,
                 GetTelegramBotConfigResponse(ModelBaseResponse()));
         });
 
-    server.registerEndpoint<void, void>(
+    server.registerEndpoint<api::NoContentRequest, api::NoContentResponse>(
         "/api/v1/config/telegrambot",
         HTTPMethod::DELETE,
         EndpointType::CaptivePortal,
-        [this]()
+        [this](api::NoContentRequest &) -> api::NoContentResponse
         {
             config.resetConfig<TelegramBotConfig>();
             applyPending = true;
+            return api::NoContentResponse();
         });
 }

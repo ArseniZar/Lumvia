@@ -17,6 +17,7 @@
 #include "NetworkManager.h"
 #include "TelegramBot.h"
 #include "WebServer.h"
+#include "FirmwareUpdater.h"
 #include "AppConfigModels.h"
 #include "utils/OptionalUtils.h"
 
@@ -56,6 +57,7 @@ private:
     WebServer &server;
     const MacAddress mac;
     TelegramBot &bot;
+    FirmwareUpdater &firmware;
     DeviceLed<NeoBrgFeature, NeoEsp8266DmaWs2812xMethod> device;
 
     StateManager<AppMode> modes;
@@ -64,6 +66,7 @@ private:
     uint32_t configInactivityTimeoutMs;
     uint32_t configFirstVisitTimeoutMs;
     bool applyPending;
+    bool restartPending;
     
     Button button;
 

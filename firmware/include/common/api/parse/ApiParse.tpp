@@ -34,6 +34,14 @@ namespace api
         }
 
         std::unique_ptr<json::parse::Success<T>> success(static_cast<json::parse::Success<T> *>(parsed.release()));
+
+        std::unique_ptr<json::validate::Result> validated = success->result.validate();
+        if (!validated->isOk())
+        {
+            std::unique_ptr<json::validate::Error> error(static_cast<json::validate::Error *>(validated.release()));
+            return std::make_unique<ErrorRequest>(std::move(error));
+        }
+
         return std::make_unique<SuccessRequest<T>>(std::move(success));
     }
 }

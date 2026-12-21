@@ -44,6 +44,7 @@ namespace api::webserver
         String32 ssid;
         String64 password;
         static std::unique_ptr<json::parse::Result> fromJson(const gson::Entry &json);
+        std::unique_ptr<json::validate::Result> validate() const;
     };
 
     class ConnectWifiNetworkStartedResponse final : public ModelBaseResponse
@@ -72,6 +73,7 @@ namespace api::webserver
         std::optional<String32> mdnsName;
         std::optional<uint32_t> wifiConnectionTimeoutMs;
         static std::unique_ptr<json::parse::Result> fromJson(const gson::Entry &json);
+        std::unique_ptr<json::validate::Result> validate() const;
     };
 
     /*===================================== UpdateDeviceLedConfig =======================================================*/
@@ -81,6 +83,7 @@ namespace api::webserver
         std::optional<uint16_t> countLed;
         std::optional<String32> deviceName;
         static std::unique_ptr<json::parse::Result> fromJson(const gson::Entry &json);
+        std::unique_ptr<json::validate::Result> validate() const;
     };
 
     /*===================================== UpdateTelegramBotConfig =======================================================*/
@@ -89,6 +92,7 @@ namespace api::webserver
     public:
         std::optional<String64> token;
         static std::unique_ptr<json::parse::Result> fromJson(const gson::Entry &json);
+        std::unique_ptr<json::validate::Result> validate() const;
     };
 
     /*===================================== GetNetworkConfig =======================================================*/

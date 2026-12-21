@@ -106,15 +106,15 @@ namespace api::json::converter
         }
 
         case ValueType::String8:
-            return write<String8>(target, optional, data.c_str());
+            return write<String8>(target, optional, su::unicode::decode(data.str(), data.length()).c_str());
         case ValueType::String18:
-            return write<StringN<18>>(target, optional, data.c_str());
+            return write<StringN<18>>(target, optional, su::unicode::decode(data.str(), data.length()).c_str());
         case ValueType::String32:
-            return write<String32>(target, optional, data.c_str());
+            return write<String32>(target, optional, su::unicode::decode(data.str(), data.length()).c_str());
         case ValueType::String63:
-            return write<StringN<63>>(target, optional, data.c_str());
+            return write<StringN<63>>(target, optional, su::unicode::decode(data.str(), data.length()).c_str());
         case ValueType::String64:
-            return write<String64>(target, optional, data.c_str());
+            return write<String64>(target, optional, su::unicode::decode(data.str(), data.length()).c_str());
         }
         return false;
     }

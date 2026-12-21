@@ -87,6 +87,16 @@ namespace api::webserver
         return success;
     }
 
+    std::unique_ptr<json::validate::Result> ConnectWifiNetworkRequest::validate() const
+    {
+        using namespace json::validate;
+
+        return json::validate::validate({JSON_RULE(*this, ssid, rule::length(1, 32), F("must be 1-32 characters")),
+                                         JSON_RULE(*this, password, [](const auto &value) { return value.length() == 0 || value.length() >= 8; }, F("must be empty or 8-64 characters")),
+                                         JSON_RULE(*this, password, rule::printableAscii(), F("must contain only printable ASCII characters")),
+                                         JSON_RULE(*this, password, [](const auto &value) { return value.length() < 64 || rule::onlyChars("0123456789abcdefABCDEF")(value); }, F("of 64 characters must be a hex key"))});
+    }
+
     /*--------------------------------------------------------------------------------------------------------------*/
 
     namespace ConnectWifiNetworkStartedResponceKey
@@ -146,6 +156,19 @@ namespace api::webserver
         return success;
     }
 
+    std::unique_ptr<json::validate::Result> UpdateNetworkConfigRequest::validate() const
+    {
+        using namespace json::validate;
+
+        return json::validate::validate({JSON_RULE(*this, apSsid, rule::length(1, 32), F("must be 1-32 characters")),
+                                         JSON_RULE(*this, apPassword, rule::length(8, 63), F("must be 8-63 characters")),
+                                         JSON_RULE(*this, apPassword, rule::printableAscii(), F("must contain only printable ASCII characters")),
+                                         JSON_RULE(*this, mdnsName, rule::length(1, 32), F("must be 1-32 characters")),
+                                         JSON_RULE(*this, mdnsName, rule::onlyChars("abcdefghijklmnopqrstuvwxyz0123456789-"), F("must contain only a-z, 0-9 and '-'")),
+                                         JSON_RULE(*this, mdnsName, rule::notAtEdges('-'), F("must not start or end with '-'")),
+                                         JSON_RULE(*this, wifiConnectionTimeoutMs, rule::range(5000, 60000), F("must be between 5000 and 60000"))});
+    }
+
     /*===================================== UpdateDeviceLedConfig ==========================================================*/
     std::unique_ptr<json::parse::Result> UpdateDeviceLedConfigRequest::fromJson(const gson::Entry &json)
     {
@@ -161,6 +184,16 @@ namespace api::webserver
         return success;
     }
 
+    std::unique_ptr<json::validate::Result> UpdateDeviceLedConfigRequest::validate() const
+    {
+        using namespace json::validate;
+
+        return json::validate::validate({JSON_RULE(*this, countLed, rule::range(1, 300), F("must be between 1 and 300")),
+                                         JSON_RULE(*this, deviceName, rule::length(1, 32), F("must be 1-32 characters")),
+                                         JSON_RULE(*this, deviceName, rule::noControlChars(), F("must not contain control characters")),
+                                         JSON_RULE(*this, deviceName, rule::notAtEdges(' '), F("must not start or end with a space"))});
+    }
+
     /*===================================== UpdateTelegramBotConfig ==========================================================*/
     std::unique_ptr<json::parse::Result> UpdateTelegramBotConfigRequest::fromJson(const gson::Entry &json)
     {
@@ -173,6 +206,14 @@ namespace api::webserver
             return error;
         }
         return success;
+    }
+
+    std::unique_ptr<json::validate::Result> UpdateTelegramBotConfigRequest::validate() const
+    {
+        using namespace json::validate;
+
+        return json::validate::validate({JSON_RULE(*this, token, rule::length(32, 61), F("must be 32-61 characters")),
+                                         JSON_RULE(*this, token, rule::onlyChars("0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_-:"), F("contains invalid characters"))});
     }
 
     /*===================================== GetNetworkConfig ==========================================================*/
