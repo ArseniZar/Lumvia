@@ -93,7 +93,7 @@ void WebServer::start()
 void WebServer::handleRoot()
 {
     logger.log(LOG_DEBUG, F("(WebServer::handleRoot) Handling root page request"));
-    server.sendFile_P(index_html, "text/html", true);
+    server.sendFile_P(index_html, index_html_len, "text/html", true, true);
 }
 
 void WebServer::handleHeartbeat()
