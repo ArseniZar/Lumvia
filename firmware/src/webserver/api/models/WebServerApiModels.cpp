@@ -147,8 +147,7 @@ namespace api::webserver
 
         auto error = json::parse::parse(json, {JSON_FIELD(request, apSsid),
                                                JSON_FIELD(request, apPassword),
-                                               JSON_FIELD(request, mdnsName),
-                                               JSON_FIELD(request, wifiConnectionTimeoutMs)});
+                                               JSON_FIELD(request, mdnsName)});
         if (error)
         {
             return error;
@@ -165,8 +164,7 @@ namespace api::webserver
                                          JSON_RULE(*this, apPassword, rule::printableAscii(), F("must contain only printable ASCII characters")),
                                          JSON_RULE(*this, mdnsName, rule::length(1, 32), F("must be 1-32 characters")),
                                          JSON_RULE(*this, mdnsName, rule::onlyChars("abcdefghijklmnopqrstuvwxyz0123456789-"), F("must contain only a-z, 0-9 and '-'")),
-                                         JSON_RULE(*this, mdnsName, rule::notAtEdges('-'), F("must not start or end with '-'")),
-                                         JSON_RULE(*this, wifiConnectionTimeoutMs, rule::range(5000, 60000), F("must be between 5000 and 60000"))});
+                                         JSON_RULE(*this, mdnsName, rule::notAtEdges('-'), F("must not start or end with '-'"))});
     }
 
     /*===================================== UpdateDeviceLedConfig ==========================================================*/
@@ -223,10 +221,10 @@ namespace api::webserver
     }
 
     GetNetworkConfigResponse::GetNetworkConfigResponse(const String32 &ssid, const String32 &apSsid,
-                                                       const String32 &mdnsName, const uint32_t wifiConnectionTimeoutMs,
+                                                       const String32 &mdnsName,
                                                        const ModelBaseResponse &base)
         : ModelBaseResponse(base), ssid(ssid), apSsid(apSsid),
-          mdnsName(mdnsName), wifiConnectionTimeoutMs(wifiConnectionTimeoutMs) {}
+          mdnsName(mdnsName) {}
 
     gson::Str GetNetworkConfigResponse::toJson() const
     {
@@ -236,8 +234,7 @@ namespace api::webserver
         j[CONFIG]('{');
         j += json::serialization::serialization({JSON_FIELD(*this, ssid),
                                                  JSON_FIELD(*this, apSsid),
-                                                 JSON_FIELD(*this, mdnsName),
-                                                 JSON_FIELD(*this, wifiConnectionTimeoutMs)});
+                                                 JSON_FIELD(*this, mdnsName)});
         j('}');
         return j;
     }

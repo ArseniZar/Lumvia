@@ -365,7 +365,6 @@ void App::registerEndpoints()
             fromOptional(request.apSsid, networkConfig.apSsid);
             fromOptional(request.apPassword, networkConfig.apPassword);
             fromOptional(request.mdnsName, networkConfig.mdnsName);
-            fromOptional(request.wifiConnectionTimeoutMs, networkConfig.wifiConnectionTimeoutMs);
 
             config.updateConfig(networkConfig);
             applyPending = true;
@@ -385,7 +384,6 @@ void App::registerEndpoints()
                     config.getConfig<NetworkWifiConfig>().ssid,
                     networkConfig.apSsid,
                     networkConfig.mdnsName,
-                    networkConfig.wifiConnectionTimeoutMs,
                     ModelBaseResponse()));
         });
 

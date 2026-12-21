@@ -240,7 +240,7 @@ paths:
     delete:
       summary: Reset network configuration
       description: |
-        Restores the access point, mDNS and connection timeout settings to defaults.
+        Restores the access point and mDNS settings to defaults.
         If the access point credentials change, the access point restarts and the client is disconnected.
         The Wi-Fi network (`ssid`, `password`) is not part of this config: it is managed by `/api/v1/network/connect`.
         Applied and saved right after the response.
@@ -525,16 +525,6 @@ components:
             **Client validation:** 1-32 characters matching `^[a-z0-9]([a-z0-9-]*[a-z0-9])?$`
             (convert to lower case, no dots, no `.local` suffix).
           example: "lumvia"
-        wifiConnectionTimeoutMs:
-          type: integer
-          format: int64
-          minimum: 0
-          maximum: 4294967295
-          description: |
-            How long the blocking Wi-Fi connection at power-on waits before the device gives up and enters CONFIG (ms).
-            **Client validation:** 5000-60000. Too small: the device never manages to connect at boot;
-            too large: slow boot when the network is unavailable.
-          example: 10000
 
     # ========================= Device LED config =========================
     UpdateDeviceLedConfigData:
@@ -677,13 +667,7 @@ components:
               type: string
               maxLength: 32
               example: "lumvia"
-            wifiConnectionTimeoutMs:
-              type: integer
-              format: int64
-              minimum: 0
-              maximum: 4294967295
-              example: 10000
-          required: [ssid, apSsid, mdnsName, wifiConnectionTimeoutMs]
+          required: [ssid, apSsid, mdnsName]
       required: [config]
 
     GetDeviceLedConfigResponse:
