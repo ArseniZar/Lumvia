@@ -19,12 +19,12 @@ namespace api::json::validate
         const __FlashStringHelper *message;
 
         template <typename T, typename Handler>
-        Rule(const T *target, Handler handler, const __FlashStringHelper *message)
-            : check([target, handler]() { return handler(*target); }), message(message) {}
+        Rule(const T *target, Handler handler, const __FlashStringHelper *errorMessage)
+            : check([target, handler]() { return handler(*target); }), message(errorMessage) {}
 
         template <typename T, typename Handler>
-        Rule(const std::optional<T> *target, Handler handler, const __FlashStringHelper *message)
-            : check([target, handler]() { return !*target || handler(**target); }), message(message) {}
+        Rule(const std::optional<T> *target, Handler handler, const __FlashStringHelper *errorMessage)
+            : check([target, handler]() { return !*target || handler(**target); }), message(errorMessage) {}
     };
 
     std::unique_ptr<Result> validate(std::initializer_list<std::pair<const char *, Rule>> rules);
