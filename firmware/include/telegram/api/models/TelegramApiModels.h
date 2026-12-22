@@ -47,7 +47,9 @@ namespace api::telegram
     public:
         StringN<8> color;
         bool status;
-        GetStateLedDeviceResponse(const char *color, const bool status,  ModelBaseResponse &&base);
+        String32 name;
+        String32 mdnsName;
+        GetStateLedDeviceResponse(const char *color, const bool status, const char *name, const char *mdnsName, ModelBaseResponse &&base);
         gson::Str toJson() const;
     };
     /*===================================== ************ =========================================================*/

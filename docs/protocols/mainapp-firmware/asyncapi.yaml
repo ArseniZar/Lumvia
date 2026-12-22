@@ -46,8 +46,6 @@ channels:
         $ref: "#/components/messages/scanReply"
       stateReply:
         $ref: "#/components/messages/stateReply"
-      renameReply:
-        $ref: "#/components/messages/renameReply"
       error:
         $ref: "#/components/messages/error"
 
@@ -67,11 +65,10 @@ operations:
     action: send
     channel:
       $ref: "#/channels/chat"
-    summary: Device replies to a command. `update` has no reply on success.
+    summary: Device replies to a command. `update` and `rename` have no reply on success.
     messages:
       - $ref: "#/channels/chat/messages/scanReply"
       - $ref: "#/channels/chat/messages/stateReply"
-      - $ref: "#/channels/chat/messages/renameReply"
       - $ref: "#/channels/chat/messages/error"
 
 components:
@@ -121,7 +118,7 @@ components:
 
     rename:
       summary: Set device name. Unicast only.
-      description: The name is saved to flash immediately.
+      description: "The name is saved to flash. No reply on success: read the new name from the `state` reply."
       payload:
         type: object
         required: [command, id, name]
@@ -161,10 +158,10 @@ components:
         - payload: { ok: true, code: 200, command: scan, id: "AA:BB:CC:DD:EE:FF", info: { name: Led, mdnsName: lumvia } }
 
     stateReply:
-      summary: Reply to `state`.
+      summary: Reply to `state`, with the device info for sync.
       payload:
         type: object
-        required: [ok, code, command, id, state]
+        required: [ok, code, command, id, state, info]
         properties:
           ok: { const: true }
           code: { const: 200 }
@@ -176,19 +173,6 @@ components:
             properties:
               color: { type: string, pattern: "^#[0-9a-f]{6}$" }
               status: { type: boolean }
-      examples:
-        - payload: { ok: true, code: 200, command: state, id: "AA:BB:CC:DD:EE:FF", state: { color: "#ff0000", status: true } }
-
-    renameReply:
-      summary: Reply to `rename`, with the new name.
-      payload:
-        type: object
-        required: [ok, code, command, id, info]
-        properties:
-          ok: { const: true }
-          code: { const: 200 }
-          command: { const: rename }
-          id: { $ref: "#/components/schemas/mac" }
           info:
             type: object
             required: [name, mdnsName]
@@ -196,7 +180,7 @@ components:
               name: { type: string }
               mdnsName: { type: string }
       examples:
-        - payload: { ok: true, code: 200, command: rename, id: "AA:BB:CC:DD:EE:FF", info: { name: Kitchen, mdnsName: lumvia } }
+        - payload: { ok: true, code: 200, command: state, id: "AA:BB:CC:DD:EE:FF", state: { color: "#ff0000", status: true }, info: { name: Kitchen, mdnsName: lumvia } }
 
     error:
       summary: "Error: `400` the command could not be parsed, `404` unknown command, `422` a field value is invalid."

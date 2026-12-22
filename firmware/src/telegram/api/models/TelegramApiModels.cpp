@@ -82,7 +82,7 @@ namespace api::telegram
         constexpr const char *STATE = "state";
     }
 
-    GetStateLedDeviceResponse::GetStateLedDeviceResponse(const char *color, const bool status, ModelBaseResponse &&base) : ModelBaseResponse(std::move(base)), color(color), status(status) {}
+    GetStateLedDeviceResponse::GetStateLedDeviceResponse(const char *color, const bool status, const char *name, const char *mdnsName, ModelBaseResponse &&base) : ModelBaseResponse(std::move(base)), color(color), status(status), name(name), mdnsName(mdnsName) {}
 
     gson::Str GetStateLedDeviceResponse::toJson() const
     {
@@ -92,6 +92,10 @@ namespace api::telegram
         j[STATE]('{');
         j += json::serialization::serialization({JSON_FIELD(*this, color),
                                                  JSON_FIELD(*this, status)});
+        j('}');
+        j[GetInfoLedDeviceResponseKey::INFO]('{');
+        j += json::serialization::serialization({JSON_FIELD(*this, name),
+                                                 JSON_FIELD(*this, mdnsName)});
         j('}');
         return j;
     }
