@@ -5,10 +5,12 @@ const variants = {
   default: "bg-primary text-primary-foreground hover:bg-primary/90",
   outline: "border border-border bg-transparent hover:bg-accent",
   ghost: "hover:bg-accent",
+  destructive: "bg-destructive text-white hover:bg-destructive/90",
 };
 
 const sizes = {
   default: "h-11 px-4",
+  sm: "h-10 px-3",
   icon: "size-9",
 };
 

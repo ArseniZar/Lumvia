@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { api } from "@/lib/api";
+import { showError } from "@/components/ui/toast";
 
 const PERIOD_MS = 5000;
 const TICKER = `setInterval(() => postMessage(0), ${PERIOD_MS})`;
 
-type Phase = "open" | "finishing" | "done";
+type Phase = "open" | "paused" | "finishing" | "done";
 
 function startHeartbeat() {
   let pending: AbortController | undefined;
@@ -28,7 +29,6 @@ function startHeartbeat() {
 
 export function useSession() {
   const [phase, setPhase] = useState<Phase>("open");
-  const [error, setError] = useState<string | null>(null);
   const stop = useRef<() => void>(undefined);
 
   useEffect(() => {
@@ -39,15 +39,21 @@ export function useSession() {
   async function finish() {
     stop.current?.();
     setPhase("finishing");
-    setError(null);
     try {
       await api.finish();
       setPhase("done");
     } catch (e) {
-      setError((e as Error).message);
+      showError((e as Error).message);
       setPhase("open");
     }
   }
 
-  return { phase, error, finish };
+  function pause() {
+    stop.current?.();
+    setPhase("paused");
+  }
+
+  const resume = () => setPhase((p) => (p === "paused" ? "open" : p));
+
+  return { phase, finish, pause, resume };
 }

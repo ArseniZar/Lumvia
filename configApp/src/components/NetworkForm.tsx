@@ -1,11 +1,11 @@
 import { useState } from "preact/hooks";
-import { ArrowLeft, Eye, EyeOff, Lock, LockOpen } from "lucide-preact";
+import { Lock, LockOpen } from "lucide-preact";
+import { BackButton } from "@/components/ui/back-button";
 import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
-import { FIELD_MAX_LEN, isValidPassword } from "@/lib/wifi";
-
-const MASK_WITH_CSS = CSS.supports("-webkit-text-security", "disc");
+import { PasswordInput } from "@/components/ui/password-input";
+import { nameError, WIFI_PASSWORD_MAX, wifiPasswordError } from "@/lib/validate";
 
 interface Props {
   ssid?: string;
@@ -17,22 +17,21 @@ interface Props {
 export function NetworkForm({ ssid: knownSsid, secured, onSubmit, onBack }: Props) {
   const [ssid, setSsid] = useState(knownSsid ?? "");
   const [password, setPassword] = useState("");
-  const [show, setShow] = useState(false);
 
   const manual = knownSsid === undefined;
-  const valid = ssid.trim().length > 0 && isValidPassword(password, secured, manual);
+  const ssidProblem = nameError(ssid);
+  const passwordProblem = secured && !(manual && !password) ? wifiPasswordError(password) : null;
+  const valid = !ssidProblem && !passwordProblem;
 
   return (
     <form
       class="flex animate-in flex-col gap-4 p-4 pt-2"
       onSubmit={(e) => {
         e.preventDefault();
-        if (valid) onSubmit(ssid.trim(), password);
+        if (valid) onSubmit(ssid, password);
       }}
     >
-      <Button type="button" variant="ghost" class="-ml-2 self-start px-2 text-muted-foreground" onClick={onBack}>
-        <ArrowLeft size={18} /> Networks
-      </Button>
+      <BackButton label="Networks" onClick={onBack} />
 
       <div class="space-y-1">
         <h2 class="text-lg font-semibold break-all">{manual ? "Other network" : knownSsid}</h2>
@@ -48,44 +47,27 @@ export function NetworkForm({ ssid: knownSsid, secured, onSubmit, onBack }: Prop
       </div>
 
       {manual && (
-        <Input
-          placeholder="Network name (SSID)"
-          value={ssid}
-          maxLength={FIELD_MAX_LEN}
-          autoFocus
-          autoCapitalize="off"
-          autoCorrect="off"
-          onInput={(e) => setSsid(e.currentTarget.value)}
-        />
-      )}
-      {secured && (
-        <div class="relative">
+        <Field error={ssid && ssidProblem}>
           <Input
-            type={(show || MASK_WITH_CSS ? "text" : "password") as "text"}
-            placeholder={manual ? "Password (empty if open)" : "Password"}
-            value={password}
-            maxLength={FIELD_MAX_LEN}
-            autoFocus={!manual}
-            autoComplete="off"
+            placeholder="Network name (SSID)"
+            value={ssid}
+            autoFocus
             autoCapitalize="off"
             autoCorrect="off"
-            spellcheck={false}
-            data-1p-ignore
-            data-lpignore="true"
-            class={cn("pr-11", !show && MASK_WITH_CSS && "[-webkit-text-security:disc]")}
+            onInput={(e) => setSsid(e.currentTarget.value)}
+          />
+        </Field>
+      )}
+      {secured && (
+        <Field error={password.length >= 8 && passwordProblem}>
+          <PasswordInput
+            placeholder={manual ? "Password (empty if open)" : "Password"}
+            value={password}
+            maxLength={WIFI_PASSWORD_MAX}
+            autoFocus={!manual}
             onInput={(e) => setPassword(e.currentTarget.value)}
           />
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            class="absolute top-1 right-1 text-muted-foreground"
-            aria-label={show ? "Hide password" : "Show password"}
-            onClick={() => setShow(!show)}
-          >
-            {show ? <EyeOff size={18} /> : <Eye size={18} />}
-          </Button>
-        </div>
+        </Field>
       )}
       <Button type="submit" disabled={!valid}>
         Connect

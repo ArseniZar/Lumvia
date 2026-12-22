@@ -1,6 +1,8 @@
-import { Check, LoaderCircle, X } from "lucide-preact";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { useEffect } from "preact/hooks";
+import { Check, X } from "lucide-preact";
+import { Spinner } from "@/components/ui/spinner";
+import { StatusScreen } from "@/components/ui/status-screen";
+import { flashBeam } from "@/lib/utils";
 
 export type ConnectState = { ssid: string } & (
   | { phase: "connecting" }
@@ -8,38 +10,37 @@ export type ConnectState = { ssid: string } & (
   | { phase: "failed"; reason: string }
 );
 
-export function ConnectStatus({ state, onBack }: { state: ConnectState; onBack: () => void }) {
+interface Props {
+  state: ConnectState;
+  onBack: () => void;
+  onMenu: () => void;
+}
+
+export function ConnectStatus({ state, onBack, onMenu }: Props) {
   const { phase, ssid } = state;
-  const Icon = phase === "connecting" ? LoaderCircle : phase === "connected" ? Check : X;
+  const name = <b class="break-all text-foreground">{ssid}</b>;
 
+  useEffect(() => {
+    if (phase !== "connecting") flashBeam(phase === "connected");
+  }, [phase]);
+
+  if (phase === "connecting") {
+    return (
+      <StatusScreen icon={<Spinner size={28} />} title="Connecting…">
+        Connecting to {name}. This may take up to 30 seconds.
+      </StatusScreen>
+    );
+  }
+  if (phase === "connected") {
+    return (
+      <StatusScreen icon={<Check size={28} />} tone="success" title="Connected" action={{ label: "Back to menu", onClick: onMenu }}>
+        The controller is now on {name}. Press Close when you are done.
+      </StatusScreen>
+    );
+  }
   return (
-    <div class="flex animate-in flex-col items-center gap-4 px-6 py-10 text-center">
-      <div
-        key={phase}
-        class={cn(
-          "flex size-14 animate-pop items-center justify-center rounded-full",
-          phase === "connected" ? "bg-success/15 text-success" : phase === "failed" ? "bg-destructive/15 text-destructive" : "bg-muted",
-        )}
-      >
-        <Icon size={28} class={cn(phase === "connecting" && "animate-spin")} />
-      </div>
-
-      <div class="space-y-1">
-        <h2 class="text-lg font-semibold">
-          {phase === "connecting" ? "Connecting…" : phase === "connected" ? "Connected" : "Couldn't connect"}
-        </h2>
-        <p class="text-sm text-muted-foreground">
-          {phase === "connecting" && <>Connecting to <b class="break-all text-foreground">{ssid}</b>. This may take up to 30 seconds.</>}
-          {phase === "connected" && <>The controller is now on <b class="break-all text-foreground">{ssid}</b>. Press Finish when you are done.</>}
-          {phase === "failed" && state.reason}
-        </p>
-      </div>
-
-      {phase === "failed" && (
-        <Button variant="outline" class="w-full" onClick={onBack}>
-          Try again
-        </Button>
-      )}
-    </div>
+    <StatusScreen icon={<X size={28} />} tone="error" title="Couldn't connect" action={{ label: "Try again", onClick: onBack }}>
+      {state.reason}
+    </StatusScreen>
   );
 }

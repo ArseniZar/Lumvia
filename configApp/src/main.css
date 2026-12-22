@@ -55,11 +55,18 @@
 @theme {
   --animate-in: in 220ms cubic-bezier(0.2, 0, 0, 1) both;
   --animate-pop: pop 320ms cubic-bezier(0.3, 1.4, 0.5, 1) both;
+  --animate-toast: toast 260ms cubic-bezier(0.2, 0, 0, 1) both;
 
   @keyframes in {
     from {
       opacity: 0;
       transform: translateY(-6px);
+    }
+  }
+  @keyframes toast {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
     }
   }
   @keyframes pop {
@@ -86,18 +93,21 @@
   position: relative;
 }
 
-.beam::before {
+.beam[data-tone="ok"] {
+  --flash: var(--success);
+}
+
+.beam[data-tone="error"] {
+  --flash: var(--destructive);
+}
+
+.beam::before,
+.beam::after {
   content: "";
   position: absolute;
   inset: -1px;
   padding: 1px;
   border-radius: inherit;
-  background: conic-gradient(
-    from var(--beam-angle),
-    transparent 75%,
-    color-mix(in oklch, var(--foreground) 45%, transparent) 95%,
-    transparent
-  );
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
@@ -105,10 +115,36 @@
   pointer-events: none;
 }
 
+.beam::before {
+  background: conic-gradient(
+    from var(--beam-angle),
+    transparent 75%,
+    color-mix(in srgb, var(--foreground) 45%, transparent) 95%,
+    transparent
+  );
+}
+
+.beam::after {
+  background: conic-gradient(
+    from var(--beam-angle),
+    color-mix(in srgb, var(--flash) 35%, transparent) 75%,
+    var(--flash) 95%,
+    color-mix(in srgb, var(--flash) 35%, transparent)
+  );
+  opacity: 0;
+  transition: opacity 0.8s;
+}
+
+.beam[data-flash]::after {
+  opacity: 1;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-in,
   .animate-pop,
-  .beam::before {
+  .animate-toast,
+  .beam::before,
+  .beam::after {
     animation: none;
   }
 }
