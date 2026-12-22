@@ -22,6 +22,14 @@ namespace api
         int getCode() const { return code; }
     };
 
+    /*=======================NoContentResponse==========================*/
+
+    struct NoContentResponse final
+    {
+        bool isOk() const { return true; }
+        int getCode() const { return 204; }
+    };
+
     /*=========================ErrorResponse===========================*/
 
     struct ErrorResponse final

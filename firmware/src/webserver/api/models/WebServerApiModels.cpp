@@ -87,6 +87,16 @@ namespace api::webserver
         return success;
     }
 
+    std::unique_ptr<json::validate::Result> ConnectWifiNetworkRequest::validate() const
+    {
+        using namespace json::validate;
+
+        return json::validate::validate({JSON_RULE(*this, ssid, rule::length(1, 32), F("must be 1-32 characters")),
+                                         JSON_RULE(*this, password, [](const auto &value) { return value.length() == 0 || value.length() >= 8; }, F("must be empty or 8-64 characters")),
+                                         JSON_RULE(*this, password, rule::printableAscii(), F("must contain only printable ASCII characters")),
+                                         JSON_RULE(*this, password, [](const auto &value) { return value.length() < 64 || rule::onlyChars("0123456789abcdefABCDEF")(value); }, F("of 64 characters must be a hex key"))});
+    }
+
     /*--------------------------------------------------------------------------------------------------------------*/
 
     namespace ConnectWifiNetworkStartedResponceKey
@@ -137,13 +147,24 @@ namespace api::webserver
 
         auto error = json::parse::parse(json, {JSON_FIELD(request, apSsid),
                                                JSON_FIELD(request, apPassword),
-                                               JSON_FIELD(request, mdnsName),
-                                               JSON_FIELD(request, wifiConnectionTimeoutMs)});
+                                               JSON_FIELD(request, mdnsName)});
         if (error)
         {
             return error;
         }
         return success;
+    }
+
+    std::unique_ptr<json::validate::Result> UpdateNetworkConfigRequest::validate() const
+    {
+        using namespace json::validate;
+
+        return json::validate::validate({JSON_RULE(*this, apSsid, rule::length(1, 32), F("must be 1-32 characters")),
+                                         JSON_RULE(*this, apPassword, rule::length(8, 63), F("must be 8-63 characters")),
+                                         JSON_RULE(*this, apPassword, rule::printableAscii(), F("must contain only printable ASCII characters")),
+                                         JSON_RULE(*this, mdnsName, rule::length(1, 32), F("must be 1-32 characters")),
+                                         JSON_RULE(*this, mdnsName, rule::onlyChars("abcdefghijklmnopqrstuvwxyz0123456789-"), F("must contain only a-z, 0-9 and '-'")),
+                                         JSON_RULE(*this, mdnsName, rule::notAtEdges('-'), F("must not start or end with '-'"))});
     }
 
     /*===================================== UpdateDeviceLedConfig ==========================================================*/
@@ -161,15 +182,23 @@ namespace api::webserver
         return success;
     }
 
+    std::unique_ptr<json::validate::Result> UpdateDeviceLedConfigRequest::validate() const
+    {
+        using namespace json::validate;
+
+        return json::validate::validate({JSON_RULE(*this, countLed, rule::range(1, 300), F("must be between 1 and 300")),
+                                         JSON_RULE(*this, deviceName, rule::length(1, 32), F("must be 1-32 characters")),
+                                         JSON_RULE(*this, deviceName, rule::noControlChars(), F("must not contain control characters")),
+                                         JSON_RULE(*this, deviceName, rule::notAtEdges(' '), F("must not start or end with a space"))});
+    }
+
     /*===================================== UpdateTelegramBotConfig ==========================================================*/
     std::unique_ptr<json::parse::Result> UpdateTelegramBotConfigRequest::fromJson(const gson::Entry &json)
     {
         auto success = std::make_unique<json::parse::Success<UpdateTelegramBotConfigRequest>>();
         UpdateTelegramBotConfigRequest &request = success->result;
 
-        auto error = json::parse::parse(json, {JSON_FIELD(request, token),
-                                               JSON_FIELD(request, limitMessage),
-                                               JSON_FIELD(request, periodUpdate)});
+        auto error = json::parse::parse(json, {JSON_FIELD(request, token)});
         if (error)
         {
             return error;
@@ -177,22 +206,12 @@ namespace api::webserver
         return success;
     }
 
-    /*===================================== UpdateAppConfig ==========================================================*/
-    std::unique_ptr<json::parse::Result> UpdateAppConfigRequest::fromJson(const gson::Entry &json)
+    std::unique_ptr<json::validate::Result> UpdateTelegramBotConfigRequest::validate() const
     {
-        auto success = std::make_unique<json::parse::Success<UpdateAppConfigRequest>>();
-        UpdateAppConfigRequest &request = success->result;
+        using namespace json::validate;
 
-        auto error = json::parse::parse(json, {JSON_FIELD(request, wifiReconnectPeriodMs),
-                                               JSON_FIELD(request, applyConfigTimeoutMs),
-                                               JSON_FIELD(request, saveConfigTimeoutMs),
-                                               JSON_FIELD(request, configInactivityTimeoutMs),
-                                               JSON_FIELD(request, configFirstVisitTimeoutMs)});
-        if (error)
-        {
-            return error;
-        }
-        return success;
+        return json::validate::validate({JSON_RULE(*this, token, rule::length(32, 61), F("must be 32-61 characters")),
+                                         JSON_RULE(*this, token, rule::onlyChars("0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_-:"), F("contains invalid characters"))});
     }
 
     /*===================================== GetNetworkConfig ==========================================================*/
@@ -201,14 +220,11 @@ namespace api::webserver
         constexpr const char *CONFIG = "config";
     }
 
-    GetNetworkConfigResponse::GetNetworkConfigResponse(const String32 &ssid, const String32 &password,
-                                                       const String32 &apSsid, const String32 &apPassword,
-                                                       const String32 &mdnsName, const uint32_t wifiConnectionTimeoutMs,
+    GetNetworkConfigResponse::GetNetworkConfigResponse(const String32 &ssid, const String32 &apSsid,
+                                                       const String32 &mdnsName,
                                                        const ModelBaseResponse &base)
-        : ModelBaseResponse(base), ssid(ssid), password(password),
-          apSsid(apSsid), apPassword(apPassword),
-          mdnsName(mdnsName), wifiConnectionTimeoutMs(wifiConnectionTimeoutMs) {}
-
+        : ModelBaseResponse(base), ssid(ssid), apSsid(apSsid),
+          mdnsName(mdnsName) {}
 
     gson::Str GetNetworkConfigResponse::toJson() const
     {
@@ -217,11 +233,8 @@ namespace api::webserver
         j += ModelBaseResponse::toJson();
         j[CONFIG]('{');
         j += json::serialization::serialization({JSON_FIELD(*this, ssid),
-                                                 JSON_FIELD(*this, password),
                                                  JSON_FIELD(*this, apSsid),
-                                                 JSON_FIELD(*this, apPassword),
-                                                 JSON_FIELD(*this, mdnsName),
-                                                 JSON_FIELD(*this, wifiConnectionTimeoutMs)});
+                                                 JSON_FIELD(*this, mdnsName)});
         j('}');
         return j;
     }
@@ -232,8 +245,8 @@ namespace api::webserver
         constexpr const char *CONFIG = "config";
     }
 
-    GetDeviceLedConfigResponse::GetDeviceLedConfigResponse(const uint8_t pin, const uint16_t countLed, const String32 &deviceName, const ModelBaseResponse &base)
-        : ModelBaseResponse(base), pin(pin), countLed(countLed), deviceName(deviceName) {}
+    GetDeviceLedConfigResponse::GetDeviceLedConfigResponse(const uint16_t countLed, const String32 &deviceName, const ModelBaseResponse &base)
+        : ModelBaseResponse(base), countLed(countLed), deviceName(deviceName) {}
 
 
     gson::Str GetDeviceLedConfigResponse::toJson() const
@@ -242,8 +255,7 @@ namespace api::webserver
         gson::Str j;
         j += ModelBaseResponse::toJson();
         j[CONFIG]('{');
-        j += json::serialization::serialization({JSON_FIELD(*this, pin),
-                                                 JSON_FIELD(*this, countLed),
+        j += json::serialization::serialization({JSON_FIELD(*this, countLed),
                                                  JSON_FIELD(*this, deviceName)});
         j('}');
         return j;
@@ -255,9 +267,8 @@ namespace api::webserver
         constexpr const char *CONFIG = "config";
     }
 
-    GetTelegramBotConfigResponse::GetTelegramBotConfigResponse(const String64 &token, const uint8_t limitMessage, const uint16_t periodUpdate, const ModelBaseResponse &base)
-        : ModelBaseResponse(base), token(token), limitMessage(limitMessage), periodUpdate(periodUpdate) {}
-
+    GetTelegramBotConfigResponse::GetTelegramBotConfigResponse(const ModelBaseResponse &base)
+        : ModelBaseResponse(base) {}
 
     gson::Str GetTelegramBotConfigResponse::toJson() const
     {
@@ -265,40 +276,6 @@ namespace api::webserver
         gson::Str j;
         j += ModelBaseResponse::toJson();
         j[CONFIG]('{');
-        j += json::serialization::serialization({JSON_FIELD(*this, token),
-                                                 JSON_FIELD(*this, limitMessage),
-                                                 JSON_FIELD(*this, periodUpdate)});
-        j('}');
-        return j;
-    }
-    /*===================================== GetAppConfig ==========================================================*/
-    namespace GetAppConfigResponseKey
-    {
-        constexpr const char *CONFIG = "config";
-    }
-
-
-    GetAppConfigResponse::GetAppConfigResponse(uint32_t wifiReconnectPeriodMs, uint32_t applyConfigTimeoutMs,
-                                               uint32_t saveConfigTimeoutMs, uint32_t configInactivityTimeoutMs,
-                                               uint32_t configFirstVisitTimeoutMs, uint8_t buttonPin,
-                                               ModelBaseResponse &&base)
-        : ModelBaseResponse(std::move(base)), wifiReconnectPeriodMs(wifiReconnectPeriodMs),
-          applyConfigTimeoutMs(applyConfigTimeoutMs), saveConfigTimeoutMs(saveConfigTimeoutMs),
-          configInactivityTimeoutMs(configInactivityTimeoutMs), configFirstVisitTimeoutMs(configFirstVisitTimeoutMs),
-          buttonPin(buttonPin) {}
-
-    gson::Str GetAppConfigResponse::toJson() const
-    {
-        using namespace GetAppConfigResponseKey;
-        gson::Str j;
-        j += ModelBaseResponse::toJson();
-        j[CONFIG]('{');
-        j += json::serialization::serialization({JSON_FIELD(*this, wifiReconnectPeriodMs),
-                                                 JSON_FIELD(*this, applyConfigTimeoutMs),
-                                                 JSON_FIELD(*this, saveConfigTimeoutMs),
-                                                 JSON_FIELD(*this, configInactivityTimeoutMs),
-                                                 JSON_FIELD(*this, configFirstVisitTimeoutMs),
-                                                 JSON_FIELD(*this, buttonPin)});
         j('}');
         return j;
     }

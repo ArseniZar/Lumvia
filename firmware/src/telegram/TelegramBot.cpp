@@ -45,16 +45,46 @@ void TelegramBot::handleUpdateMsg(fb::Update &request)
                         buf.add('\'');
                         return buf; });
 
-        if (mac.equals(targetMac.c_str()) || MacAddress(targetMac.c_str()).isBroadcast())
+        const bool isUnicast = mac.equals(targetMac.c_str());
+        const bool isBroadcast = MacAddress(targetMac.c_str()).isBroadcast();
+
+        if (isUnicast || isBroadcast)
         {
             auto it = handlers.find(parseCommand.c_str());
-            if (it != handlers.end())
+            if (it == handlers.end())
             {
-                it->second(request);
+                this->handleNotFound(parseCommand, targetMac, request);
+                return;
+            }
+
+            bool allowed = false;
+            switch (it->second.type)
+            {
+            case CommandType::Unicast:
+                allowed = isUnicast;
+                break;
+            case CommandType::Broadcast:
+                allowed = isBroadcast;
+                break;
+            case CommandType::Any:
+                allowed = true;
+                break;
+            }
+
+            if (allowed)
+            {
+                it->second.handler(request);
             }
             else
             {
-                this->handleNotFound(parseCommand, targetMac, request);
+                logger.log(LOG_INFO, [&]() -> String256
+                           { String256 buf;
+                                buf.add(F("(TelegramBot::handleUpdateMsg) Command not allowed for this addressing, command: '"));
+                                buf.add(parseCommand.c_str());
+                                buf.add(F("', targetMac: '"));
+                                buf.add(targetMac);
+                                buf.add('\'');
+                                return buf; });
             }
         }
         else

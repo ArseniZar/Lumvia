@@ -42,8 +42,9 @@ namespace api::webserver
     {
     public:
         String32 ssid;
-        String32 password;
+        String64 password;
         static std::unique_ptr<json::parse::Result> fromJson(const gson::Entry &json);
+        std::unique_ptr<json::validate::Result> validate() const;
     };
 
     class ConnectWifiNetworkStartedResponse final : public ModelBaseResponse
@@ -68,10 +69,10 @@ namespace api::webserver
     {
     public:
         std::optional<String32> apSsid;
-        std::optional<String32> apPassword;
+        std::optional<StringN<63>> apPassword;
         std::optional<String32> mdnsName;
-        std::optional<uint32_t> wifiConnectionTimeoutMs;
         static std::unique_ptr<json::parse::Result> fromJson(const gson::Entry &json);
+        std::unique_ptr<json::validate::Result> validate() const;
     };
 
     /*===================================== UpdateDeviceLedConfig =======================================================*/
@@ -81,6 +82,7 @@ namespace api::webserver
         std::optional<uint16_t> countLed;
         std::optional<String32> deviceName;
         static std::unique_ptr<json::parse::Result> fromJson(const gson::Entry &json);
+        std::unique_ptr<json::validate::Result> validate() const;
     };
 
     /*===================================== UpdateTelegramBotConfig =======================================================*/
@@ -88,21 +90,8 @@ namespace api::webserver
     {
     public:
         std::optional<String64> token;
-        std::optional<uint8_t> limitMessage;
-        std::optional<uint16_t> periodUpdate;
         static std::unique_ptr<json::parse::Result> fromJson(const gson::Entry &json);
-    };
-
-    /*===================================== UpdateAppConfig =======================================================*/
-    class UpdateAppConfigRequest final : public ModelBaseRequest
-    {
-    public:
-        std::optional<uint32_t> wifiReconnectPeriodMs;
-        std::optional<uint32_t> applyConfigTimeoutMs;
-        std::optional<uint32_t> saveConfigTimeoutMs;
-        std::optional<uint32_t> configInactivityTimeoutMs;
-        std::optional<uint32_t> configFirstVisitTimeoutMs;
-        static std::unique_ptr<json::parse::Result> fromJson(const gson::Entry &json);
+        std::unique_ptr<json::validate::Result> validate() const;
     };
 
     /*===================================== GetNetworkConfig =======================================================*/
@@ -110,13 +99,10 @@ namespace api::webserver
     {
     public:
         String32 ssid;
-        String32 password;
         String32 apSsid;
-        String32 apPassword;
         String32 mdnsName;
-        uint32_t wifiConnectionTimeoutMs;
-        GetNetworkConfigResponse(const String32 &ssid, const String32 &password, const String32 &apSsid, const String32 &apPassword,
-                                 const String32 &mdnsName, const uint32_t wifiConnectionTimeoutMs, const ModelBaseResponse &base);
+        GetNetworkConfigResponse(const String32 &ssid, const String32 &apSsid,
+                                 const String32 &mdnsName, const ModelBaseResponse &base);
         gson::Str toJson() const;
     };
 
@@ -124,10 +110,9 @@ namespace api::webserver
     class GetDeviceLedConfigResponse final : public ModelBaseResponse
     {
     public:
-        uint8_t pin;
         uint16_t countLed;
         String32 deviceName;
-        GetDeviceLedConfigResponse(const uint8_t pin, const uint16_t countLed, const String32 &deviceName, const ModelBaseResponse &base);
+        GetDeviceLedConfigResponse(const uint16_t countLed, const String32 &deviceName, const ModelBaseResponse &base);
         gson::Str toJson() const;
     };
 
@@ -135,25 +120,7 @@ namespace api::webserver
     class GetTelegramBotConfigResponse final : public ModelBaseResponse
     {
     public:
-        String64 token;
-        uint8_t limitMessage;
-        uint16_t periodUpdate;
-        GetTelegramBotConfigResponse(const String64 &token, const uint8_t limitMessage, const uint16_t periodUpdate, const ModelBaseResponse &base);
-        gson::Str toJson() const;
-    };
-
-    /*===================================== GetAppConfig =======================================================*/
-    class GetAppConfigResponse final : public ModelBaseResponse
-    {
-    public:
-        uint32_t wifiReconnectPeriodMs;
-        uint32_t applyConfigTimeoutMs;
-        uint32_t saveConfigTimeoutMs;
-        uint32_t configInactivityTimeoutMs;
-        uint32_t configFirstVisitTimeoutMs;
-        uint8_t buttonPin;
-        GetAppConfigResponse(uint32_t wifiReconnectPeriodMs, uint32_t applyConfigTimeoutMs, uint32_t saveConfigTimeoutMs,
-                             uint32_t configInactivityTimeoutMs, uint32_t configFirstVisitTimeoutMs, uint8_t buttonPin, ModelBaseResponse &&base);
+        GetTelegramBotConfigResponse(const ModelBaseResponse &base);
         gson::Str toJson() const;
     };
 

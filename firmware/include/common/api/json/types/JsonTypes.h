@@ -23,10 +23,11 @@ namespace api::json
         String8,
         String18,
         String32,
+        String63,
         String64,
     };
 
-    using Value = std::variant<std::monostate, bool, int, float, uint32_t, uint8_t, uint16_t, String8, StringN<18>, String32, String64>;
+    using Value = std::variant<std::monostate, bool, int, float, uint32_t, uint8_t, uint16_t, String8, StringN<18>, String32, StringN<63>, String64>;
 
     template <typename T>
     constexpr ValueType valueTypeOf();

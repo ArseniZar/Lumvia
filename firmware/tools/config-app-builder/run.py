@@ -26,7 +26,7 @@ FIRMWARE_DIR = os.path.dirname(os.path.dirname(HERE))  # <repo>/firmware
 ROOT = os.path.dirname(FIRMWARE_DIR)  # <repo>
 APP_DIR = os.path.join(ROOT, "configApp")
 HEADER = os.path.join(FIRMWARE_DIR, "include", "webserver", "index.h")
-MAX_HEADER_BYTES = 65536
+MAX_PAGE_BYTES = 32768  # gzip-compressed page, as stored in flash
 
 COLOR = not os.environ.get("NO_COLOR") and os.environ.get("TERM") != "dumb"
 
@@ -110,15 +110,14 @@ def build_html(out_dir):
 def build_header(html):
     os.makedirs(os.path.dirname(HEADER), exist_ok=True)
     try:
-        write_header(html, HEADER)
+        size = write_header(html, HEADER)
     except (OSError, ValueError) as e:
         raise BuildError("header", str(e))
 
-    size = os.path.getsize(HEADER)
-    if size > MAX_HEADER_BYTES:
-        raise BuildError("size", f"{rel(HEADER)} is {kb(size)}, limit is {kb(MAX_HEADER_BYTES)}",
+    if size > MAX_PAGE_BYTES:
+        raise BuildError("size", f"compressed page is {kb(size)}, limit is {kb(MAX_PAGE_BYTES)}",
                          "reduce the configApp bundle size")
-    ok("header", f"{cyan(rel(HEADER))}  {kb(size)} / {kb(MAX_HEADER_BYTES)}")
+    ok("header", f"{cyan(rel(HEADER))}  {kb(size)} / {kb(MAX_PAGE_BYTES)} gzip")
 
 
 def run():

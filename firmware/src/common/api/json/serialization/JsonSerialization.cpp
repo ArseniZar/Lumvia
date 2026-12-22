@@ -37,16 +37,19 @@ namespace api::json::serialization
                 j[key] = read<uint32_t>(field);
                 break;
             case ValueType::String8:
-                j[key] = read<String8>(field);
+                j[key].escape(read<String8>(field).c_str());
                 break;
             case ValueType::String18:
-                j[key] = read<StringN<18>>(field);
+                j[key].escape(read<StringN<18>>(field).c_str());
                 break;
             case ValueType::String32:
-                j[key] = read<String32>(field);
+                j[key].escape(read<String32>(field).c_str());
+                break;
+            case ValueType::String63:
+                j[key].escape(read<StringN<63>>(field).c_str());
                 break;
             case ValueType::String64:
-                j[key] = read<String64>(field);
+                j[key].escape(read<String64>(field).c_str());
                 break;
             }
         }

@@ -25,6 +25,7 @@ class ConfigManager<ConfigPair<Configs, RuntimeConfigs>...>
 {
 public:
     void begin();
+    void load();
     void save();
     void reset();
 
@@ -47,8 +48,6 @@ private:
 
     Logger &logger;
     std::tuple<ConfigPair<Configs, RuntimeConfigs>...> configs;
-
-    void load();
 };
 
 #include "ConfigManager.tpp"

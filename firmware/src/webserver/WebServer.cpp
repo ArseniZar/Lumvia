@@ -12,6 +12,7 @@ WebServer::WebServer(Logger &logger, int port)
       serverRunning(false),
       lastHeartbeatTime(0),
       lastFinishTime(0),
+      configMode(false),
       captivePortal(false),
       handlers()
 {
@@ -21,22 +22,20 @@ WebServer::WebServer(Logger &logger, int port)
 
 void WebServer::begin()
 {
-    handlers[{"/", HTTPMethod::GET}] = [this](ghttp::ServerBase::Request &request)
+    handlers[{"/", HTTPMethod::GET}] = {EndpointType::Config, [this](ghttp::ServerBase::Request &request)
     {
         this->handleRoot();
-    };
+    }};
 
-    // configApp calls this periodically while the page is visible to the user
-    handlers[{"/api/v1/session/heartbeat", HTTPMethod::POST}] = [this](ghttp::ServerBase::Request &request)
+    handlers[{"/api/v1/session/heartbeat", HTTPMethod::POST}] = {EndpointType::Config, [this](ghttp::ServerBase::Request &request)
     {
         this->handleHeartbeat();
-    };
+    }};
 
-    // configApp calls this when the user is done with configuration
-    handlers[{"/api/v1/session/finish", HTTPMethod::POST}] = [this](ghttp::ServerBase::Request &request)
+    handlers[{"/api/v1/session/finish", HTTPMethod::POST}] = {EndpointType::Config, [this](ghttp::ServerBase::Request &request)
     {
         this->handleFinish();
-    };
+    }};
  
     server.useCors(true);
 
@@ -61,9 +60,21 @@ void WebServer::begin()
         }
 
         auto it = handlers.find({request.path().c_str(), parseMethod(request.method())});
+        bool allowed = false;
 
         if (it != handlers.end()) {
-            it->second(request);
+            switch (it->second.type) {
+            case EndpointType::Config:
+                allowed = configMode;
+                break;
+            case EndpointType::Work:
+                allowed = !configMode;
+                break;
+            }
+        }
+
+        if (allowed) {
+            it->second.handler(request);
         }
         else
         {
@@ -83,7 +94,7 @@ void WebServer::start()
 void WebServer::handleRoot()
 {
     logger.log(LOG_DEBUG, F("(WebServer::handleRoot) Handling root page request"));
-    server.sendFile_P(index_html, "text/html", true);
+    server.sendFile_P(index_html, index_html_len, "text/html", true, true);
 }
 
 void WebServer::handleHeartbeat()
@@ -159,6 +170,29 @@ void WebServer::stop()
 bool WebServer::isRunning() const
 {
     return serverRunning;
+}
+
+void WebServer::startConfigMode()
+{
+    logger.log(LOG_DEBUG, F("(WebServer::startConfigMode) Starting Config Mode..."));
+
+    configMode = true;
+
+    logger.log(LOG_INFO, F("(WebServer::startConfigMode) Config Mode started successfully"));
+}
+
+void WebServer::stopConfigMode()
+{
+    logger.log(LOG_DEBUG, F("(WebServer::stopConfigMode) Stopping Config Mode..."));
+
+    configMode = false;
+
+    logger.log(LOG_INFO, F("(WebServer::stopConfigMode) Config Mode stopped successfully"));
+}
+
+bool WebServer::isConfigModeRunning() const
+{
+    return configMode;
 }
 
 void WebServer::startCaptivePortal()

@@ -24,6 +24,8 @@ namespace api::json
             return ValueType::String18;
         else if constexpr (std::is_same_v<T, String32>)
             return ValueType::String32;
+        else if constexpr (std::is_same_v<T, StringN<63>>)
+            return ValueType::String63;
         else if constexpr (std::is_same_v<T, String64>)
             return ValueType::String64;
         else

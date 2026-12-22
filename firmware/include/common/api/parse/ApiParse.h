@@ -7,6 +7,7 @@
 #include <memory>
 
 #include "common/api/models/ApiRequest.h"
+#include "common/api/json/validate/JsonValidateResult.h"
 
 namespace api
 {

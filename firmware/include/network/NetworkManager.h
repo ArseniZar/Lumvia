@@ -73,6 +73,8 @@ public:
     void setMdnsName(const char *mdnsName);
     void setWifiConnectionTimeout(uint32_t timeout);
     void applyConfig(const NetworkConfig &config);
+    void applyConfig(const NetworkWifiConfig &config);
+    void onConnectedAsync(std::function<void()> callback);
 
     uint32_t getWifiConnectionTimeout() const;
     MacAddress getMacAddress() const;
@@ -82,6 +84,8 @@ public:
     const char *getMdnsName() const;
     ConnState getStatusWifi() const;
     ScanState getStatusScan() const;
+    bool isWifiConnected() const;
+    bool isWifiConnecting() const;
 
 private:
     NetworkManager(Logger &logger);
@@ -90,13 +94,13 @@ private:
     DNSServer dnsServer;
 
     String32 apSsid;
-    String32 apPassword;
+    StringN<63> apPassword;
 
     String32 ssid;
-    String32 password;
+    String64 password;
 
     String32 attemptSsid;
-    String32 attemptPassword;
+    String64 attemptPassword;
 
     String32 mdnsName;
 
@@ -106,13 +110,17 @@ private:
     WiFiEventHandler onGotIpHandlers[MAX_WIFI_HANDLER];
     WiFiEventHandler onDisconnectedHandlers[MAX_WIFI_HANDLER];
 
+    // Set in the GotIP handler (SYS context), the callback runs from tick() in loop()
+    volatile bool connectedAsyncPending;
+    std::function<void()> connectedAsyncCallback;
+
     void configureWifiPerformance();
 
     bool startMDNS(const String32 &mdnsName);
-    bool startAP(const String32 &apSsid, const String32 &apPassword);
+    bool startAP(const String32 &apSsid, const StringN<63> &apPassword);
 
-    bool tryConnectWifi(const String32 &ssid, const String32 &password);
-    bool tryConnectWifiAsync(const String32 &ssid, const String32 &password);
+    bool tryConnectWifi(const String32 &ssid, const String64 &password);
+    bool tryConnectWifiAsync(const String32 &ssid, const String64 &password);
 };
 
 #endif // NETWORK_MANAGER_H

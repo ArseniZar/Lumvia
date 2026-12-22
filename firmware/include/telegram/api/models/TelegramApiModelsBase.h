@@ -6,6 +6,7 @@
 
 #include "JsonParse.h"
 #include "JsonSerialization.h"
+#include "common/api/json/validate/JsonValidate.h"
 
 namespace api::telegram
 {
@@ -17,6 +18,7 @@ namespace api::telegram
         String32 command;
         StringN<18> id; 
         static std::unique_ptr<json::parse::Result> fromJson(const gson::Entry &json);
+        std::unique_ptr<json::validate::Result> validate() const { return std::make_unique<json::validate::Success>(); }
     };
 
     /*==========================================================ModelResponse==============================================*/

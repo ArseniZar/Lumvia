@@ -18,13 +18,41 @@ NetworkManager::NetworkManager(Logger &logger)
       mdnsName(F(MDNS_NAME)),
       wifiConnectionTimeoutMs(WIFI_CONNECTION_TIMEOUT_MS),
       onGotIpHandlers{},
-      onDisconnectedHandlers{}
+      onDisconnectedHandlers{},
+      connectedAsyncPending(false),
+      connectedAsyncCallback(nullptr)
 {
 }
 
 ConnState NetworkManager::getStatusWifi() const
 {
-    return static_cast<ConnState>(WiFi.status());
+    switch (wifi_station_get_connect_status())
+    {
+    case STATION_GOT_IP:
+        return ConnState::WL_CONNECTED;
+    case STATION_CONNECTING:
+        return ConnState::WL_CONNECTING;
+    case STATION_WRONG_PASSWORD:
+        return ConnState::WL_WRONG_PASSWORD;
+    case STATION_NO_AP_FOUND:
+        return ConnState::WL_NO_SSID_AVAIL;
+    case STATION_CONNECT_FAIL:
+        return ConnState::WL_CONNECT_FAILED;
+    case STATION_IDLE:
+        return ConnState::WL_IDLE_STATUS;
+    default:
+        return ConnState::WL_DISCONNECTED;
+    }
+}
+
+bool NetworkManager::isWifiConnected() const
+{
+    return getStatusWifi() == ConnState::WL_CONNECTED;
+}
+
+bool NetworkManager::isWifiConnecting() const
+{
+    return getStatusWifi() == ConnState::WL_CONNECTING;
 }
 
 ScanState NetworkManager::getStatusScan() const
@@ -68,6 +96,19 @@ void NetworkManager::tick()
     {
         dnsServer.processNextRequest();
     }
+
+    if (connectedAsyncPending)
+    {
+        connectedAsyncPending = false;
+
+        if (connectedAsyncCallback)
+            connectedAsyncCallback();
+    }
+}
+
+void NetworkManager::onConnectedAsync(std::function<void()> callback)
+{
+    connectedAsyncCallback = std::move(callback);
 }
 
 // bool NetworkManager::startCaptivePortal()
@@ -192,6 +233,7 @@ bool NetworkManager::attemptConnectionAsync(const char *newSsid, const char *new
         this->password = this->attemptPassword;
         this->attemptSsid = F("");
         this->attemptPassword = F("");
+        this->connectedAsyncPending = true;
         this->onGotIpHandlers[1] = nullptr; 
         this->onDisconnectedHandlers[1] = nullptr; });
 
@@ -215,27 +257,6 @@ void NetworkManager::applyConfig(const NetworkConfig &config)
     else
     {
         logger.log(LOG_DEBUG, F("(NetworkManager::applyConfig) Unchanged: wifiConnectionTimeoutMs"));
-    }
-
-    bool ssidChanged = (ssid != config.ssid) &&
-                       (attemptSsid != config.ssid);
-
-    bool passwordChanged = (password != config.password) &&
-                           (attemptPassword != config.password);
-
-    if (ssidChanged || passwordChanged)
-    {
-        setAttemptWifiConfig(config.ssid, config.password);
-        logger.log(LOG_DEBUG, F("(NetworkManager::applyConfig) Updated: ssid, password"));
-
-        if (WiFi.getMode() == WIFI_STA || WiFi.getMode() == WIFI_AP_STA)
-        {
-            attemptConnectionAsync();
-        }
-    }
-    else
-    {
-        logger.log(LOG_DEBUG, F("(NetworkManager::applyConfig) Unchanged: ssid, password"));
     }
 
     if (apSsid != config.apSsid || apPassword != config.apPassword)
@@ -268,6 +289,27 @@ void NetworkManager::applyConfig(const NetworkConfig &config)
     }
 }
 
+void NetworkManager::applyConfig(const NetworkWifiConfig &config)
+{
+    bool ssidChanged = (ssid != config.ssid) && (attemptSsid != config.ssid);
+    bool passwordChanged = (password != config.password) && (attemptPassword != config.password);
+
+    if (ssidChanged || passwordChanged)
+    {
+        setAttemptWifiConfig(config.ssid, config.password);
+        logger.log(LOG_DEBUG, F("(NetworkManager::applyConfig) Updated: ssid, password"));
+
+        if (WiFi.getMode() == WIFI_STA || WiFi.getMode() == WIFI_AP_STA)
+        {
+            attemptConnectionAsync();
+        }
+    }
+    else
+    {
+        logger.log(LOG_DEBUG, F("(NetworkManager::applyConfig) Unchanged: ssid, password"));
+    }
+}
+
 void NetworkManager::setAttemptWifiConfig(const char *ssid, const char *password)
 {
     this->attemptSsid = ssid;
@@ -290,7 +332,7 @@ bool NetworkManager::startAP()
     return startAP(apSsid, apPassword);
 }
 
-bool NetworkManager::startAP(const String32 &apSsid, const String32 &apPassword)
+bool NetworkManager::startAP(const String32 &apSsid, const StringN<63> &apPassword)
 {
     logger.log(LOG_DEBUG, [&]() -> String128
                {
@@ -712,7 +754,7 @@ uint32_t NetworkManager::getWifiConnectionTimeout() const
     return wifiConnectionTimeoutMs;
 }
 
-bool NetworkManager::tryConnectWifi(const String32 &ssid, const String32 &password)
+bool NetworkManager::tryConnectWifi(const String32 &ssid, const String64 &password)
 {
     logger.log(LOG_DEBUG, [&]() -> String128
                {
@@ -775,7 +817,7 @@ bool NetworkManager::tryConnectWifi(const String32 &ssid, const String32 &passwo
     }
 }
 
-bool NetworkManager::tryConnectWifiAsync(const String32 &ssid, const String32 &password)
+bool NetworkManager::tryConnectWifiAsync(const String32 &ssid, const String64 &password)
 {
     logger.log(LOG_INFO, [&]() -> String128
                {

@@ -5,37 +5,29 @@
 #include <Arduino.h>
 #include <StringN.h>
 
+#include "common/api/json/contract/JsonContract.h"
+
 namespace api::json::parse
 {
     /*======================Result=============================*/
 
-    struct Result
-    {
-        virtual bool isOk() const = 0;
-        virtual ~Result() = default;
-    };
+    using Result = contract::Result;
 
     /*======================Success============================*/
 
     template <typename T>
-    struct Success final : public Result
+    struct Success final : public contract::Success
     {
         T result;
-        Success() = default;
-        Success(const T &result) : result(result) {}
-        Success(T &&result) : result(std::move(result)) {}
-        bool isOk() const override { return true; }
     };
 
     /*=======================Error=============================*/
 
-    struct Error final : public Result
+    struct Error final : public contract::Error
     {
-        String256 message;
-        Error() = delete;
-        Error(const char *msg) : message(msg) {}
-        Error(const __FlashStringHelper *msg) : message(msg) {}
-        bool isOk() const override { return false; }
+        static constexpr uint8_t CODE = 0x01;
+        using contract::Error::Error;
+        uint8_t getCode() const override { return CODE; }
     };
 }
 

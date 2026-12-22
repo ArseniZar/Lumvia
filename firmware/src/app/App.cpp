@@ -1,23 +1,22 @@
 #include "App.h"
 
 App::App() : logger(Logger::init()),
-             config(ConfigManager<DeviceLedConfigPair, NetworkConfigPair, TelegramBotConfigPair, WebServerConfigPair, AppConfigPair>::init(logger)),
+             config(ConfigManager<DeviceLedConfigPair, NetworkConfigPair, NetworkWifiConfigPair, TelegramBotConfigPair, WebServerConfigPair, AppConfigPair>::init(logger)),
              network(NetworkManager::init(logger)),
              server(WebServer::init(logger, config.getConfig<WebServerConfig>().port)),
              mac(network.getMacAddress()),
              bot(TelegramBot::init(logger, mac)),
+             firmware(FirmwareUpdater::init(logger)),
              device(logger, mac, config.getConfig<DeviceLedConfig>().pin, config.getConfig<DeviceLedConfig>().countLed),
-
              modes(logger),
 
              wifiReconnectTimer(WIFI_RECONNECT_PERIOD_MS, false, GTMode::Interval),
-             applyConfigTimer(APPLY_CONFIG_TIMEOUT_MS, false, GTMode::Overflow),
-             saveConfigTimer(SAVE_CONFIG_TIMEOUT_MS, false, GTMode::Timeout),
              configInactivityTimeoutMs(CONFIG_INACTIVITY_TIMEOUT_MS),
              configFirstVisitTimeoutMs(CONFIG_FIRST_VISIT_TIMEOUT_MS),
+             applyPending(false),
+             restartPending(false),
 
-             button(config.getConfig<AppConfig>().buttonPin, INPUT_PULLUP)
-
+             button(logger, config.getConfig<AppConfig>().buttonPin)
 {
 }
 
@@ -30,7 +29,13 @@ App &App::init()
 void App::begin()
 {
     config.begin();
+
+#ifdef DEV
     config.reset();
+#endif
+
+    registerButton();
+    button.begin();
 
     device.applyConfig(config.getConfig<DeviceLedConfig>());
     device.begin();
@@ -40,6 +45,8 @@ void App::begin()
     server.begin();
 
     network.applyConfig(config.getConfig<NetworkConfig>());
+    network.applyConfig(config.getConfig<NetworkWifiConfig>());
+    registerNetwork();
     network.begin();
 
     bot.applyConfig(config.getConfig<TelegramBotConfig>());
@@ -56,7 +63,11 @@ void App::start()
     // TEMP: mDNS disabled while investigating the WDT reset after CONFIG -> WORK
     // network.startMDNS();
     server.start();
+#ifdef HAS_BUTTON
     modes.start(AppMode::WORK);
+#else
+    modes.start(AppMode::CONFIG);
+#endif
 }
 
 void App::update()
@@ -64,23 +75,52 @@ void App::update()
     network.tick();
     server.tick();
     button.tick();
-
     modes.tick();
 
-    if (applyConfigTimer.tick())
+    if (applyPending)
     {
         device.applyConfig(config.getConfig<DeviceLedConfig>());
         server.applyConfig(config.getConfig<WebServerConfig>());
         bot.applyConfig(config.getConfig<TelegramBotConfig>());
         network.applyConfig(config.getConfig<NetworkConfig>());
         this->applyConfig(config.getConfig<AppConfig>());
-        applyConfigTimer.stop();
+        config.save();
+        applyPending = false;
     }
 
-    if ((!applyConfigTimer.running() || applyConfigTimer.tick()) && saveConfigTimer.tick())
+    if (restartPending)
     {
-        config.save();
+        delay(500);
+        ESP.restart();
+        restartPending = false;
     }
+}
+
+void App::registerButton()
+{
+    button.onPowerOnHold([this]()
+                         {
+                             logger.log(LOG_WARN, F("(App::registerButton) Factory reset by button"));
+                             config.reset();
+                             config.save(); });
+}
+
+void App::registerNetwork()
+{
+    network.onConnectedAsync([this]()
+                             {
+                                 const auto &currentConfig = config.getConfig<NetworkWifiConfig>();
+                                 const bool ssidChanged = (strcmp(network.getSsid(), currentConfig.ssid.c_str()) != 0);
+                                 const bool passChanged = (strcmp(network.getPass(), currentConfig.password.c_str()) != 0);
+
+                                 if (ssidChanged || passChanged)
+                                 {
+                                     auto wifiConfig = currentConfig;
+                                     wifiConfig.ssid = network.getSsid();
+                                     wifiConfig.password = network.getPass();
+                                     config.updateConfig(wifiConfig);
+                                     config.saveConfig<NetworkWifiConfig>();
+                                 } });
 }
 
 void App::registerModes()
@@ -90,59 +130,35 @@ void App::registerModes()
                       logger.log(LOG_INFO, F("(App::registerModes) Entering CONFIG mode"));
                       network.startAP();
                       network.startDNS();
+                      server.startConfigMode();
                       server.startCaptivePortal();
-                      wifiReconnectTimer.start();
-                  });
+                      wifiReconnectTimer.start(); });
 
     modes.onTick(AppMode::CONFIG, [this]()
                  {
-                     const bool wifiConnected = isWifiConnected();
-
-                     if (!wifiConnected && !isUserActive() && wifiReconnectTimer.tick())
+                     if (!network.isWifiConnected() && !network.isWifiConnecting() && !isUserActive() && wifiReconnectTimer.tick())
                      {
-                         const auto &networkConfig = config.getConfig<NetworkConfig>();
-                         network.attemptConnectionAsync(networkConfig.ssid, networkConfig.password);
-                     }
-
-                     if (wifiConnected)
-                     {
-                         auto networkConfig = config.getConfig<NetworkConfig>();
-                         const bool ssidChanged = (strcmp(network.getSsid(), networkConfig.ssid.c_str()) != 0);
-                         const bool passChanged = (strcmp(network.getPass(), networkConfig.password.c_str()) != 0);
-
-                         if (ssidChanged || passChanged)
-                         {
-                             networkConfig.ssid = network.getSsid();
-                             networkConfig.password = network.getPass();
-                             config.updateConfig(networkConfig);
-                         }
-                     }
-                 });
+                         const auto &wifiConfig = config.getConfig<NetworkWifiConfig>();
+                         network.attemptConnectionAsync(wifiConfig.ssid, wifiConfig.password);
+                     } });
 
     modes.onExit(AppMode::CONFIG, [this]()
                  {
                      logger.log(LOG_INFO, F("(App::registerModes) Leaving CONFIG mode"));
                      server.stopCaptivePortal();
+                     server.stopConfigMode();
                      network.stopDNS();
                      network.stopAP();
-                     wifiReconnectTimer.stop();
-                 });
+                     wifiReconnectTimer.stop(); });
 
     modes.onTick(AppMode::WORK, [this]()
                  { bot.tick(); });
 
     modes.addTransition(AppMode::WORK, AppMode::CONFIG, [this]()
-                        { return button.hold() || !isWifiConnected(); });
+                        { return button.hold() || !network.isWifiConnected(); });
 
     modes.addTransition(AppMode::CONFIG, AppMode::WORK, [this]()
-                        {
-                            const bool applyConfigTimerCheck = (!applyConfigTimer.running() || applyConfigTimer.tick());
-                            return isWifiConnected() && !isUserActive() && applyConfigTimerCheck; });
-}
-
-bool App::isWifiConnected()
-{
-    return network.getStatusWifi() == ConnState::WL_CONNECTED;
+                        { return network.isWifiConnected() && !isUserActive(); });
 }
 
 bool App::isUserActive()
@@ -173,28 +189,6 @@ void App::applyConfig(const AppConfig &config)
         logger.log(LOG_DEBUG, F("(App::applyConfig) Unchanged: wifiReconnectPeriodMs"));
     }
 
-    if (applyConfigTimer.getTime() != config.applyConfigTimeoutMs)
-    {
-        applyConfigTimer.setTime(config.applyConfigTimeoutMs);
-
-        logger.log(LOG_DEBUG, F("(App::applyConfig) Updated: applyConfigTimeoutMs"));
-    }
-    else
-    {
-        logger.log(LOG_DEBUG, F("(App::applyConfig) Unchanged: applyConfigTimeoutMs"));
-    }
-
-    if (saveConfigTimer.getTime() != config.saveConfigTimeoutMs)
-    {
-        saveConfigTimer.setTime(config.saveConfigTimeoutMs);
-
-        logger.log(LOG_DEBUG, F("(App::applyConfig) Updated: saveConfigTimeoutMs"));
-    }
-    else
-    {
-        logger.log(LOG_DEBUG, F("(App::applyConfig) Unchanged: saveConfigTimeoutMs"));
-    }
-
     if (configInactivityTimeoutMs != config.configInactivityTimeoutMs)
     {
         configInactivityTimeoutMs = config.configInactivityTimeoutMs;
@@ -220,9 +214,10 @@ void App::registerCommands()
 {
     using namespace api::telegram;
 
-    bot.registerCommand<void, api::SuccessResponse<GetInfoLedDeviceResponse>>(
+    bot.registerCommand<api::NoContentRequest, api::SuccessResponse<GetInfoLedDeviceResponse>>(
         "scan",
-        [this]() -> api::SuccessResponse<GetInfoLedDeviceResponse>
+        CommandType::Any,
+        [this](api::NoContentRequest &) -> api::SuccessResponse<GetInfoLedDeviceResponse>
         {
             return api::SuccessResponse<GetInfoLedDeviceResponse>(
                 200,
@@ -232,23 +227,41 @@ void App::registerCommands()
                     ModelBaseResponse("scan", device.getMacAddress().getEUI48Str().c_str())));
         });
 
-    bot.registerCommand<UpdateLedDeviceRequest, void>(
+    bot.registerCommand<UpdateLedDeviceRequest, api::NoContentResponse>(
         "update",
-        [this](UpdateLedDeviceRequest &request) -> void
+        CommandType::Any,
+        [this](UpdateLedDeviceRequest &request) -> api::NoContentResponse
         {
             device.setColor(request.color);
             device.setPower(request.status);
+            return api::NoContentResponse();
         });
 
-    bot.registerCommand<void, api::SuccessResponse<GetStateLedDeviceResponse>>(
+    bot.registerCommand<UpdateNameLedDeviceRequest, api::NoContentResponse>(
+        "rename",
+        CommandType::Unicast,
+        [this](UpdateNameLedDeviceRequest &request) -> api::NoContentResponse
+        {
+            DeviceLedConfig deviceLedConfig = config.getConfig<DeviceLedConfig>();
+            deviceLedConfig.deviceName = request.name;
+
+            config.updateConfig(deviceLedConfig);
+            applyPending = true;
+            return api::NoContentResponse();
+        });
+
+    bot.registerCommand<api::NoContentRequest, api::SuccessResponse<GetStateLedDeviceResponse>>(
         "state",
-        [this]() -> api::SuccessResponse<GetStateLedDeviceResponse>
+        CommandType::Any,
+        [this](api::NoContentRequest &) -> api::SuccessResponse<GetStateLedDeviceResponse>
         {
             return api::SuccessResponse<GetStateLedDeviceResponse>(
                 200,
                 GetStateLedDeviceResponse(
                     device.getColor(),
                     device.getStatus(),
+                    device.getName(),
+                    network.getMdnsName(),
                     ModelBaseResponse("state", device.getMacAddress().getEUI48Str().c_str())));
         });
 }
@@ -257,22 +270,47 @@ void App::registerEndpoints()
 {
     using namespace api::webserver;
 
-    server.registerEndpoint<void, api::SuccessResponse<ScanWifiNetworkStartedResponse>>(
+    server.registerEndpoint<StreamReader, std::variant<api::NoContentResponse, api::ErrorResponse>>(
+        "/api/v1/firmware",
+        HTTPMethod::POST,
+        EndpointType::Config,
+        [this](StreamReader &body) -> std::variant<api::NoContentResponse, api::ErrorResponse>
+        {
+            switch (firmware.update(body))
+            {
+            case FirmwareUpdateResult::Completed:
+                restartPending = true;
+                return api::NoContentResponse();
+            case FirmwareUpdateResult::TooLarge:
+                return api::ErrorResponse(413, F("Firmware is too large"));
+            case FirmwareUpdateResult::PrepareFailed:
+                return api::ErrorResponse(500, F("Failed to prepare flash for firmware update"));
+            case FirmwareUpdateResult::InvalidFirmware:
+                return api::ErrorResponse(400, F("Invalid firmware file"));
+            case FirmwareUpdateResult::Incomplete:
+                return api::ErrorResponse(400, F("Incomplete firmware upload"));
+            case FirmwareUpdateResult::WriteFailed:
+                return api::ErrorResponse(500, F("Failed to write firmware to flash"));
+            }
+            return api::ErrorResponse(500, F("Unknown firmware update result"));
+        });
+
+    server.registerEndpoint<api::NoContentRequest, api::SuccessResponse<ScanWifiNetworkStartedResponse>>(
         "/api/v1/network/scan",
         HTTPMethod::POST,
         EndpointType::Config,
-        [this]() -> api::SuccessResponse<ScanWifiNetworkStartedResponse>
+        [this](api::NoContentRequest &) -> api::SuccessResponse<ScanWifiNetworkStartedResponse>
         {
             return api::SuccessResponse<ScanWifiNetworkStartedResponse>(
                 200,
                 ScanWifiNetworkStartedResponse(network.scanWifiNetworksAsync(), ModelBaseResponse()));
         });
 
-    server.registerEndpoint<void, std::variant<api::SuccessResponse<ScanWifiNetworkResponse>, api::SuccessResponse<GetScanStatusResponse>>>(
+    server.registerEndpoint<api::NoContentRequest, std::variant<api::SuccessResponse<ScanWifiNetworkResponse>, api::SuccessResponse<GetScanStatusResponse>>>(
         "/api/v1/network/scan",
         HTTPMethod::GET,
         EndpointType::Config,
-        [this]() -> std::variant<api::SuccessResponse<ScanWifiNetworkResponse>, api::SuccessResponse<GetScanStatusResponse>>
+        [this](api::NoContentRequest &) -> std::variant<api::SuccessResponse<ScanWifiNetworkResponse>, api::SuccessResponse<GetScanStatusResponse>>
         {
             ScanState scanStatus = network.getStatusScan();
             if (scanStatus == ScanState::COMPLETED)
@@ -304,195 +342,134 @@ void App::registerEndpoints()
                     ModelBaseResponse()));
         });
 
-    server.registerEndpoint<void, api::SuccessResponse<GetWifiStatusResponse>>(
+    server.registerEndpoint<api::NoContentRequest, api::SuccessResponse<GetWifiStatusResponse>>(
         "/api/v1/network/connect",
         HTTPMethod::GET,
         EndpointType::Config,
-        [this]() -> api::SuccessResponse<GetWifiStatusResponse>
+        [this](api::NoContentRequest &) -> api::SuccessResponse<GetWifiStatusResponse>
         {
             return api::SuccessResponse<GetWifiStatusResponse>(
                 200,
                 GetWifiStatusResponse(network.getStatusWifi(), ModelBaseResponse()));
         });
 
-    server.registerEndpoint<UpdateNetworkConfigRequest, void>(
+    server.registerEndpoint<UpdateNetworkConfigRequest, api::NoContentResponse>(
         "/api/v1/config/network",
         HTTPMethod::PATCH,
         EndpointType::Config,
-        [this](UpdateNetworkConfigRequest &request) -> void
+        [this](UpdateNetworkConfigRequest &request) -> api::NoContentResponse
         {
             NetworkConfig networkConfig = config.getConfig<NetworkConfig>();
             fromOptional(request.apSsid, networkConfig.apSsid);
             fromOptional(request.apPassword, networkConfig.apPassword);
             fromOptional(request.mdnsName, networkConfig.mdnsName);
-            fromOptional(request.wifiConnectionTimeoutMs, networkConfig.wifiConnectionTimeoutMs);
 
             config.updateConfig(networkConfig);
-            applyConfigTimer.start();
+            applyPending = true;
+            return api::NoContentResponse();
         });
 
-    server.registerEndpoint<void, api::SuccessResponse<GetNetworkConfigResponse>>(
+    server.registerEndpoint<api::NoContentRequest, api::SuccessResponse<GetNetworkConfigResponse>>(
         "/api/v1/config/network",
         HTTPMethod::GET,
         EndpointType::Config,
-        [this]() -> api::SuccessResponse<GetNetworkConfigResponse>
+        [this](api::NoContentRequest &) -> api::SuccessResponse<GetNetworkConfigResponse>
         {
             const auto &networkConfig = config.getConfig<NetworkConfig>();
             return api::SuccessResponse<GetNetworkConfigResponse>(
                 200,
                 GetNetworkConfigResponse(
-                    networkConfig.ssid,
-                    networkConfig.password,
+                    config.getConfig<NetworkWifiConfig>().ssid,
                     networkConfig.apSsid,
-                    networkConfig.apPassword,
                     networkConfig.mdnsName,
-                    networkConfig.wifiConnectionTimeoutMs,
                     ModelBaseResponse()));
         });
 
-    server.registerEndpoint<void, void>(
+    server.registerEndpoint<api::NoContentRequest, api::NoContentResponse>(
         "/api/v1/config/network",
         HTTPMethod::DELETE,
         EndpointType::Config,
-        [this]()
+        [this](api::NoContentRequest &) -> api::NoContentResponse
         {
             config.resetConfig<NetworkConfig>();
-            applyConfigTimer.start();
+            applyPending = true;
+            return api::NoContentResponse();
         });
 
-    server.registerEndpoint<UpdateDeviceLedConfigRequest, void>(
+    server.registerEndpoint<UpdateDeviceLedConfigRequest, api::NoContentResponse>(
         "/api/v1/config/deviceled",
         HTTPMethod::PATCH,
         EndpointType::Config,
-        [this](UpdateDeviceLedConfigRequest &request) -> void
+        [this](UpdateDeviceLedConfigRequest &request) -> api::NoContentResponse
         {
             DeviceLedConfig deviceLedConfig = config.getConfig<DeviceLedConfig>();
             fromOptional(request.countLed, deviceLedConfig.countLed);
             fromOptional(request.deviceName, deviceLedConfig.deviceName);
 
             config.updateConfig(deviceLedConfig);
-            applyConfigTimer.start();
+            applyPending = true;
+            return api::NoContentResponse();
         });
 
-    server.registerEndpoint<void, api::SuccessResponse<GetDeviceLedConfigResponse>>(
+    server.registerEndpoint<api::NoContentRequest, api::SuccessResponse<GetDeviceLedConfigResponse>>(
         "/api/v1/config/deviceled",
         HTTPMethod::GET,
         EndpointType::Config,
-        [this]() -> api::SuccessResponse<GetDeviceLedConfigResponse>
+        [this](api::NoContentRequest &) -> api::SuccessResponse<GetDeviceLedConfigResponse>
         {
             const auto &deviceLedConfig = config.getConfig<DeviceLedConfig>();
             return api::SuccessResponse<GetDeviceLedConfigResponse>(
                 200,
                 GetDeviceLedConfigResponse(
-                    deviceLedConfig.pin,
                     deviceLedConfig.countLed,
                     deviceLedConfig.deviceName,
                     ModelBaseResponse()));
         });
 
-    server.registerEndpoint<void, void>(
+    server.registerEndpoint<api::NoContentRequest, api::NoContentResponse>(
         "/api/v1/config/deviceled",
         HTTPMethod::DELETE,
         EndpointType::Config,
-        [this]()
+        [this](api::NoContentRequest &) -> api::NoContentResponse
         {
             config.resetConfig<DeviceLedConfig>();
-            applyConfigTimer.start();
+            applyPending = true;
+            return api::NoContentResponse();
         });
 
-    server.registerEndpoint<UpdateTelegramBotConfigRequest, void>(
+    server.registerEndpoint<UpdateTelegramBotConfigRequest, api::NoContentResponse>(
         "/api/v1/config/telegrambot",
         HTTPMethod::PATCH,
         EndpointType::Config,
-        [this](UpdateTelegramBotConfigRequest &request) -> void
+        [this](UpdateTelegramBotConfigRequest &request) -> api::NoContentResponse
         {
             TelegramBotConfig telegramBotConfig = config.getConfig<TelegramBotConfig>();
             fromOptional(request.token, telegramBotConfig.token);
-            fromOptional(request.limitMessage, telegramBotConfig.limitMessage);
-            fromOptional(request.periodUpdate, telegramBotConfig.periodUpdate);
 
             config.updateConfig(telegramBotConfig);
-            applyConfigTimer.start();
+            applyPending = true;
+            return api::NoContentResponse();
         });
 
-    server.registerEndpoint<void, api::SuccessResponse<GetTelegramBotConfigResponse>>(
+    server.registerEndpoint<api::NoContentRequest, api::SuccessResponse<GetTelegramBotConfigResponse>>(
         "/api/v1/config/telegrambot",
         HTTPMethod::GET,
         EndpointType::Config,
-        [this]() -> api::SuccessResponse<GetTelegramBotConfigResponse>
+        [this](api::NoContentRequest &) -> api::SuccessResponse<GetTelegramBotConfigResponse>
         {
-            const auto &telegramBotConfig = config.getConfig<TelegramBotConfig>();
             return api::SuccessResponse<GetTelegramBotConfigResponse>(
                 200,
-                GetTelegramBotConfigResponse(
-                    telegramBotConfig.token,
-                    telegramBotConfig.limitMessage,
-                    telegramBotConfig.periodUpdate,
-                    ModelBaseResponse()));
+                GetTelegramBotConfigResponse(ModelBaseResponse()));
         });
 
-    server.registerEndpoint<void, void>(
+    server.registerEndpoint<api::NoContentRequest, api::NoContentResponse>(
         "/api/v1/config/telegrambot",
         HTTPMethod::DELETE,
         EndpointType::Config,
-        [this]()
+        [this](api::NoContentRequest &) -> api::NoContentResponse
         {
             config.resetConfig<TelegramBotConfig>();
-            applyConfigTimer.start();
-        });
-
-    server.registerEndpoint<UpdateAppConfigRequest, void>(
-        "/api/v1/config/app",
-        HTTPMethod::PATCH,
-        EndpointType::Config,
-        [this](UpdateAppConfigRequest &request) -> void
-        {
-            AppConfig appConfig = config.getConfig<AppConfig>();
-            fromOptional(request.wifiReconnectPeriodMs, appConfig.wifiReconnectPeriodMs);
-            fromOptional(request.applyConfigTimeoutMs, appConfig.applyConfigTimeoutMs);
-            fromOptional(request.saveConfigTimeoutMs, appConfig.saveConfigTimeoutMs);
-            fromOptional(request.configInactivityTimeoutMs, appConfig.configInactivityTimeoutMs);
-            fromOptional(request.configFirstVisitTimeoutMs, appConfig.configFirstVisitTimeoutMs);
-
-            config.updateConfig(appConfig);
-            applyConfigTimer.start();
-        });
-
-    server.registerEndpoint<void, api::SuccessResponse<GetAppConfigResponse>>(
-        "/api/v1/config/app",
-        HTTPMethod::GET,
-        EndpointType::Config,
-        [this]() -> api::SuccessResponse<GetAppConfigResponse>
-        {
-            const auto &appConfig = config.getConfig<AppConfig>();
-            return api::SuccessResponse<GetAppConfigResponse>(
-                200,
-                GetAppConfigResponse(
-                    appConfig.wifiReconnectPeriodMs,
-                    appConfig.applyConfigTimeoutMs,
-                    appConfig.saveConfigTimeoutMs,
-                    appConfig.configInactivityTimeoutMs,
-                    appConfig.configFirstVisitTimeoutMs,
-                    appConfig.buttonPin,
-                    ModelBaseResponse()));
-        });
-
-    server.registerEndpoint<void, void>(
-        "/api/v1/config/app",
-        HTTPMethod::DELETE,
-        EndpointType::Config,
-        [this]()
-        {
-            config.resetConfig<AppConfig>();
-            applyConfigTimer.start();
-        });
-    
-    server.registerEndpoint<void, void>(
-        "/api/v1/config",
-        HTTPMethod::POST,
-        EndpointType::Config,
-        [this]()
-        {
-            saveConfigTimer.start();
+            applyPending = true;
+            return api::NoContentResponse();
         });
 }

@@ -26,18 +26,17 @@ static_assert(WEBSERVER_MAX_BODY_SIZE > 0, "WEBSERVER_MAX_BODY_SIZE must be posi
 
 enum class EndpointType : uint8_t
 {
-    Config,
-    User
+    Config, 
+    Work
 };
 
 struct Endpoint
 {
     const char *url;
     HTTPMethod method;
-    EndpointType type;
 
     Endpoint() = delete;
-    Endpoint(const char *url, HTTPMethod method) : url(url), method(method), type(EndpointType::User) {}
+    Endpoint(const char *url, HTTPMethod method) : url(url), method(method) {}
     bool operator<(const Endpoint &other) const
     {
         if (method != other.method)
@@ -46,16 +45,12 @@ struct Endpoint
         }
         return strcmp(url, other.url) < 0;
     }
+};
 
-    void setType(EndpointType type)
-    {
-        this->type = type;
-    }
-
-    EndpointType getType() const
-    {
-        return type;
-    }
+struct EndpointHandler
+{
+    EndpointType type;
+    std::function<void(ghttp::ServerBase::Request &)> handler;
 };
 
 class WebServer
@@ -70,6 +65,9 @@ public:
     ~WebServer() = default;
 
     bool isRunning() const;
+    void startConfigMode();
+    void stopConfigMode();
+    bool isConfigModeRunning() const;
     void startCaptivePortal();
     void stopCaptivePortal();
     bool isCaptivePortalRunning() const;
@@ -78,11 +76,8 @@ public:
     uint32_t getLastHeartbeatTime() const;
     uint32_t getLastFinishTime() const;
 
-    template <typename ModelRequest, typename ModelResponse = void>
+    template <typename ModelRequest, typename ModelResponse>
     void registerEndpoint(const char *uri, HTTPMethod httpMethod, EndpointType type, std::function<ModelResponse(ModelRequest &)> handler);
-
-    template <typename ModelRequest = void, typename ModelResponse = void>
-    void registerEndpoint(const char *uri, HTTPMethod httpMethod, EndpointType type, std::function<ModelResponse()> handler);
 
     static WebServer &init(Logger &logger, int port);
 
@@ -95,9 +90,10 @@ private:
     uint32_t lastHeartbeatTime;
     uint32_t lastFinishTime;
 
+    bool configMode;
     bool captivePortal;
 
-    std::map<Endpoint, std::function<void(ghttp::ServerBase::Request &)>> handlers;
+    std::map<Endpoint, EndpointHandler> handlers;
 
     WebServer() = delete;
     WebServer(Logger &logger, int port);

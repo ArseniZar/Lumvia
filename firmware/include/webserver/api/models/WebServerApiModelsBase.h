@@ -6,6 +6,7 @@
 
 #include "JsonParse.h"
 #include "JsonSerialization.h"
+#include "common/api/json/validate/JsonValidate.h"
 
 namespace api::webserver
 {
@@ -15,6 +16,7 @@ namespace api::webserver
     {
     public:
         static std::unique_ptr<json::parse::Result> fromJson(const gson::Entry &json);
+        std::unique_ptr<json::validate::Result> validate() const;
     };
 
     /*==========================================================ModelResponse==============================================*/

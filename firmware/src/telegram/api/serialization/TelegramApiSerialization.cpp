@@ -9,7 +9,7 @@ namespace api::telegram
         j[F("ok")] = response.isOk();
         j[F("code")] = response.getCode();
         j += base.toJson();
-        j[F("message")] = response.message;
+        j[F("message")].escape(response.message);
         j('}');
         return j;
     }

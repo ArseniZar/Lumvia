@@ -13,3 +13,6 @@ __pycache__/
 *.pyc
 
 .DS_Store
+
+# Flash dumps (contain WiFi credentials and tokens)
+backup/

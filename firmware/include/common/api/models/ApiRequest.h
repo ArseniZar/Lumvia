@@ -7,6 +7,7 @@
 #include <memory>
 
 #include "common/api/json/parse/JsonParseResult.h"
+#include "common/api/json/contract/JsonContract.h"
 
 namespace api
 {
@@ -16,6 +17,12 @@ namespace api
     {
         virtual bool isOk() const = 0;
         virtual ~Request() = default;
+    };
+
+    /*=======================NoContentRequest===========================*/
+
+    struct NoContentRequest final
+    {
     };
 
     /*========================SuccessRequest============================*/
@@ -35,12 +42,13 @@ namespace api
 
     struct ErrorRequest final : public Request
     {
-        explicit ErrorRequest(std::unique_ptr<json::parse::Error> parsed) : parsed(std::move(parsed)) {}
+        explicit ErrorRequest(std::unique_ptr<json::contract::Error> parsed) : parsed(std::move(parsed)) {}
         const String256 &message() const { return parsed->message; }
+        uint8_t getCode() const { return parsed->getCode(); }
         bool isOk() const override { return false; }
 
     private:
-        std::unique_ptr<json::parse::Error> parsed;
+        std::unique_ptr<json::contract::Error> parsed;
     };
 }
 #endif // API_REQUEST_H

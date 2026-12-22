@@ -4,10 +4,12 @@
 
 #include <Arduino.h>
 #include <GTimer.h>
-#include <uButton.h>
 
 #include "AppMode.h"
 #include "StateManager.h"
+
+#include "Button.h"
+
 #include "Logger.h"
 #include "ConfigManager.h"
 #include "MacAddress.h"
@@ -15,19 +17,12 @@
 #include "NetworkManager.h"
 #include "TelegramBot.h"
 #include "WebServer.h"
+#include "FirmwareUpdater.h"
 #include "AppConfigModels.h"
 #include "utils/OptionalUtils.h"
 
 #ifndef WIFI_RECONNECT_PERIOD_MS
 #define WIFI_RECONNECT_PERIOD_MS 120000
-#endif
-
-#ifndef APPLY_CONFIG_TIMEOUT_MS
-#define APPLY_CONFIG_TIMEOUT_MS 2000
-#endif
-
-#ifndef SAVE_CONFIG_TIMEOUT_MS
-#define SAVE_CONFIG_TIMEOUT_MS 2000
 #endif
 
 #ifndef CONFIG_INACTIVITY_TIMEOUT_MS
@@ -51,34 +46,37 @@ private:
 
     using DeviceLedConfigPair = ConfigPair<DeviceLedConfig, DeviceLedRuntimeConfig>;
     using NetworkConfigPair = ConfigPair<NetworkConfig, NetworkRuntimeConfig>;
+    using NetworkWifiConfigPair = ConfigPair<NetworkWifiConfig, NetworkWifiRuntimeConfig>;
     using TelegramBotConfigPair = ConfigPair<TelegramBotConfig, TelegramBotRuntimeConfig>;
     using WebServerConfigPair = ConfigPair<WebServerConfig, WebServerRuntimeConfig>;
     using AppConfigPair = ConfigPair<AppConfig, AppRuntimeConfig>;
 
     Logger &logger;
-    ConfigManager<DeviceLedConfigPair, NetworkConfigPair, TelegramBotConfigPair, WebServerConfigPair, AppConfigPair> &config;
+    ConfigManager<DeviceLedConfigPair, NetworkConfigPair, NetworkWifiConfigPair, TelegramBotConfigPair, WebServerConfigPair, AppConfigPair> &config;
     NetworkManager &network;
     WebServer &server;
     const MacAddress mac;
     TelegramBot &bot;
-    DeviceLed<NeoBrgFeature, NeoEsp8266Dma800KbpsMethod> device;
+    FirmwareUpdater &firmware;
+    DeviceLed<NeoBrgFeature, NeoEsp8266DmaWs2812xMethod> device;
 
     StateManager<AppMode> modes;
 
     GTimer<millis> wifiReconnectTimer;
-    GTimer<millis> applyConfigTimer;
-    GTimer<millis> saveConfigTimer;
     uint32_t configInactivityTimeoutMs;
     uint32_t configFirstVisitTimeoutMs;
-
-    uButton button; 
+    bool applyPending;
+    bool restartPending;
+    
+    Button button;
 
     void applyConfig(const AppConfig &config);
     void registerCommands();
     void registerEndpoints();
     void registerModes();
+    void registerNetwork();
+    void registerButton();
 
-    bool isWifiConnected();
     bool isUserActive();
 };
 #endif // APP_H
