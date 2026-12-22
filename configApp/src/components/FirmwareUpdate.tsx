@@ -1,9 +1,15 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import { Check, FileUp } from "lucide-preact";
+import { Check, FileCheck, FileUp } from "lucide-preact";
 import { api, UnreachableError } from "@/lib/api";
 import { firmwareFileError } from "@/lib/validate";
 import { BackButton } from "@/components/ui/back-button";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { StatusScreen } from "@/components/ui/status-screen";
+import { showError } from "@/components/ui/toast";
+import { cn, flashBeam } from "@/lib/utils";
+
+const NO_FILE_PICKER = /Macintosh/.test(navigator.userAgent) && !/Safari|Firefox/.test(navigator.userAgent) && !navigator.maxTouchPoints;
 
 interface Props {
   onPause: () => void;
@@ -16,16 +22,21 @@ export function FirmwareUpdate({ onPause, onResume, onBack }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
   const [done, setDone] = useState(false);
-  const input = useRef<HTMLInputElement>(null);
+  const [dragging, setDragging] = useState(false);
+  const [asking, setAsking] = useState(false);
   const upload = useRef<AbortController | null>(null);
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    const keepPage = (e: DragEvent) => e.preventDefault();
+    addEventListener("dragover", keepPage);
+    addEventListener("drop", keepPage);
+    return () => {
+      removeEventListener("dragover", keepPage);
+      removeEventListener("drop", keepPage);
       upload.current?.abort();
       onResume();
-    },
-    [],
-  );
+    };
+  }, []);
 
   async function choose(picked: File | undefined) {
     if (!picked) return;
@@ -44,9 +55,10 @@ export function FirmwareUpdate({ onPause, onResume, onBack }: Props) {
     try {
       await api.uploadFirmware(file!, setProgress, controller.signal);
       setDone(true);
+      flashBeam(true);
     } catch (e) {
       if (controller.signal.aborted) return;
-      setError(
+      showError(
         e instanceof UnreachableError
           ? "Lost connection to the device. If the update didn't finish, the current firmware keeps running."
           : (e as Error).message,
@@ -58,25 +70,17 @@ export function FirmwareUpdate({ onPause, onResume, onBack }: Props) {
 
   if (done) {
     return (
-      <div class="flex animate-in flex-col items-center gap-4 px-6 py-10 text-center">
-        <div class="flex size-14 animate-pop items-center justify-center rounded-full bg-success/15 text-success">
-          <Check size={28} />
-        </div>
-        <div class="space-y-1">
-          <h2 class="text-lg font-semibold">Firmware uploaded</h2>
-          <p class="text-sm text-muted-foreground">
-            The controller is restarting, so your phone will disconnect from it. You can close this page. To open setup
-            again, hold the button on the controller and reconnect to its access point.
-          </p>
-        </div>
-      </div>
+      <StatusScreen icon={<Check size={28} />} tone="success" title="Firmware uploaded">
+        The controller is restarting, so your phone will disconnect from it. You can close this page. To open setup again,
+        hold the button on the controller and reconnect to its access point.
+      </StatusScreen>
     );
   }
 
   if (progress !== null) {
     const percent = Math.floor(progress * 100);
     return (
-      <div class="flex animate-in flex-col gap-4 px-4 py-8">
+      <div class="flex animate-in flex-col gap-4 px-6 py-8">
         <div class="flex justify-between gap-3 text-sm font-medium">
           <span>{percent < 100 ? "Uploading…" : "Finishing…"}</span>
           <span class="tabular-nums">{percent}%</span>
@@ -101,21 +105,35 @@ export function FirmwareUpdate({ onPause, onResume, onBack }: Props) {
   return (
     <div class="flex animate-in flex-col gap-4 p-4 pt-2">
       <BackButton label="Menu" onClick={onBack} />
-      <input
-        ref={input}
-        type="file"
-        class="hidden"
-        onChange={(e) => {
-          choose(e.currentTarget.files?.[0]);
-          e.currentTarget.value = "";
+      <label
+        class={cn(
+          "flex cursor-pointer flex-col items-center gap-2 rounded-lg border border-dashed px-4 py-8 text-sm transition-colors hover:bg-accent/60 has-focus-visible:ring-2 has-focus-visible:ring-ring [&>*]:pointer-events-none",
+          dragging ? "border-foreground bg-accent/60" : file ? "border-solid border-foreground/40" : "border-input",
+        )}
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDragging(true);
         }}
-      />
-      <button
-        type="button"
-        class="flex flex-col items-center gap-2 rounded-lg border border-dashed border-input px-4 py-8 text-sm outline-none transition-colors hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring"
-        onClick={() => input.current!.click()}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDragging(false);
+          choose(e.dataTransfer?.files[0]);
+        }}
       >
-        <FileUp size={24} class="text-muted-foreground" />
+        <input
+          type="file"
+          class="sr-only"
+          onChange={(e) => {
+            choose(e.currentTarget.files?.[0]);
+            e.currentTarget.value = "";
+          }}
+        />
+        {file && !dragging ? (
+          <FileCheck key={file.name} size={24} class="animate-pop" />
+        ) : (
+          <FileUp size={24} class="text-muted-foreground" />
+        )}
         {file ? (
           <>
             <span class="font-medium break-all">{file.name}</span>
@@ -123,18 +141,31 @@ export function FirmwareUpdate({ onPause, onResume, onBack }: Props) {
           </>
         ) : (
           <>
-            <span class="font-medium">Choose a file</span>
-            <span class="text-muted-foreground">firmware.bin</span>
+            <span class="font-medium">{dragging ? "Drop the file here" : NO_FILE_PICKER ? "Drag a file here" : "Choose a file"}</span>
+            <span class="text-muted-foreground">
+              firmware.bin{!dragging && !NO_FILE_PICKER && <span class="hidden pointer-fine:inline"> · or drag it here</span>}
+            </span>
           </>
         )}
-      </button>
+      </label>
+      {NO_FILE_PICKER && !file && (
+        <p class="text-sm text-muted-foreground">
+          This window can't open files. To choose one, open <b class="text-foreground">http://{location.host}</b> in
+          Safari.
+        </p>
+      )}
       {error && <p class="text-sm text-destructive">{error}</p>}
-      <p class="text-sm text-muted-foreground">
-        Use only firmware made for this controller. If it doesn't work, it can be replaced only over USB.
-      </p>
-      <Button disabled={!file} onClick={start}>
+      <Button disabled={!file} onClick={() => setAsking(true)}>
         Update
       </Button>
+      <ConfirmDialog
+        open={asking}
+        title="Update the firmware?"
+        text="Use only firmware made for this controller: if it doesn't work, it can be replaced only over USB. Don't turn off the controller during the update."
+        action="Update"
+        onConfirm={() => void start()}
+        onClose={() => setAsking(false)}
+      />
     </div>
   );
 }

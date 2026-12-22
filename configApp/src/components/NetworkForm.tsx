@@ -2,6 +2,7 @@ import { useState } from "preact/hooks";
 import { Lock, LockOpen } from "lucide-preact";
 import { BackButton } from "@/components/ui/back-button";
 import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { nameError, WIFI_PASSWORD_MAX, wifiPasswordError } from "@/lib/validate";
@@ -21,7 +22,6 @@ export function NetworkForm({ ssid: knownSsid, secured, onSubmit, onBack }: Prop
   const ssidProblem = nameError(ssid);
   const passwordProblem = secured && !(manual && !password) ? wifiPasswordError(password) : null;
   const valid = !ssidProblem && !passwordProblem;
-  const problem = (ssid && ssidProblem) || (password.length >= 8 && passwordProblem);
 
   return (
     <form
@@ -47,25 +47,28 @@ export function NetworkForm({ ssid: knownSsid, secured, onSubmit, onBack }: Prop
       </div>
 
       {manual && (
-        <Input
-          placeholder="Network name (SSID)"
-          value={ssid}
-          autoFocus
-          autoCapitalize="off"
-          autoCorrect="off"
-          onInput={(e) => setSsid(e.currentTarget.value)}
-        />
+        <Field error={ssid && ssidProblem}>
+          <Input
+            placeholder="Network name (SSID)"
+            value={ssid}
+            autoFocus
+            autoCapitalize="off"
+            autoCorrect="off"
+            onInput={(e) => setSsid(e.currentTarget.value)}
+          />
+        </Field>
       )}
       {secured && (
-        <PasswordInput
-          placeholder={manual ? "Password (empty if open)" : "Password"}
-          value={password}
-          maxLength={WIFI_PASSWORD_MAX}
-          autoFocus={!manual}
-          onInput={(e) => setPassword(e.currentTarget.value)}
-        />
+        <Field error={password.length >= 8 && passwordProblem}>
+          <PasswordInput
+            placeholder={manual ? "Password (empty if open)" : "Password"}
+            value={password}
+            maxLength={WIFI_PASSWORD_MAX}
+            autoFocus={!manual}
+            onInput={(e) => setPassword(e.currentTarget.value)}
+          />
+        </Field>
       )}
-      {problem && <p class="text-sm text-destructive">{problem}</p>}
       <Button type="submit" disabled={!valid}>
         Connect
       </Button>

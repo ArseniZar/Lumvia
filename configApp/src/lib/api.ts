@@ -9,7 +9,6 @@ export interface WifiNetwork {
 }
 
 export interface LedConfig {
-  pin: number;
   countLed: number;
   deviceName: string;
 }
@@ -116,8 +115,11 @@ export const api = {
   uploadFirmware,
 
   getLedConfig: () => request<{ config: LedConfig }>("GET", "/config/deviceled").then((r) => r.config),
-  updateLedConfig: (changes: Partial<Omit<LedConfig, "pin">>) => request<void>("PATCH", "/config/deviceled", changes),
+  updateLedConfig: (changes: Partial<LedConfig>) => request<void>("PATCH", "/config/deviceled", changes),
   resetLedConfig: () => request<void>("DELETE", "/config/deviceled"),
+
+  updateTelegramConfig: (changes: { token: string }) => request<void>("PATCH", "/config/telegrambot", changes),
+  resetTelegramConfig: () => request<void>("DELETE", "/config/telegrambot"),
 };
 
 if (import.meta.env.MODE === "mock") {

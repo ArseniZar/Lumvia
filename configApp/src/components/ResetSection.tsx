@@ -1,59 +1,35 @@
 import { useState } from "preact/hooks";
-import { LoaderCircle } from "lucide-preact";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { showError } from "@/components/ui/toast";
+import { flashBeam } from "@/lib/utils";
 
-export function ResetSection({ question, onReset }: { question: string; onReset: () => Promise<void> }) {
-  const [confirming, setConfirming] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
+export function ResetSection({ text, onReset }: { text: string; onReset: () => Promise<void> }) {
+  const [asking, setAsking] = useState(false);
 
   async function reset() {
-    setBusy(true);
     try {
       await onReset();
-      setResult({ ok: true, text: "Reset to defaults" });
+      flashBeam(true);
     } catch (e) {
-      setResult({ ok: false, text: (e as Error).message });
+      showError((e as Error).message);
     }
-    setBusy(false);
-    setConfirming(false);
-  }
-
-  if (!confirming) {
-    return (
-      <div class="flex flex-col gap-2 text-center text-sm">
-        <Button
-          type="button"
-          variant="ghost"
-          class="text-muted-foreground"
-          onClick={() => {
-            setResult(null);
-            setConfirming(true);
-          }}
-        >
-          Reset to defaults
-        </Button>
-        {result && (
-          <p role="status" class={result.ok ? "text-success" : "text-destructive"}>
-            {result.text}
-          </p>
-        )}
-      </div>
-    );
   }
 
   return (
-    <div class="space-y-3">
-      <p class="text-sm text-muted-foreground">{question}</p>
-      <div class="flex gap-2">
-        <Button type="button" variant="outline" class="flex-1" disabled={busy} onClick={() => setConfirming(false)}>
-          Cancel
-        </Button>
-        <Button type="button" variant="outline" class="flex-1 text-destructive" disabled={busy} onClick={reset}>
-          {busy && <LoaderCircle size={16} class="animate-spin" />}
-          Reset
-        </Button>
-      </div>
-    </div>
+    <>
+      <Button type="button" variant="ghost" class="w-full text-muted-foreground" onClick={() => setAsking(true)}>
+        Reset to defaults
+      </Button>
+      <ConfirmDialog
+        open={asking}
+        title="Reset to defaults?"
+        text={text}
+        action="Reset"
+        destructive
+        onConfirm={reset}
+        onClose={() => setAsking(false)}
+      />
+    </>
   );
 }

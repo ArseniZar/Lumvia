@@ -24,8 +24,10 @@ export function AccessPointSettings({ onBack, onMenu }: { onBack: () => void; on
   const nameProblem = nameChanged && nameError(apSsid);
   const passwordProblem = !!password && apPasswordError(password);
 
-  const edit = (key: keyof Draft) => (e: { currentTarget: HTMLInputElement }) =>
-    setDraft({ ...draft, [key]: e.currentTarget.value });
+  const edit = (key: keyof Draft) => (e: { currentTarget: HTMLInputElement }) => {
+    const value = e.currentTarget.value;
+    setDraft({ ...draft, [key]: value, ...(key === "password" && !value && { repeat: "" }) });
+  };
 
   async function save() {
     try {
@@ -44,7 +46,10 @@ export function AccessPointSettings({ onBack, onMenu }: { onBack: () => void; on
       loadError={error}
       dirty={dirty}
       valid={!nameProblem && !passwordProblem && password === repeat}
-      warning={dirty && "Saving restarts the access point. Your phone will disconnect and you'll need to join it again."}
+      confirm={{
+        title: "Restart the access point?",
+        text: "Saving restarts the access point. Your phone will disconnect and you'll need to join it again.",
+      }}
       backLabel="Network"
       onRetry={load}
       onSave={save}

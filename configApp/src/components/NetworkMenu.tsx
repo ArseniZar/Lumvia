@@ -55,9 +55,9 @@ export function NetworkMenu({ wifi, onPick, onBack }: Props) {
           onClick={() => onPick("mdns")}
         />
       </ul>
-      <div class="p-4 py-3">
+      <div class="px-4 py-2">
         <ResetSection
-          question="Reset the access point and mDNS to defaults? The Wi-Fi connection is kept, but your phone may disconnect from the access point."
+          text="The access point and mDNS go back to defaults. The Wi-Fi connection is kept, but your phone may disconnect from the access point."
           onReset={reset}
         />
       </div>

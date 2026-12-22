@@ -20,7 +20,7 @@ let scanDoneAt = 0;
 let connectDoneAt = 0;
 let lastPassword = "";
 
-const DEFAULT_LED: LedConfig = { pin: 3, countLed: 40, deviceName: "Led" };
+const DEFAULT_LED: LedConfig = { countLed: 40, deviceName: "Led" };
 let led = DEFAULT_LED;
 
 const DEFAULT_NETWORK = { apSsid: "Lumvia", mdnsName: "lumvia" };
@@ -50,4 +50,6 @@ export const mockApi: typeof api = {
   getLedConfig: () => delay(led),
   updateLedConfig: (changes) => ((led = { ...led, ...changes }), delay(undefined)),
   resetLedConfig: () => ((led = DEFAULT_LED), delay(undefined)),
+  updateTelegramConfig: () => delay(undefined),
+  resetTelegramConfig: () => delay(undefined),
 };

@@ -53,9 +53,6 @@ export function LedSettings({ onBack }: { onBack: () => void }) {
           onInput={(e) => setDraft({ ...draft, count: e.currentTarget.value.trim() })}
         />
       </Field>
-      <p class="flex justify-between text-sm text-muted-foreground">
-        Data pin <span class="text-foreground">GPIO{config?.pin}</span>
-      </p>
     </SettingsForm>
   );
 }

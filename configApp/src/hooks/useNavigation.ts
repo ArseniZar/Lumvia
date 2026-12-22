@@ -8,7 +8,8 @@ export type Screen =
   | { name: "led" }
   | { name: "firmware" }
   | { name: "ap" }
-  | { name: "mdns" };
+  | { name: "mdns" }
+  | { name: "telegram" };
 
 export function useNavigation() {
   const [stack, setStack] = useState<Screen[]>([{ name: "menu" }]);

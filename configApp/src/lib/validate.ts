@@ -36,6 +36,10 @@ export function ledCountError(count: string): string | null {
   return /^\d+$/.test(count) && +count >= 1 && +count <= LED_COUNT_MAX ? null : `Enter a number from 1 to ${LED_COUNT_MAX}.`;
 }
 
+export function telegramTokenError(token: string): string | null {
+  return /^\d{1,20}:[A-Za-z0-9_-]{30,40}$/.test(token) ? null : "This doesn't look like a bot token: digits, a colon, then 30–40 characters.";
+}
+
 const ESP_IMAGE_MAGIC = 0xe9;
 
 export async function firmwareFileError(file: File): Promise<string | null> {
