@@ -2,7 +2,7 @@ import { useState } from "preact/hooks";
 import { api } from "@/lib/api";
 import { telegramTokenError } from "@/lib/validate";
 import { Field } from "@/components/ui/field";
-import { PasswordInput } from "@/components/ui/password-input";
+import { Input } from "@/components/ui/input";
 import { SettingsForm } from "@/components/SettingsForm";
 
 export function TelegramSettings({ onBack }: { onBack: () => void }) {
@@ -31,9 +31,17 @@ export function TelegramSettings({ onBack }: { onBack: () => void }) {
         hint="Get it from @BotFather in Telegram. The saved token is never shown; enter a new one to replace it."
         error={problem}
       >
-        <PasswordInput
+        <Input
           value={draft}
           placeholder="1234567890:AAE..."
+          autoComplete="off"
+          autoCapitalize="off"
+          autoCorrect="off"
+          spellcheck={false}
+          data-1p-ignore
+          data-lpignore="true"
+          data-form-type="other"
+          class="font-mono"
           onInput={(e) => setDraft(e.currentTarget.value)}
         />
       </Field>
