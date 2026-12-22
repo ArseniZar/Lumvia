@@ -677,15 +677,6 @@ components:
         config:
           type: object
           properties:
-            pin:
-              type: integer
-              format: int32
-              minimum: 0
-              maximum: 255
-              description: |
-                GPIO of the strip data line. Read-only, set in the firmware. With the DMA output method
-                the strip is always driven from GPIO3 (RX). Show it, do not offer to edit it.
-              example: 3
             countLed:
               type: integer
               format: int32
@@ -696,7 +687,7 @@ components:
               type: string
               maxLength: 32
               example: "Lumvia"
-          required: [pin, countLed, deviceName]
+          required: [countLed, deviceName]
       required: [config]
 
     GetTelegramBotConfigResponse:

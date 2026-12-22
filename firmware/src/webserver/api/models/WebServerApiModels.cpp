@@ -245,8 +245,8 @@ namespace api::webserver
         constexpr const char *CONFIG = "config";
     }
 
-    GetDeviceLedConfigResponse::GetDeviceLedConfigResponse(const uint8_t pin, const uint16_t countLed, const String32 &deviceName, const ModelBaseResponse &base)
-        : ModelBaseResponse(base), pin(pin), countLed(countLed), deviceName(deviceName) {}
+    GetDeviceLedConfigResponse::GetDeviceLedConfigResponse(const uint16_t countLed, const String32 &deviceName, const ModelBaseResponse &base)
+        : ModelBaseResponse(base), countLed(countLed), deviceName(deviceName) {}
 
 
     gson::Str GetDeviceLedConfigResponse::toJson() const
@@ -255,8 +255,7 @@ namespace api::webserver
         gson::Str j;
         j += ModelBaseResponse::toJson();
         j[CONFIG]('{');
-        j += json::serialization::serialization({JSON_FIELD(*this, pin),
-                                                 JSON_FIELD(*this, countLed),
+        j += json::serialization::serialization({JSON_FIELD(*this, countLed),
                                                  JSON_FIELD(*this, deviceName)});
         j('}');
         return j;

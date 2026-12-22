@@ -423,7 +423,6 @@ void App::registerEndpoints()
             return api::SuccessResponse<GetDeviceLedConfigResponse>(
                 200,
                 GetDeviceLedConfigResponse(
-                    deviceLedConfig.pin,
                     deviceLedConfig.countLed,
                     deviceLedConfig.deviceName,
                     ModelBaseResponse()));

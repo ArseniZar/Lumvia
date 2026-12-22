@@ -110,10 +110,9 @@ namespace api::webserver
     class GetDeviceLedConfigResponse final : public ModelBaseResponse
     {
     public:
-        uint8_t pin;
         uint16_t countLed;
         String32 deviceName;
-        GetDeviceLedConfigResponse(const uint8_t pin, const uint16_t countLed, const String32 &deviceName, const ModelBaseResponse &base);
+        GetDeviceLedConfigResponse(const uint16_t countLed, const String32 &deviceName, const ModelBaseResponse &base);
         gson::Str toJson() const;
     };
 
