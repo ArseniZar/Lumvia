@@ -26,8 +26,8 @@ static_assert(WEBSERVER_MAX_BODY_SIZE > 0, "WEBSERVER_MAX_BODY_SIZE must be posi
 
 enum class EndpointType : uint8_t
 {
-    CaptivePortal, 
-    Normal         
+    Config, 
+    Work
 };
 
 struct Endpoint
@@ -65,6 +65,9 @@ public:
     ~WebServer() = default;
 
     bool isRunning() const;
+    void startConfigMode();
+    void stopConfigMode();
+    bool isConfigModeRunning() const;
     void startCaptivePortal();
     void stopCaptivePortal();
     bool isCaptivePortalRunning() const;
@@ -87,6 +90,7 @@ private:
     uint32_t lastHeartbeatTime;
     uint32_t lastFinishTime;
 
+    bool configMode;
     bool captivePortal;
 
     std::map<Endpoint, EndpointHandler> handlers;

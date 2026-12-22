@@ -12,6 +12,7 @@ WebServer::WebServer(Logger &logger, int port)
       serverRunning(false),
       lastHeartbeatTime(0),
       lastFinishTime(0),
+      configMode(false),
       captivePortal(false),
       handlers()
 {
@@ -21,17 +22,17 @@ WebServer::WebServer(Logger &logger, int port)
 
 void WebServer::begin()
 {
-    handlers[{"/", HTTPMethod::GET}] = {EndpointType::CaptivePortal, [this](ghttp::ServerBase::Request &request)
+    handlers[{"/", HTTPMethod::GET}] = {EndpointType::Config, [this](ghttp::ServerBase::Request &request)
     {
         this->handleRoot();
     }};
 
-    handlers[{"/api/v1/session/heartbeat", HTTPMethod::POST}] = {EndpointType::CaptivePortal, [this](ghttp::ServerBase::Request &request)
+    handlers[{"/api/v1/session/heartbeat", HTTPMethod::POST}] = {EndpointType::Config, [this](ghttp::ServerBase::Request &request)
     {
         this->handleHeartbeat();
     }};
 
-    handlers[{"/api/v1/session/finish", HTTPMethod::POST}] = {EndpointType::CaptivePortal, [this](ghttp::ServerBase::Request &request)
+    handlers[{"/api/v1/session/finish", HTTPMethod::POST}] = {EndpointType::Config, [this](ghttp::ServerBase::Request &request)
     {
         this->handleFinish();
     }};
@@ -63,11 +64,11 @@ void WebServer::begin()
 
         if (it != handlers.end()) {
             switch (it->second.type) {
-            case EndpointType::CaptivePortal:
-                allowed = captivePortal;
+            case EndpointType::Config:
+                allowed = configMode;
                 break;
-            case EndpointType::Normal:
-                allowed = !captivePortal;
+            case EndpointType::Work:
+                allowed = !configMode;
                 break;
             }
         }
@@ -169,6 +170,29 @@ void WebServer::stop()
 bool WebServer::isRunning() const
 {
     return serverRunning;
+}
+
+void WebServer::startConfigMode()
+{
+    logger.log(LOG_DEBUG, F("(WebServer::startConfigMode) Starting Config Mode..."));
+
+    configMode = true;
+
+    logger.log(LOG_INFO, F("(WebServer::startConfigMode) Config Mode started successfully"));
+}
+
+void WebServer::stopConfigMode()
+{
+    logger.log(LOG_DEBUG, F("(WebServer::stopConfigMode) Stopping Config Mode..."));
+
+    configMode = false;
+
+    logger.log(LOG_INFO, F("(WebServer::stopConfigMode) Config Mode stopped successfully"));
+}
+
+bool WebServer::isConfigModeRunning() const
+{
+    return configMode;
 }
 
 void WebServer::startCaptivePortal()
