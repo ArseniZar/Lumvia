@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Check, Ellipsis, ExternalLink, Eye, EyeOff, KeyRound, Pencil, Plus, Search, Trash2, TriangleAlert } from "lucide-react";
+import { Check, Ellipsis, LoaderCircle, ExternalLink, Eye, EyeOff, KeyRound, Pencil, Plus, Search, Trash2, TriangleAlert } from "lucide-react";
 import { useNavigate } from "react-router";
 import { FROM_SETTINGS } from "@/components/BackButton";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
@@ -9,6 +9,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { DeviceIcon } from "@/components/DeviceIcon";
 import { cn } from "@/lib/utils";
 import { BotApiError, setChatTitle } from "@/lib/telegram/bot-api";
+import { checkDeviceName } from "@/lib/protocol/device-messages";
+import { renameDevice as renameOnDevice } from "@/lib/protocol/rename-device";
 import { openTelegramLink } from "@/lib/telegram/mini-app";
 import { deleteAllData, deviceName, roomLink, roomName, useAppStore, type Device, type Room } from "@/store/app-store";
 import { VT } from "@/lib/nav-transition";
@@ -113,7 +115,7 @@ export function RoomRow({ room, deviceCount }: { room: Room; deviceCount: number
         {renameError && <span className="mt-1 text-xs text-destructive">{renameError}</span>}
       </div>
       {editing ? (
-        <SaveButton onSave={save} />
+        <SaveButton onSave={save} saving={saving} />
       ) : (
         <>
           <Button
@@ -194,9 +196,12 @@ export function RoomRow({ room, deviceCount }: { room: Room; deviceCount: number
   );
 }
 
-/** Device row: name (in-app name if set) + MAC, ⋯ → Rename (in the app for now; on the device
- * itself once the firmware supports it) / Remove. Same pattern as the room rows. */
+/** Device row: name + MAC, ⋯ → Rename / Remove. Same pattern as the room rows. Rename sends
+ * `rename` to the device; the app shows the new name only once the device confirms it. */
 export function DeviceRow({ device }: { device: Device }) {
+  const bot = useAppStore((s) => s.bot);
+  const [renameError, setRenameError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   const removeDevice = useAppStore((s) => s.removeDevice);
   const [removing, removeSmoothly] = useSmoothRemove();
   const renameDevice = useAppStore((s) => s.renameDevice);
@@ -211,10 +216,30 @@ export function DeviceRow({ device }: { device: Device }) {
     if (editing) focusAtEnd(input.current);
   }, [editing]);
 
-  const save = () => {
-    if (!editing) return;
-    renameDevice(device.id, device.roomId, draft);
-    setEditing(false);
+  const save = async () => {
+    if (!editing || saving) return;
+    const checked = checkDeviceName(draft);
+    // empty or unchanged: nothing to send
+    if (!draft.trim() || ("name" in checked && checked.name === name) || !bot) {
+      setEditing(false);
+      return;
+    }
+    if ("error" in checked) {
+      setRenameError(checked.error);
+      setEditing(false);
+      return;
+    }
+    setSaving(true);
+    try {
+      const confirmed = await renameOnDevice(bot.token, device.roomId, device.id, checked.name);
+      renameDevice(device.id, device.roomId, confirmed);
+      setRenameError(null);
+    } catch (err) {
+      setRenameError(err instanceof Error ? err.message : "Couldn't rename. Try again.");
+    } finally {
+      setSaving(false);
+      setEditing(false);
+    }
   };
 
   return (
@@ -226,6 +251,7 @@ export function DeviceRow({ device }: { device: Device }) {
             <input
               ref={input}
               aria-label="Device name"
+              disabled={saving}
               value={draft}
               placeholder={device.name}
               onChange={(e) => setDraft(e.target.value)}
@@ -244,9 +270,10 @@ export function DeviceRow({ device }: { device: Device }) {
           <span className="truncate text-sm font-medium">{name}</span>
         )}
         <span className="truncate font-mono text-xs text-muted-foreground">{device.id}</span>
+        {renameError && <span className="mt-1 text-xs text-destructive">{renameError}</span>}
       </div>
       {editing ? (
-        <SaveButton onSave={save} />
+        <SaveButton onSave={save} saving={saving} />
       ) : (
         <>
           <Popover open={menu} onOpenChange={setMenu}>
@@ -270,6 +297,7 @@ export function DeviceRow({ device }: { device: Device }) {
                 icon={<Pencil />}
                 onClick={() => {
                   setMenu(false);
+                  setRenameError(null);
                   setDraft(name);
                   setEditing(true);
                 }}
@@ -303,17 +331,18 @@ export function DeviceRow({ device }: { device: Device }) {
 
 /** ✓ shown instead of the row's actions while renaming. pointerdown keeps the focus in the
  * field, so the tap saves once here and not first via blur. */
-function SaveButton({ onSave }: { onSave: () => void }) {
+function SaveButton({ onSave, saving = false }: { onSave: () => void; saving?: boolean }) {
   return (
     <Button
       variant="ghost"
       size="icon"
       className="shrink-0"
-      aria-label="Save name"
+      aria-label={saving ? "Saving name" : "Save name"}
+      disabled={saving}
       onPointerDown={(e) => e.preventDefault()}
       onClick={onSave}
     >
-      <Check />
+      {saving ? <LoaderCircle className="animate-spin" /> : <Check />}
     </Button>
   );
 }

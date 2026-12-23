@@ -42,7 +42,8 @@ export type Device = {
   roomId: number;
   /** Name the device reported (`info.name`). */
   name: string;
-  /** Name set in the app; overrides `name`. (Renaming on the device itself comes with firmware support.) */
+  /** Name set in the app before the firmware could rename; overrides `name`. Renaming now goes
+   * to the device (`rename`) and clears it; only data saved earlier still has one. */
   alias?: string;
 };
 
@@ -80,6 +81,7 @@ type AppState = {
   removeRoom: (id: number) => void;
   removeDevice: (id: string, roomId: number) => void;
   /** Sets the device's in-app name; an empty one brings back the name it reported. */
+  /** The device confirmed its new name (`rename` reply). */
   renameDevice: (id: string, roomId: number, name: string) => void;
   /** Short vibrations on presses (power, saving a preset). Settings → Vibration. */
   vibration: boolean;
@@ -171,7 +173,7 @@ export const useAppStore = create<AppState>()(
         ),
       renameDevice: (id, roomId, name) =>
         set((s) => ({
-          devices: s.devices.map((d) => (d.id === id && d.roomId === roomId ? { ...d, alias: name.trim() || undefined } : d)),
+          devices: s.devices.map((d) => (d.id === id && d.roomId === roomId ? { ...d, name, alias: undefined } : d)),
         })),
       removeDevice: (id, roomId) => set((s) => keepSelection(s, s.devices.filter((d) => !sameDevice(d, { id, roomId, name: "" })))),
       setCurrentRoom: (id) => set({ currentRoomId: id }),

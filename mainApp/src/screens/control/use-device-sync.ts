@@ -24,6 +24,12 @@ let askedFor: string | null = null;
 /** A device that hasn't answered `state` within this counts as not answering (nothing is shown,
  * the user: a ⚠ was no use since commands go anyway); it only stops waiting for its color. */
 const REPLY_MS = 5_000;
+/** A `state` reply carries the device's name: if it changed (renamed elsewhere), take it. */
+function syncName(id: string, roomId: number, name: string) {
+  const app = useAppStore.getState();
+  const device = app.devices.find((d) => d.id === id && d.roomId === roomId);
+  if (device && name && device.name !== name) app.renameDevice(id, roomId, name);
+}
 /** Devices that didn't answer their last `state`: a picker ⏻ sends to them without waiting. */
 const noReply = new Set<string>();
 /** After the page shows again (phone unlocked), network errors are retried without the
@@ -264,6 +270,8 @@ export function useDeviceSync({ drivenIds, color, onRemoteColor }: Options) {
             syncAnswered(id);
             clearNotice(`dev:${id}`);
             noReply.delete(id);
+            // the name follows the device (renamed in another copy of the app)
+            if (reply.info) syncName(id, update.channel_post.chat.id, reply.info.name);
             colors.current[id] = hex;
             // a picker tile switched this device: now that its color is known, send it
             if (id in waitingColor.current) {
