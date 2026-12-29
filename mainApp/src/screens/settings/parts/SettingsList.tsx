@@ -1,13 +1,12 @@
 import type { ReactNode } from "react";
 import { ChevronRight, House, KeyRound, Lightbulb, Palette, RefreshCw, Vibrate, TriangleAlert } from "lucide-react";
-import { useNavigate } from "react-router";
 import { ScreenHeader } from "@/components/ScreenHeader";
 import { Switch } from "@/components/Switch";
 import { cn } from "@/lib/utils";
-import { useAppStore } from "@/store/app-store";
 import type { SettingsPageId } from "./SettingsPages";
-import { Card, DeleteAllRow, maskToken } from "./parts";
-import { VT } from "@/lib/nav-transition";
+import { useOpenSettingsPage, useSettingsNav } from "../hooks/use-settings";
+import { DeleteAllRow } from "./rows";
+import { Card } from "../ui/layout";
 
 /**
  * Phones: Settings like the iPhone Settings app (the user). Short grouped list in the narrow
@@ -15,12 +14,12 @@ import { VT } from "@/lib/nav-transition";
  * switches act in place.
  */
 export function SettingsList() {
-  const navigate = useNavigate();
+  const open = useOpenSettingsPage(false);
   return (
     <div className="flex flex-1 flex-col gap-6 pt-6 [html.tg_&]:pt-0">
       <ScreenHeader title="Settings" />
       <div className="content-column flex flex-col gap-6">
-        <SettingsNav onOpen={(page) => navigate(`/settings/${page}`, VT)} />
+        <SettingsNav onOpen={open} />
       </div>
     </div>
   );
@@ -33,16 +32,8 @@ export function SettingsList() {
  */
 export function SettingsNav({ active, onOpen }: { active?: SettingsPageId; onOpen: (page: SettingsPageId) => void }) {
   const wide = active !== undefined;
-  const token = useAppStore((s) => s.bot!.token);
-  const roomCount = useAppStore((s) => s.rooms.length);
-  const noPost = useAppStore((s) => s.rooms.some((r) => r.noPost));
-  const deviceCount = useAppStore((s) => s.devices.length);
-  const phonePresets = useAppStore((s) => s.phonePresets);
-  const autoSync = useAppStore((s) => s.autoSync);
-  const setAutoSync = useAppStore((s) => s.setAutoSync);
-  const setPhonePresets = useAppStore((s) => s.setPhonePresets);
-  const vibration = useAppStore((s) => s.vibration);
-  const setVibration = useAppStore((s) => s.setVibration);
+  const { tokenEnd, roomCount, roomsNeedAttention, deviceCount, phonePresets, setPhonePresets, vibration, setVibration, autoSync, setAutoSync } =
+    useSettingsNav();
 
   return (
     <>
@@ -50,7 +41,7 @@ export function SettingsNav({ active, onOpen }: { active?: SettingsPageId; onOpe
         <LinkRow
           icon={<KeyRound />}
           label="Bot token"
-          value={maskToken(token).slice(-6)}
+          value={tokenEnd}
           active={active === "token"}
           onClick={() => onOpen("token")}
           mono
@@ -59,7 +50,7 @@ export function SettingsNav({ active, onOpen }: { active?: SettingsPageId; onOpe
           icon={<House />}
           label="Rooms"
           value={
-            noPost ? (
+            roomsNeedAttention ? (
               <span className="flex items-center gap-2">
                 <TriangleAlert className="size-4 text-amber-500" aria-label="Some rooms need attention" />
                 {roomCount}

@@ -1,7 +1,7 @@
 import type { KeyboardEvent } from "react";
 import { hsvToHex, MIN_VALUE, type Hsv } from "@/lib/color";
 import { cn } from "@/lib/utils";
-import { useDrag } from "./use-drag";
+import { useDrag } from "../hooks/use-drag";
 
 /** Brightness = the color's value, MIN_VALUE…1. The track runs from the dimmest to the full color. */
 export function BrightnessSlider({ hsv, onChange, className }: { hsv: Hsv; onChange: (hsv: Hsv) => void; className?: string }) {
