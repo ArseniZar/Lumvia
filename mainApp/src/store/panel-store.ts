@@ -24,9 +24,6 @@ type PanelState = {
   /** The current color at full brightness: the tab bar's power icon is drawn in it (a dim color
    * would vanish on the dark bar). */
   accent: string;
-  /** Devices that didn't answer `state` (their picker tile shows a warning). */
-  silent: string[];
-  setSilent: (id: string, silent: boolean) => void;
   /** `remote`: the change came from a device's `state` (not sent back to it). */
   setDevicesOn: (ids: string[], on: boolean, remote?: boolean) => void;
   setAccent: (accent: string) => void;
@@ -51,13 +48,6 @@ export const usePanelStore = create<PanelState>()(
       setCustom: (custom) => set({ custom }),
       setActive: (active) => set({ active }),
       off: [],
-      silent: [],
-      setSilent: (id, silent) =>
-        set((s) =>
-          silent === s.silent.includes(id)
-            ? s
-            : { silent: silent ? [...s.silent, id] : s.silent.filter((x) => x !== id) },
-        ),
       accent: "#ff8800",
       setDevicesOn: (ids, on, remote) => {
         set((s) => ({ off: on ? s.off.filter((id) => !ids.includes(id)) : [...new Set([...s.off, ...ids])] }));

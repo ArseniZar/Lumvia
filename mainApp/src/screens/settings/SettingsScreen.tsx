@@ -1,10 +1,10 @@
-import { useNavigate } from "react-router";
 import { ScreenHeader } from "@/components/ScreenHeader";
 import { LG, useMediaQuery } from "@/lib/use-media-query";
-import { SettingsList, SettingsNav } from "./SettingsList";
-import { DevicesBody, PAGE_TITLES, PhonePage, RoomsBody, TokenBody, type SettingsPageId } from "./SettingsPages";
-import { useRoomCheck } from "./use-room-check";
-import { SectionLabel } from "./parts";
+import { SettingsList, SettingsNav } from "./parts/SettingsList";
+import { DevicesBody, PAGE_TITLES, PhonePage, RoomsBody, TokenBody, type SettingsPageId } from "./parts/SettingsPages";
+import { useOpenSettingsPage } from "./hooks/use-settings";
+import { useRoomCheck } from "./hooks/use-room-check";
+import { SectionLabel } from "./ui/layout";
 
 /**
  * Phones: an iPhone-Settings-like list (SettingsList), each page its own screen with Back.
@@ -20,13 +20,13 @@ export function SettingsScreen({ page }: { page?: SettingsPageId }) {
 }
 
 function SettingsSplit({ page }: { page: SettingsPageId }) {
-  const navigate = useNavigate();
+  const open = useOpenSettingsPage(true);
   return (
     <div className="flex flex-1 flex-col gap-6 pt-6 [html.tg_&]:pt-0">
       <ScreenHeader title="Settings" />
       <div className="grid w-[48rem] grid-cols-[17rem_1fr] items-start gap-10 self-center">
         <nav aria-label="Settings" className="flex flex-col gap-6">
-          <SettingsNav active={page} onOpen={(p) => navigate(`/settings/${p}`, { replace: true })} />
+          <SettingsNav active={page} onOpen={open} />
         </nav>
         <section className="flex min-w-0 flex-col gap-3">
           <SectionLabel>{PAGE_TITLES[page]}</SectionLabel>

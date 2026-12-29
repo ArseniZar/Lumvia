@@ -7,7 +7,9 @@ export const ALL_DEVICES = "FF:FF:FF:FF:FF:FF";
 export type ScanCommand = { command: "scan"; id: string };
 export type StateCommand = { command: "state"; id: string };
 export type UpdateCommand = { command: "update"; id: string; color: string; status: boolean };
-export type Command = ScanCommand | StateCommand | UpdateCommand;
+/** Unicast only (never ALL_DEVICES). No reply on success: the new name comes with `state`. */
+export type RenameCommand = { command: "rename"; id: string; name: string };
+export type Command = ScanCommand | StateCommand | UpdateCommand | RenameCommand;
 
 export type ScanReply = {
   ok: true;
@@ -22,9 +24,23 @@ export type StateReply = {
   command: "state";
   id: string;
   state: { color: string; status: boolean };
+  /** The device's name, for sync (firmware since 2026-12-22; older firmware leaves it out). */
+  info?: { name: string; mdnsName: string };
 };
-export type ErrorReply = { ok: false; code: 400 | 404; command: string; id: string; message: string };
+/** 400 can't parse, 404 unknown command, 422 invalid value (e.g. a bad name). */
+export type ErrorReply = { ok: false; code: 400 | 404 | 422; command: string; id: string; message: string };
 export type Reply = ScanReply | StateReply | ErrorReply;
+
+/** A device name the firmware accepts: 1–32 UTF-8 bytes after trimming, no control characters.
+ * Returns the trimmed name or an error text. */
+export function checkDeviceName(raw: string): { name: string } | { error: string } {
+  const name = raw.trim();
+  if (!name) return { error: "Enter a name." };
+  // eslint-disable-next-line no-control-regex
+  if (/[\u0000-\u001f\u007f]/.test(name)) return { error: "No special characters." };
+  if (new TextEncoder().encode(name).length > 32) return { error: "Name is too long." };
+  return { name };
+}
 
 export const encodeCommand = (command: Command) => JSON.stringify(command);
 
@@ -42,7 +58,11 @@ export function parseReply(text: string | undefined): Reply | null {
   }
   if (!data.ok) return typeof data.message === "string" ? (data as ErrorReply) : null;
   if (data.command === "scan" && isObject(data.info) && typeof data.info.name === "string") return data as ScanReply;
-  if (data.command === "state" && isObject(data.state) && typeof data.state.color === "string") return data as StateReply;
+  if (data.command === "state" && isObject(data.state) && typeof data.state.color === "string") {
+    // a malformed info is dropped, the state still counts
+    if (!(isObject(data.info) && typeof data.info.name === "string")) delete data.info;
+    return data as StateReply;
+  }
   return null;
 }
 

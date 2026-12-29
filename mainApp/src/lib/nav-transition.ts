@@ -10,8 +10,8 @@ import { LG } from "@/lib/use-media-query";
 
 export type NavDirection = "left" | "right" | "up" | "down" | "forward" | "back" | "fade" | "none";
 
-/** Order of the tabs, same as TabBar.TABS (kept here to avoid an import cycle). */
-const TAB_ORDER = ["/effects", "/", "/settings"];
+/** The tabs' paths in their order (home in the middle, the user). TabBar draws them. */
+export const TAB_ORDER = ["/effects", "/", "/settings"];
 
 function tabIndex(path: string, wide: boolean) {
   const i = TAB_ORDER.indexOf(path);

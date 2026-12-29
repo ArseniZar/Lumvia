@@ -7,10 +7,11 @@ import { VT } from "@/lib/nav-transition";
  *  to setup if the app isn't set up yet). */
 export function NotFoundScreen() {
   const navigate = useNavigate();
+  const onHome = () => navigate("/", { ...VT, replace: true });
   return (
     <div className="flex flex-1 flex-col justify-center gap-6">
       <ScreenHeader title="Page not found" />
-      <Button size="cta" onClick={() => navigate("/", { ...VT, replace: true })}>
+      <Button size="cta" onClick={onHome}>
         Home
       </Button>
     </div>

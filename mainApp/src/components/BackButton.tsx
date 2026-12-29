@@ -1,13 +1,12 @@
 import { ChevronLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { isTelegram } from "@/lib/telegram/mini-app";
 import { cn } from "@/lib/utils";
-import { useBack } from "@/app/back";
+import { useBrowserBack } from "@/app/back";
 
 /**
  * "Back" on a screen that has one (`useBack`: the first setup's steps, screens opened from
- * Settings, the phone's Settings pages); nothing elsewhere. Browser only: inside Telegram its
- * native BackButton does this (AppShell). Leaving changes nothing: the screens save only on success.
+ * Settings, the phone's Settings pages); nothing elsewhere. Browser only (`useBrowserBack`): inside
+ * Telegram its native BackButton does this (AppShell). Leaving changes nothing: the screens save only on success.
  *
  * Monitor: in the screen, a small capsule just above the header at the column's left edge (the
  * screen is centered by height, so the window's top left was far from it, the user).
@@ -15,8 +14,8 @@ import { useBack } from "@/app/back";
  * screen and doesn't slide with the screen transitions (the user: it jumped).
  */
 export function BackButton() {
-  const back = useBack();
-  if (isTelegram || !back) return null;
+  const back = useBrowserBack();
+  if (!back) return null;
   // Out of the flow (the user: the screens with Back sat lower than those without, e.g. token →
   // room jumped): a zero-height box where the header starts (-mb-6 cancels the screens' gap-6),
   // the capsule hangs above it.
@@ -37,8 +36,8 @@ export function BackButton() {
 
 /** Phones: the shell's Back, top left of the screen, the same spot everywhere (see BackButton). */
 export function PhoneBackButton() {
-  const back = useBack();
-  if (isTelegram || !back) return null;
+  const back = useBrowserBack();
+  if (!back) return null;
   return (
     <Button
       type="button"
@@ -56,7 +55,3 @@ export function PhoneBackButton() {
     </Button>
   );
 }
-
-/** Screens opened from Settings get `{ returnTo: true }` in the history state. */
-export const FROM_SETTINGS = { returnTo: true } as const;
-export const isFromSettings = (state: unknown) => (state as { returnTo?: boolean } | null)?.returnTo === true;

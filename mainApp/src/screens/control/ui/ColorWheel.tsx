@@ -1,7 +1,7 @@
 import type { KeyboardEvent } from "react";
 import { hsvToHex, type Hsv } from "@/lib/color";
 import { cn } from "@/lib/utils";
-import { useDrag } from "./use-drag";
+import { useDrag } from "../hooks/use-drag";
 
 // hue around the circle (0deg = up = red, clockwise), white towards the center
 const HUES = "conic-gradient(red, yellow, lime, cyan, blue, magenta, red)";

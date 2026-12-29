@@ -1,16 +1,7 @@
 import { useEffect } from "react";
-import { getChat, getChatMember } from "@/lib/telegram/bot-api";
+import { getChat } from "@/lib/telegram/bot-api";
+import { canPost } from "@/lib/telegram/rooms";
 import { useAppStore, type Room } from "@/store/app-store";
-
-/** Can this bot post in the room? (admin + "Post messages"; any error counts as no). */
-export async function canPost(token: string, botId: number, roomId: number) {
-  try {
-    const m = await getChatMember(token, roomId, botId);
-    return m.status === "administrator" && !!m.can_post_messages;
-  } catch {
-    return false;
-  }
-}
 
 /**
  * Checks every room with the current bot when Settings opens: can it still post (warning in

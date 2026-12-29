@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
 import { Check, Clock, TriangleAlert, WifiOff } from "lucide-react";
+import { useSecondsLeft } from "@/hooks/use-seconds-left";
 import { cn } from "@/lib/utils";
 import { useNoticeStore, type Notice } from "@/store/notice-store";
 
@@ -43,17 +43,4 @@ function NoticePill({ notice }: { notice: Notice }) {
       </span>
     </div>
   );
-}
-
-function useSecondsLeft(until?: number) {
-  const calc = () => (until ? Math.max(0, Math.ceil((until - Date.now()) / 1000)) : 0);
-  const [left, setLeft] = useState(calc);
-  useEffect(() => {
-    if (!until) return;
-    setLeft(calc());
-    const t = setInterval(() => setLeft(calc()), 250);
-    return () => clearInterval(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [until]);
-  return left;
 }

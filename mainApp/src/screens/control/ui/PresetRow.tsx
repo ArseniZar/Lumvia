@@ -1,8 +1,7 @@
-import { useRef, useState, type PointerEvent, type ReactNode } from "react";
-import { vibrate } from "@/lib/haptics";
+import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { useLongPress } from "../hooks/use-long-press";
 
-const LONG_PRESS_MS = 500;
 /** Phones show this many presets in their single row; the rest appear from lg. */
 export const PHONE_PRESETS = 5;
 
@@ -19,8 +18,6 @@ export function slotForColor(hex: string, presets: string[], shown: number): num
   const i = presets.findIndex((p, k) => k < shown && p.toLowerCase() === hex.toLowerCase());
   return i >= 0 ? i : "custom";
 }
-/** A finger that moves this far (px) is scrolling, not pressing. */
-const MOVE_TOLERANCE = 10;
 
 /**
  * The color slots. Phones: the custom slot (`children`) on top, the first five presets in one
@@ -35,6 +32,7 @@ export function PresetRow({
   selected,
   onPick,
   onSave,
+  popped,
   hideOnPhone,
   className,
 }: {
@@ -43,30 +41,25 @@ export function PresetRow({
   selected: number | null;
   onPick: (index: number) => void;
   onSave: (index: number) => void;
+  /** The preset just saved: it replays its pop (`n` changes on every save). */
+  popped: { index: number; n: number } | null;
   /** Phones: no presets at all, only the custom slot (Settings → Presets off). */
   hideOnPhone?: boolean;
   className?: string;
 }) {
-  // bumped on save, so the saved swatch remounts and replays its pop
-  const [saved, setSaved] = useState<{ index: number; n: number } | null>(null);
-  const save = (i: number) => {
-    onSave(i);
-    setSaved((s) => ({ index: i, n: (s?.n ?? 0) + 1 }));
-    vibrate(15);
-  };
-
   return (
     <div className={cn("grid grid-cols-5 gap-x-4 gap-y-5 lg:auto-rows-fr lg:grid-cols-3 lg:gap-5", className)}>
       {presets.map((hex, i) => (
         <Swatch
-          key={saved?.index === i ? `${i}-${saved.n}` : i}
+          // a new key on save: the saved swatch remounts and replays its pop
+          key={popped?.index === i ? `${i}-${popped.n}` : i}
           hex={hex}
           index={i}
           selected={selected === i}
           className={hideOnPhone || i >= PHONE_PRESETS ? "max-lg:hidden" : undefined}
-          popped={saved?.index === i}
+          popped={popped?.index === i}
           onTap={() => onPick(i)}
-          onLongPress={() => save(i)}
+          onLongPress={() => onSave(i)}
         />
       ))}
       {children}
@@ -84,42 +77,14 @@ function Swatch(props: {
   onLongPress: () => void;
 }) {
   const { className, hex, index, selected, popped, onTap, onLongPress } = props;
-  const press = useRef<{ timer: number; x: number; y: number; long: boolean } | null>(null);
-
-  const cancel = () => {
-    if (press.current) clearTimeout(press.current.timer);
-  };
-  const down = (e: PointerEvent) => {
-    if (e.button !== 0) return;
-    cancel();
-    const p = { x: e.clientX, y: e.clientY, long: false, timer: 0 };
-    p.timer = window.setTimeout(() => {
-      p.long = true;
-      onLongPress();
-    }, LONG_PRESS_MS);
-    press.current = p;
-  };
-  const move = (e: PointerEvent) => {
-    const p = press.current;
-    if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) > MOVE_TOLERANCE) cancel();
-  };
+  const press = useLongPress({ onTap, onLongPress });
 
   return (
     <button
       type="button"
       aria-label={`Preset ${index + 1} (${hex}). Hold to save the current color`}
       aria-pressed={selected}
-      onPointerDown={down}
-      onPointerMove={move}
-      onPointerUp={cancel}
-      onPointerLeave={cancel}
-      onPointerCancel={cancel}
-      // a long press already did its job; the click that follows it is not a tap
-      onClick={() => {
-        if (!press.current?.long) onTap();
-        press.current = null;
-      }}
-      onContextMenu={(e) => e.preventDefault()}
+      {...press}
       className={cn(
         "h-7 rounded-xl ring-1 lg:aspect-square lg:h-auto lg:rounded-2xl ring-border transition-[box-shadow,translate,scale] duration-150 ease-out outline-none select-none touch-manipulation [-webkit-touch-callout:none] focus-visible:ring-3 focus-visible:ring-ring",
         // the active slot glows softly and lifts a little (like the old app), no outline

@@ -1,104 +1,24 @@
-import { useEffect, useRef, useState } from "react";
 import { CheckCheck, LoaderCircle, RotateCw } from "lucide-react";
-import { Navigate, useLocation, useNavigate } from "react-router";
-import { BackButton, isFromSettings } from "@/components/BackButton";
-import { HelpPopover } from "@/components/HelpPopover";
+import { Navigate } from "react-router";
+import { BackButton } from "@/components/BackButton";
 import { ScreenHeader } from "@/components/ScreenHeader";
 import { Button } from "@/components/ui/button";
-import { DeviceIcon } from "@/components/DeviceIcon";
 import { cn } from "@/lib/utils";
-import { roomName, useAppStore } from "@/store/app-store";
-import { usePanelStore } from "@/store/panel-store";
-import { useDeviceScan, type FoundDevice } from "./useDeviceScan";
-import { VT } from "@/lib/nav-transition";
+import { PHONE_ROWS, useAddDevices, useExpandableList, useScanRoom } from "./hooks/use-add-devices";
+import { DeviceRow, EmptyState, WideChevron } from "./ui/ScanList";
 
 export function AddDevicesScreen() {
-  const bot = useAppStore((s) => s.bot)!;
-  const room = useAppStore((s) => s.rooms.find((r) => r.id === s.currentRoomId));
-  if (!room) return <Navigate to="/setup/room" replace />;
-  return <Scan token={bot.token} roomId={room.id} roomTitle={roomName(room)} />;
+  const target = useScanRoom();
+  if (!target) return <Navigate to="/setup/room" replace />;
+  return <Scan {...target} />;
 }
 
+/** Find devices in one room: the scan (useAddDevices) and the list's open/close (useExpandableList). */
 function Scan({ token, roomId, roomTitle }: { token: string; roomId: number; roomTitle: string }) {
-  const navigate = useNavigate();
-  // From Settings (Add room → here): Back, and Add returns to Settings.
-  const fromSettings = isFromSettings(useLocation().state);
-  const addDevices = useAppStore((s) => s.addDevices);
-  const known = useAppStore((s) => s.devices.filter((d) => d.roomId === roomId).map((d) => d.id).join());
-  const { found, power, status, error, secondsLeft, rescan } = useDeviceScan(token, roomId);
-  const setDevicesOn = usePanelStore((s) => s.setDevicesOn);
-  // Nothing is picked by default: the user picks devices (or Select all) before Add.
-  const [picked, setPicked] = useState<Set<string>>(new Set());
-
-  const isKnown = (d: FoundDevice) => known.split(",").includes(d.id);
-  const selectable = found.filter((d) => !isKnown(d));
-  // Already added ones stay out of the list while scanning and are appended at the end once it's
-  // over, so rows never move under the user's finger.
-  const ordered = status === "scanning" ? selectable : [...selectable, ...found.filter(isKnown)];
-  const selected = selectable.filter((d) => picked.has(d.id));
-  const allPicked = selectable.length > 0 && selected.length === selectable.length;
-  const scanning = status === "scanning";
-
-  const [expanded, setExpanded] = useState(false);
-  // Phone list height, animated between COLLAPSED and the content's height, then "auto" so devices
-  // found while open still fit. Hidden rows come back before opening and go away after closing.
-  const listRef = useRef<HTMLDivElement>(null);
-  const [listHeight, setListHeight] = useState(COLLAPSED);
-  const [showAll, setShowAll] = useState(false);
-  const noMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-  const open = () => {
-    setExpanded(true);
-    setShowAll(true);
-    if (noMotion()) return setListHeight("auto");
-    // after React has rendered the hidden rows: grow to their full height
-    requestAnimationFrame(() => listRef.current && setListHeight(`${listRef.current.scrollHeight}px`));
-  };
-  const close = () => {
-    setExpanded(false);
-    if (noMotion()) {
-      setShowAll(false);
-      return setListHeight(COLLAPSED);
-    }
-    // from "auto" a transition can't start: pin the current height first, shrink on the next frame
-    if (listRef.current) setListHeight(`${listRef.current.offsetHeight}px`);
-    requestAnimationFrame(() => requestAnimationFrame(() => setListHeight(COLLAPSED)));
-  };
-  const settled = () => {
-    if (expanded) setListHeight("auto");
-    else setShowAll(false);
-  };
-
-  const toggle = (id: string) =>
-    setPicked((set) => {
-      const next = new Set(set);
-      if (!next.delete(id)) next.add(id);
-      return next;
-    });
-  const toggleAll = () => setPicked(allPicked ? new Set() : new Set(selectable.map((d) => d.id)));
-
-  const add = () => {
-    addDevices(selected.map((d) => ({ ...d, roomId })));
-    // their real power from the `state` replies; a device that hasn't answered yet counts as on
-    setDevicesOn(selected.filter((d) => power[d.id] === false).map((d) => d.id), false);
-    setDevicesOn(selected.filter((d) => power[d.id] !== false).map((d) => d.id), true);
-    if (fromSettings) navigate(-1);
-    else navigate("/", { ...VT, replace: true });
-  };
-
-  // From sm the list scrolls inside: while more rows are below, its bottom edge fades out (a hint
-  // that it scrolls; the user wanted to try it)
-  const [moreBelow, setMoreBelow] = useState(false);
-  const checkMore = () => {
-    const el = listRef.current;
-    if (el) setMoreBelow(el.scrollTop + el.clientHeight < el.scrollHeight - 1);
-  };
-  useEffect(checkMore, [ordered.length]);
-
-  // phones: once PHONE_ROWS devices answered, the last reserved row becomes "Show more"
-  const long = ordered.length >= PHONE_ROWS;
-  const collapsed = long && !showAll;
-
+  const scan = useAddDevices(token, roomId);
+  const list = useExpandableList(scan.ordered.length);
+  const { found, error, secondsLeft, rescan, ordered, selectable, selected, allPicked, scanning, isKnown, picked, toggle, toggleAll, add } = scan;
+  const { listRef, listHeight, expanded, open, close, settled, checkMore, moreBelow, long, collapsed } = list;
   return (
     <div className="flex flex-1 flex-col justify-center gap-6">
       <BackButton />
@@ -190,89 +110,6 @@ function Scan({ token, roomId, roomTitle }: { token: string; roomId: number; roo
       <Button size="cta" disabled={selected.length === 0} onClick={add}>
         {selected.length > 1 ? `Add ${selected.length} devices` : "Add device"}
       </Button>
-    </div>
-  );
-}
-
-/** Collapsed phone list: 2 rows (h-16) + the bar (h-10). */
-const COLLAPSED = "10.5rem";
-
-/** On a phone, once this many answer, the last one gives way to a "Show more" bar (h-10, like the
- *  panel's top bar). So a collapsed list never shows more than 2 rows (h-16) + that bar: h-[10.5rem].
- *  From sm the list reserves 4 rows (sm:h-64) and scrolls. */
-const PHONE_ROWS = 3;
-
-/** Tap the row to pick the device: a picked one has its bulb lit, the others are off (dark tile). */
-function DeviceRow(props: {
-  device: FoundDevice;
-  added: boolean;
-  checked: boolean;
-  onToggle: () => void;
-  className?: string;
-}) {
-  const { device, added, checked, onToggle, className } = props;
-  const lit = checked && !added;
-  return (
-    <li className={cn("animate-in border-t border-border first:border-t-0", className)}>
-      <button
-        type="button"
-        role="checkbox"
-        aria-checked={checked}
-        disabled={added}
-        onClick={onToggle}
-        className={cn(
-          "flex h-16 w-full items-center gap-3 px-4 text-left transition-opacity outline-none focus-visible:bg-muted/50",
-          added && "opacity-60",
-        )}
-      >
-        <DeviceIcon lit={lit} />
-        {/* MAC stays out of the way: small and dim, full value on hover */}
-        <span className="min-w-0 flex-1" title={device.id}>
-          <span className="block truncate font-medium">{device.name}</span>
-          <span className="block truncate font-mono text-xs text-muted-foreground/70">{device.id}</span>
-        </span>
-        {added && <span className="text-xs text-muted-foreground">Added</span>}
-      </button>
-    </li>
-  );
-}
-
-/** A chevron as tall as lucide's but twice as wide: reads as "the list goes on" under a full-width row. */
-function WideChevron({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 32 16"
-      aria-hidden
-      className={cn("h-4 w-8", className)}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M5 6l11 5 11-5" />
-    </svg>
-  );
-}
-
-function EmptyState({ scanning, error }: { scanning: boolean; error: string | null }) {
-  return (
-    <div className="flex h-full flex-col items-center justify-center gap-2 p-4 text-center text-sm text-muted-foreground">
-      {error ? (
-        <p className="text-destructive">{error}</p>
-      ) : scanning ? (
-        <p>Looking for devices in this room…</p>
-      ) : (
-        <div className="flex items-center gap-1.5">
-          <p>No devices answered</p>
-          <HelpPopover title="Device not found?">
-            <ul className="flex list-disc flex-col gap-1 pl-4">
-              <li>Check that the device is powered and online.</li>
-              <li>Its own bot must be an admin of this channel.</li>
-            </ul>
-          </HelpPopover>
-        </div>
-      )}
     </div>
   );
 }

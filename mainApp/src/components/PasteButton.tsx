@@ -1,7 +1,7 @@
-import { useState, type RefObject } from "react";
+import type { RefObject } from "react";
 import { ClipboardPaste, LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { readText } from "@/lib/clipboard";
+import { usePaste } from "@/hooks/use-paste";
 
 /** The frame of a field with a button in it (token, channel): drawn by a wrapper, see FIELD_INPUT.
  *  The side padding is the wrapper's (pl-4; on the right the button, or pr-4 without one). */
@@ -25,16 +25,7 @@ export function PasteButton({
   onPaste: (text: string) => void;
   inputRef: RefObject<HTMLInputElement | null>;
 }) {
-  const [reading, setReading] = useState(false);
-  const paste = async () => {
-    if (reading) return;
-    setReading(true);
-    const { text } = await readText((t) => onPaste(t.trim()));
-    setReading(false);
-    if (text) return onPaste(text.trim());
-    // nothing read: no message (the user didn't want one), just the field for the system menu
-    inputRef.current?.focus();
-  };
+  const { reading, paste } = usePaste(onPaste, inputRef);
   return (
     <Button
       type="button"

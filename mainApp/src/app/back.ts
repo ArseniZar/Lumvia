@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from "react-router";
-import { isFromSettings } from "@/components/BackButton";
+import { isTelegram } from "@/lib/telegram/mini-app";
 import { VT } from "@/lib/nav-transition";
 import { useAppStore } from "@/store/app-store";
 
@@ -48,4 +48,14 @@ export function useBack(): Back | null {
       else navigate(parent, { ...VT, replace: true });
     },
   };
+}
+
+/** Screens opened from Settings get `{ returnTo: true }` in the history state. */
+export const FROM_SETTINGS = { returnTo: true } as const;
+export const isFromSettings = (state: unknown) => (state as { returnTo?: boolean } | null)?.returnTo === true;
+
+/** Back for the page's own Back button: none inside Telegram, whose native one does it (AppShell). */
+export function useBrowserBack() {
+  const back = useBack();
+  return isTelegram ? null : back;
 }

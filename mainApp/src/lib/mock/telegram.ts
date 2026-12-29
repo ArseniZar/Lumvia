@@ -11,7 +11,8 @@
 //   sendMessage   `scan` → Living room: one device every 0.3 s, all ten within 3 s
 //                 `state` → current color after 0.5 s; to FF:FF:… every device in the room answers
 //                 (devices whose MAC ends in 3 or 6 start off; colors differ per MAC, some equal
-//                 presets); `update` changes it (no reply)
+//                 presets) and `info` (name); `update` changes it (no reply); `rename` changes the
+//                 name (no reply; a name containing "fail" → 422 after 0.5 s)
 //   getUpdates    real offset/long-poll semantics, abort-aware
 import type { Update } from "@telegraf/types";
 import { ALL_DEVICES, type Command, type Reply } from "@/lib/protocol/device-messages";
@@ -54,6 +55,8 @@ const roomRefs = new Map<string, string>(); // chat id → what the user typed, 
 
 const isLivingRoom = (chatId: number) => chatId === DEFAULT_ROOM || (roomRefs.get(String(chatId)) ?? "").includes("mylights");
 
+/** Device names set with `rename`. */
+const names = new Map<string, string>();
 /** Titles set with setChatTitle. */
 const titles = new Map<number, string>();
 
@@ -75,6 +78,11 @@ function devicesIn(chatId: number) {
     name,
     delay: 300 + i * 300,
   }));
+}
+
+function infoOf(chatId: number, id: string) {
+  const d = devicesIn(chatId).find((x) => x.id === id);
+  return { name: names.get(id) ?? d?.name ?? "Led", mdnsName: "lumvia" };
 }
 
 function post(chatId: number, reply: Reply, delay: number) {
@@ -144,14 +152,19 @@ async function handle(token: string, method: string, p: Record<string, unknown>,
       const cmd = JSON.parse(String(p.text)) as Command;
       if (cmd.command === "scan") {
         for (const d of devicesIn(chatId)) {
-          post(chatId, { ok: true, code: 200, command: "scan", id: d.id, info: { name: d.name, mdnsName: d.name.toLowerCase() } }, d.delay);
+          const name = names.get(d.id) ?? d.name;
+          post(chatId, { ok: true, code: 200, command: "scan", id: d.id, info: { name, mdnsName: d.name.toLowerCase() } }, d.delay);
         }
       } else if (cmd.command === "state" && cmd.id === ALL_DEVICES) {
         for (const d of devicesIn(chatId)) {
-          post(chatId, { ok: true, code: 200, command: "state", id: d.id, state: stateOf(d.id) }, d.delay + 150);
+          post(chatId, { ok: true, code: 200, command: "state", id: d.id, state: stateOf(d.id), info: infoOf(chatId, d.id) }, d.delay + 150);
         }
       } else if (cmd.command === "state") {
-        post(chatId, { ok: true, code: 200, command: "state", id: cmd.id, state: stateOf(cmd.id) }, 500);
+        post(chatId, { ok: true, code: 200, command: "state", id: cmd.id, state: stateOf(cmd.id), info: infoOf(chatId, cmd.id) }, 500);
+      } else if (cmd.command === "rename") {
+        if (cmd.name.includes("fail"))
+          post(chatId, { ok: false, code: 422, command: "rename", id: cmd.id, message: "Field 'name' must be 1-32 characters" }, 500);
+        else names.set(cmd.id, cmd.name);
       } else if (cmd.command === "update") {
         state.set(cmd.id, { color: cmd.color.toLowerCase(), status: cmd.status });
       }
